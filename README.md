@@ -1,10 +1,12 @@
 # OrchBiz
 
-[![CI status for main](https://github.com/samuelvalla-9/orchbiz/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/samuelvalla-9/orchbiz/actions/workflows/ci.yml?query=branch%3Amain)
+[![CI status for main](https://github.com/samuelvalla-9/orchbiz/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/samuelvalla-9/orchbiz/actions/workflows/ci.yml?query=branch%3Amain) [![Live Showcase](https://img.shields.io/badge/Live_Showcase-GitHub_Pages-263B63)](https://samuelvalla-9.github.io/orchbiz/)
+
+**Live interactive demo:** [**Explore all 3 fictional businesses rendered from JSON →**](https://samuelvalla-9.github.io/orchbiz/)
 
 Building an enquiry site for another business should mean changing its services, copy and form fields, not asking an LLM to write the same application again. **OrchBiz is a config-driven, multi-agent delivery platform:** agents produce schema-validated JSON for reusable website templates and automation blueprints. The goal is to spend fewer LLM tokens on bespoke code. Token savings have not been benchmarked.
 
-**Status:** operator-led and in development, not a production-ready SaaS. The public website below is runnable; the [operating model and MVP scope](docs/system-operating-model-and-mvp.md) distinguish it from the proposed client pilot.
+**Status:** operator-led and in development, not a production-ready SaaS. The public website below is live and runnable; the [operating model and MVP scope](docs/system-operating-model-and-mvp.md) distinguish it from the proposed client pilot.
 
 ## One template, three fictional businesses
 
@@ -12,15 +14,15 @@ Building an enquiry site for another business should mean changing its services,
 
 The [Angular template](catalogue/websites/business-landing-page/template/src/app/app.html) renders entirely from JSON configuration and copy files. Changing `theme.layoutPreset`, palette tokens, `enabledModules`, and `enquiryForm.fields` changes the visual style, sections, and form inputs without generating another component:
 
-| Fictional demo | Preset | Configured differences | Files |
+| Fictional demo (Live) | Preset | Configured differences | Files |
 |---|---|---|---|
-| **Example Learning Studio** | `editorial` | Serif editorial hero, course-interest select, manual follow-up booking | [`site.config.json`](catalogue/websites/business-landing-page/template/public/assets/site.config.json) · [`website-copy.json`](catalogue/websites/business-landing-page/template/public/assets/website-copy.json) |
-| **Harborview Dental Studio** | `modern-clean` | Sticky header, pill buttons, external booking callout, visit-type & time selectors | [`site.config.json`](catalogue/websites/business-landing-page/template/public/assets/demos/harborview-dental-demo/site.config.json) · [`website-copy.json`](catalogue/websites/business-landing-page/template/public/assets/demos/harborview-dental-demo/website-copy.json) |
-| **Kiln & Crumb Bakery** | `bold-local` | Top accent stripe, offset-framed cards, catering order-type & date fields | [`site.config.json`](catalogue/websites/business-landing-page/template/public/assets/demos/kiln-and-crumb-demo/site.config.json) · [`website-copy.json`](catalogue/websites/business-landing-page/template/public/assets/demos/kiln-and-crumb-demo/website-copy.json) |
+| [**Example Learning Studio**](https://samuelvalla-9.github.io/orchbiz/?demo=example-learning-studio) | `editorial` | Serif editorial hero, course-interest select, manual follow-up booking | [`site.config.json`](catalogue/websites/business-landing-page/template/public/assets/site.config.json) · [`website-copy.json`](catalogue/websites/business-landing-page/template/public/assets/website-copy.json) |
+| [**Harborview Dental Studio**](https://samuelvalla-9.github.io/orchbiz/?demo=harborview-dental-demo) | `modern-clean` | Sticky header, pill buttons, external booking callout, visit-type & time selectors | [`site.config.json`](catalogue/websites/business-landing-page/template/public/assets/demos/harborview-dental-demo/site.config.json) · [`website-copy.json`](catalogue/websites/business-landing-page/template/public/assets/demos/harborview-dental-demo/website-copy.json) |
+| [**Kiln & Crumb Bakery**](https://samuelvalla-9.github.io/orchbiz/?demo=kiln-and-crumb-demo) | `bold-local` | Top accent stripe, offset-framed cards, catering order-type & date fields | [`site.config.json`](catalogue/websites/business-landing-page/template/public/assets/demos/kiln-and-crumb-demo/site.config.json) · [`website-copy.json`](catalogue/websites/business-landing-page/template/public/assets/demos/kiln-and-crumb-demo/website-copy.json) |
 
 <img src="docs/media/example-learning-studio-mobile.png" width="300" alt="Mobile enquiry form showing the configured name, contact and course-interest fields for Example Learning Studio">
 
-The [GitHub Pages workflow](.github/workflows/pages.yml) publishes this interactive 3-demo switcher as a static showcase from `main` once GitHub Pages (GitHub Actions source) is enabled for the repository.
+Published from `main` via the [GitHub Pages workflow](.github/workflows/pages.yml) at **<https://samuelvalla-9.github.io/orchbiz/>**.
 
 ## Try in 60 seconds
 
