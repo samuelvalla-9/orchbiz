@@ -28,6 +28,8 @@
     { "key": "theme.layoutPreset", "type": "string", "required": false, "default": "editorial", "description": "Visual layout preset: editorial, modern-clean, or bold-local" },
     { "key": "assets.logoUrl", "type": "url", "required": false, "description": "Logo; a text wordmark is used when absent" },
     { "key": "assets.heroImageUrl", "type": "url", "required": false, "description": "Optional hero image URL; a monogram derived from businessName is rendered when absent" },
+    { "key": "enquiryForm.deliveryMode", "type": "string", "required": false, "default": "lead-api", "description": "Enquiry submission transport: lead-api, static-webhook, or mailto-fallback" },
+    { "key": "contactActions", "type": "object", "required": false, "description": "Optional click-to-call, WhatsApp, map directions, and sticky mobile CTA bar" },
     { "key": "hero", "type": "object", "required": true, "description": "Headline, subheadline and primary CTA from website-copy.json" },
     { "key": "seo.title", "type": "string", "required": false, "default": "<businessName>", "description": "HTML title / Open Graph title" }
   ],

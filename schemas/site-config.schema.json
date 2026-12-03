@@ -57,7 +57,14 @@
       "type": "object",
       "required": ["fields", "submitEndpoint"],
       "properties": {
-        "submitEndpoint": { "type": "string", "pattern": "^(/|\\$\\{)" },
+        "deliveryMode": {
+          "enum": ["lead-api", "static-webhook", "mailto-fallback"],
+          "description": "How enquiries are submitted. Defaults to lead-api (OrchBiz Spring Boot API). Use static-webhook for hosted form endpoints (e.g. Formspree/Web3Forms) or mailto-fallback for zero-backend prototypes."
+        },
+        "submitEndpoint": {
+          "type": "string",
+          "pattern": "^(/|\\$\\{|https://|mailto:)"
+        },
         "consentText": { "type": "string" },
         "fields": {
           "type": "array",
@@ -113,6 +120,18 @@
         "baseUrl": { "type": "string", "description": "Use an environment placeholder such as ${API_BASE_URL}." },
         "tenantId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
         "leadWebhookPath": { "type": "string", "pattern": "^/" }
+      },
+      "additionalProperties": false
+    },
+    "contactActions": {
+      "type": "object",
+      "description": "Optional small-business quick contact actions (click-to-call, WhatsApp, map directions, and sticky mobile bar).",
+      "properties": {
+        "phone": { "type": "string", "pattern": "^\\+?[0-9()\\s-]{7,24}$" },
+        "whatsappNumber": { "type": "string", "pattern": "^\\+?[0-9\\s-]{7,20}$" },
+        "whatsappPrefill": { "type": "string", "maxLength": 200 },
+        "mapsUrl": { "type": "string", "pattern": "^https://" },
+        "showStickyMobileBar": { "type": "boolean" }
       },
       "additionalProperties": false
     },

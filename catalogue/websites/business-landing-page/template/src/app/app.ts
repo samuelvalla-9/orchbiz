@@ -3,6 +3,7 @@ import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angul
 import { FormRecord, ReactiveFormsModule, UntypedFormControl, ValidatorFn, Validators } from '@angular/forms';
 import { catchError, forkJoin, of } from 'rxjs';
 import {
+  EnquiryDeliveryMode,
   isShowcaseManifest,
   isSiteConfig,
   isWebsiteCopy,
@@ -17,6 +18,8 @@ const DEFAULT_CONFIG_PATH = 'assets/site.config.json';
 const DEFAULT_COPY_PATH = 'assets/website-copy.json';
 const SHOWCASE_MANIFEST_PATH = 'assets/showcase.json';
 const IGNORED_MONOGRAM_WORDS = new Set(['and', 'of', 'the', 'for', '&']);
+const SAFE_PHONE = /^\+?[0-9()\s-]{7,24}$/;
+const SAFE_WHATSAPP = /^\+?[0-9\s-]{7,20}$/;
 
 @Component({
   selector: 'app-root',
@@ -36,6 +39,7 @@ export class App implements OnInit {
   private readonly isSubmitting = signal(false);
   private readonly submissionErrorMessage = signal('');
   private readonly submissionNoticeMessage = signal('');
+  private readonly mailtoDraftUrl = signal<string | null>(null);
   private readonly wasSubmitted = signal(false);
   private readonly honeypot = viewChild<ElementRef<HTMLInputElement>>('honeypot');
 
@@ -75,6 +79,10 @@ export class App implements OnInit {
     return this.submissionNoticeMessage();
   }
 
+  protected get mailtoUrl(): string | null {
+    return this.mailtoDraftUrl();
+  }
+
   protected get submitted(): boolean {
     return this.wasSubmitted();
   }
@@ -112,12 +120,59 @@ export class App implements OnInit {
     return this.config?.theme.layoutPreset ?? 'editorial';
   }
 
+  protected deliveryMode(): EnquiryDeliveryMode {
+    return this.config?.enquiryForm.deliveryMode ?? 'lead-api';
+  }
+
   protected heroImageUrl(): string | null {
     return this.safeAssetUrl(this.config?.assets?.heroImageUrl);
   }
 
   protected logoUrl(): string | null {
     return this.safeAssetUrl(this.config?.assets?.logoUrl);
+  }
+
+  protected callHref(): string | null {
+    const raw = this.config?.contactActions?.phone?.trim();
+    if (!raw || !SAFE_PHONE.test(raw)) {
+      return null;
+    }
+    const normalized = raw.replace(/[\s()-]/g, '');
+    return normalized.length >= 7 ? `tel:${normalized}` : null;
+  }
+
+  protected whatsappHref(): string | null {
+    const raw = this.config?.contactActions?.whatsappNumber?.trim();
+    if (!raw || !SAFE_WHATSAPP.test(raw)) {
+      return null;
+    }
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length < 7) {
+      return null;
+    }
+    const prefill = this.config?.contactActions?.whatsappPrefill?.trim();
+    const query = prefill ? `?text=${encodeURIComponent(prefill)}` : '';
+    return `https://wa.me/${digits}${query}`;
+  }
+
+  protected mapsHref(): string | null {
+    const value = this.config?.contactActions?.mapsUrl?.trim();
+    if (!value) {
+      return null;
+    }
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' ? url.toString() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  protected showMobileActionBar(): boolean {
+    if (this.config?.contactActions?.showStickyMobileBar === false) {
+      return false;
+    }
+    return Boolean(this.callHref() || this.whatsappHref() || this.mapsHref());
   }
 
   protected heroMonogram(): string {
@@ -171,9 +226,23 @@ export class App implements OnInit {
     this.isSubmitting.set(true);
     this.submissionErrorMessage.set('');
     this.submissionNoticeMessage.set('');
+    this.mailtoDraftUrl.set(null);
     this.wasSubmitted.set(false);
+
     // The API silently discards submissions whose `_hp` spam-trap value is non-empty.
     const fields = { ...this.form.getRawValue(), _hp: this.honeypot()?.nativeElement.value ?? '' };
+    const mode = this.deliveryMode();
+
+    if (mode === 'mailto-fallback') {
+      this.handleMailtoFallback(this.config, fields);
+      return;
+    }
+
+    if (mode === 'static-webhook') {
+      this.handleStaticWebhook(this.config, fields);
+      return;
+    }
+
     const payload = {
       tenantId: this.config.api.tenantId,
       submittedAt: new Date().toISOString(),
@@ -207,11 +276,76 @@ export class App implements OnInit {
     });
   }
 
+  private handleStaticWebhook(config: SiteConfig, fields: Record<string, unknown>): void {
+    const endpoint = this.safeWebhookUrl(config.enquiryForm.submitEndpoint);
+    if (!endpoint) {
+      this.isSubmitting.set(false);
+      this.submissionErrorMessage.set('The form webhook URL is not configured. Please contact the website operator.');
+      return;
+    }
+    const payload = {
+      businessSlug: config.clientSlug,
+      submittedAt: new Date().toISOString(),
+      sourcePage: window.location.pathname,
+      ...fields
+    };
+    this.http.post<unknown>(endpoint, payload, { headers: { Accept: 'application/json' } }).subscribe({
+      next: () => {
+        this.wasSubmitted.set(true);
+        this.isSubmitting.set(false);
+        this.resetForm();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.isSubmitting.set(false);
+        this.submissionErrorMessage.set(this.messageFor(error));
+      }
+    });
+  }
+
+  private handleMailtoFallback(config: SiteConfig, fields: Record<string, unknown>): void {
+    const endpoint = config.enquiryForm.submitEndpoint.trim();
+    const recipient = endpoint.toLowerCase().startsWith('mailto:')
+      ? endpoint.slice('mailto:'.length).split('?')[0].trim()
+      : (this.copy?.footer.contactEmail?.trim() ?? '');
+    if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+      this.isSubmitting.set(false);
+      this.submissionErrorMessage.set('No contact email is configured for this form. Please contact the website operator.');
+      return;
+    }
+    const businessName = this.copy?.footer.businessName ?? config.clientSlug;
+    const subject = `Website enquiry — ${businessName}`;
+    const bodyLines = config.enquiryForm.fields.map((field) => {
+      const value = fields[field.name];
+      return `${field.label}: ${value === undefined || value === null || value === '' ? '-' : String(value)}`;
+    });
+    const href = `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+    this.mailtoDraftUrl.set(href);
+    this.submissionNoticeMessage.set(
+      'Your enquiry draft is ready for your email app. Nothing has been stored on a server yet—use the button below to send it.'
+    );
+    this.isSubmitting.set(false);
+  }
+
+  private safeWebhookUrl(value: string): string | null {
+    if (!value || value.includes('${')) {
+      return null;
+    }
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))
+        ? url.toString()
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   private loadSiteFiles(configPath: string, copyPath: string): void {
     this.isLoading.set(true);
     this.configErrorMessage.set('');
     this.submissionErrorMessage.set('');
     this.submissionNoticeMessage.set('');
+    this.mailtoDraftUrl.set(null);
     this.wasSubmitted.set(false);
     this.isSubmitting.set(false);
 

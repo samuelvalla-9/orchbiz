@@ -305,6 +305,29 @@ class OrchbizCliTest {
         assertEquals(2, run("scaffold-site", SLUG));
         assertEquals(0, run("scaffold-site", SLUG, "--preset", "modern-clean", "--force"), lastOut);
         assertEquals("modern-clean", Workspace.readJson(siteConfig).path("theme").path("layoutPreset").asText());
+
+        // Supports zero-backend delivery modes and small-business quick contact actions
+        assertEquals(0, run("scaffold-site", SLUG, "--delivery-mode", "mailto-fallback", "--force"), lastOut);
+        JsonNode mailtoCfg = Workspace.readJson(siteConfig);
+        assertEquals("mailto-fallback", mailtoCfg.path("enquiryForm").path("deliveryMode").asText());
+        assertEquals("mailto:admissions@apexhorizon.example.com", mailtoCfg.path("enquiryForm").path("submitEndpoint").asText());
+        assertEquals(0, run("validate", "site-config", siteConfig.toString()), lastOut);
+
+        assertEquals(2, run("scaffold-site", SLUG, "--delivery-mode", "static-webhook", "--force"));
+        assertEquals(0, run("scaffold-site", SLUG,
+                "--delivery-mode", "static-webhook",
+                "--form-endpoint", "https://forms.example.com/f/apex",
+                "--phone", "+91 20 5550100",
+                "--whatsapp", "+919820055100",
+                "--maps-url", "https://maps.example.com/apex",
+                "--force"), lastOut);
+        JsonNode webhookCfg = Workspace.readJson(siteConfig);
+        assertEquals("static-webhook", webhookCfg.path("enquiryForm").path("deliveryMode").asText());
+        assertEquals("https://forms.example.com/f/apex", webhookCfg.path("enquiryForm").path("submitEndpoint").asText());
+        assertEquals("+91 20 5550100", webhookCfg.path("contactActions").path("phone").asText());
+        assertEquals("+919820055100", webhookCfg.path("contactActions").path("whatsappNumber").asText());
+        assertTrue(webhookCfg.path("contactActions").path("showStickyMobileBar").asBoolean());
+        assertEquals(0, run("validate", "site-config", siteConfig.toString()), lastOut);
     }
 
     @Test

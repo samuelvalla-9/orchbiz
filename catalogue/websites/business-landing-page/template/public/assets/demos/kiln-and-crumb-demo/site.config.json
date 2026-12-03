@@ -19,8 +19,9 @@
   },
   "contentSource": "../content/website-copy.json",
   "enquiryForm": {
-    "submitEndpoint": "/api/leads",
-    "consentText": "Fictional bakery demo form. No orders or payments are processed here.",
+    "deliveryMode": "mailto-fallback",
+    "submitEndpoint": "mailto:hello@kilnandcrumb-demo.example",
+    "consentText": "Fictional bakery demo form (mailto-fallback mode). No orders or payments are processed here.",
     "fields": [
       {
         "name": "full_name",
@@ -70,6 +71,12 @@
   "api": {
     "baseUrl": "",
     "tenantId": "kiln-and-crumb-demo"
+  },
+  "contactActions": {
+    "phone": "+1 555-0192",
+    "whatsappNumber": "+15550192",
+    "whatsappPrefill": "Hello Kiln & Crumb (fictional demo), I have a catering enquiry.",
+    "showStickyMobileBar": true
   },
   "seo": {
     "title": "Kiln & Crumb Bakery | Fictional Demo",

@@ -276,11 +276,91 @@ describe('App', () => {
     expect(fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
   });
 
-  it('refuses mismatched content, unsupported module versions, and invalid layout presets', () => {
+  it('submits flat JSON in static-webhook mode with Accept: application/json', () => {
+    loadPage({
+      ...config,
+      enquiryForm: {
+        ...config.enquiryForm,
+        deliveryMode: 'static-webhook',
+        submitEndpoint: 'https://forms.example.test/f/demo'
+      }
+    });
+    fill('full_name', 'Sam Sample');
+    fill('email', 'sam@example.test');
+    (fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const request = http.expectOne('https://forms.example.test/f/demo');
+    expect(request.request.headers.get('Accept')).toBe('application/json');
+    expect(request.request.body).toMatchObject({
+      businessSlug: 'fictional-demo',
+      full_name: 'Sam Sample',
+      email: 'sam@example.test',
+      _hp: ''
+    });
+    request.flush({ ok: true }, { status: 200, statusText: 'OK' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain('Received.');
+  });
+
+  it('builds a mailto draft link in mailto-fallback mode without posting to a server', () => {
+    loadPage({
+      ...config,
+      enquiryForm: {
+        ...config.enquiryForm,
+        deliveryMode: 'mailto-fallback',
+        submitEndpoint: 'mailto:owner@example.test'
+      }
+    });
+    fill('full_name', 'Sam Sample');
+    fill('email', 'sam@example.test');
+    (fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    http.expectNone((request) => request.method === 'POST');
+    const draftLink = fixture.nativeElement.querySelector('.mailto-action') as HTMLAnchorElement;
+    expect(draftLink).not.toBeNull();
+    expect(draftLink.getAttribute('href')).toContain('mailto:owner%40example.test');
+    expect(draftLink.getAttribute('href')).toContain('Sam%20Sample');
+    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain('Nothing has been stored on a server');
+  });
+
+  it('renders safe contactActions links and mobile action bar while ignoring unsafe URLs', () => {
+    loadPage({
+      ...config,
+      contactActions: {
+        phone: '+1 (555) 0148',
+        whatsappNumber: '+1 555-0148',
+        whatsappPrefill: 'Hi demo',
+        mapsUrl: 'https://example.com/map',
+        showStickyMobileBar: true
+      }
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('.mobile-action-bar')).not.toBeNull();
+    expect(page.querySelector('.mobile-action-bar a[href="tel:+15550148"]')).not.toBeNull();
+    expect(page.querySelector('.mobile-action-bar a[href="https://wa.me/15550148?text=Hi%20demo"]')).not.toBeNull();
+    expect(page.querySelector('.site-footer a[href="https://example.com/map"]')).not.toBeNull();
+
+    loadPage({
+      ...config,
+      contactActions: {
+        phone: 'javascript:alert(1)',
+        mapsUrl: 'javascript:alert(1)',
+        showStickyMobileBar: true
+      }
+    });
+    expect(fixture.nativeElement.querySelector('.mobile-action-bar')).toBeNull();
+  });
+
+  it('refuses mismatched content, unsupported module versions, invalid presets, and invalid delivery modes', () => {
     loadPage({ ...config, enabledModules: [{ id: 'business-landing-page', version: '2.0.0' }] });
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('configuration is invalid');
 
     loadPage({ ...config, theme: { ...config.theme, layoutPreset: 'unknown-preset' } });
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('configuration is invalid');
+
+    loadPage({ ...config, enquiryForm: { ...config.enquiryForm, deliveryMode: 'sms-magic' } });
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('configuration is invalid');
   });
 });

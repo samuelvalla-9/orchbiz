@@ -87,6 +87,11 @@
     "baseUrl": "",
     "tenantId": "harborview-dental-demo"
   },
+  "contactActions": {
+    "phone": "+1 555-0148",
+    "mapsUrl": "https://example.com/harborview-dental-demo-map",
+    "showStickyMobileBar": true
+  },
   "seo": {
     "title": "Harborview Dental Studio | Fictional Demo",
     "description": "A fictional clinic website demonstrating the modern-clean layout preset in OrchBiz."
