@@ -1,0 +1,82 @@
+{
+  "clientSlug": "kiln-and-crumb-demo",
+  "hero": {
+    "headline": "Small-batch sourdough & neighborhood catering",
+    "subheadline": "A fictional craft bakery demo showcasing the bold-local preset: tactile offset borders, warm espresso palette, and custom catering enquiry fields.",
+    "primaryCta": "Ask about catering",
+    "secondaryCta": "See bakery menu"
+  },
+  "services": [
+    {
+      "name": "Morning pastry boxes (demo)",
+      "description": "Fictional sample catering box illustrating how local hospitality menus render cleanly with pricing and serving notes.",
+      "audience": "Teams of 10-40 (demo)",
+      "duration": "48-hour notice (demo)",
+      "price": "Sample menu item"
+    },
+    {
+      "name": "Country sourdough loaves (demo)",
+      "description": "Fictional weekly loaf pre-order card showing the bold-local framed surface treatment.",
+      "audience": "Weekend counter pickup",
+      "price": "Sample menu item"
+    },
+    {
+      "name": "Private gathering spreads (demo)",
+      "description": "Fictional bespoke spread option configured purely via website-copy.json.",
+      "audience": "Small local events",
+      "duration": "1-week notice (demo)"
+    }
+  ],
+  "differentiators": [
+    {
+      "title": "Baked each morning",
+      "description": "Fictional craft highlight demonstrating high-contrast square accents and offset card frames.",
+      "source": "needs-client-verification"
+    },
+    {
+      "title": "Date-aware order enquiries",
+      "description": "Adds a native date picker and catering dropdown purely from site.config.json.",
+      "source": "needs-client-verification"
+    },
+    {
+      "title": "Optional modules toggle cleanly",
+      "description": "Notice the appointment booking banner is omitted automatically because appointment-booking is not enabled.",
+      "source": "needs-client-verification"
+    }
+  ],
+  "testimonials": [],
+  "faq": [
+    {
+      "question": "Is Kiln & Crumb a real bakery?",
+      "answer": "No. This is a fictional demonstration showing how OrchBiz renders a third completely different small-business niche from JSON.",
+      "source": "suggested-needs-client-approval"
+    },
+    {
+      "question": "Can I upgrade this site later?",
+      "answer": "Yes. Because it renders from a standard Angular template, you can tweak styles, add assets, or connect the Spring Boot lead API without rewriting from scratch.",
+      "source": "suggested-needs-client-approval"
+    }
+  ],
+  "about": {
+    "heading": "Crafted for neighborhood shops (fictional demo)",
+    "body": "The bold-local preset pairs a top accent stripe, crisp offset card shadows, and warm craft tones—making a local bakery feel distinct from a clinic or coaching studio using the same codebase."
+  },
+  "enquiryCta": {
+    "headline": "Plan a catering or pre-order enquiry",
+    "body": "This fictional bakery form includes an order-type selector and date input driven by JSON configuration.",
+    "buttonLabel": "Send order enquiry",
+    "successMessage": "Thank you. Your fictional bakery enquiry has been received."
+  },
+  "footer": {
+    "businessName": "Kiln & Crumb Bakery (fictional)",
+    "location": "44 Millstone Lane, Fictional Quarter",
+    "hours": "Wed-Sun 07:00-15:00",
+    "contactEmail": "hello@kilnandcrumb-demo.example",
+    "contactPhone": "+1 555-0192",
+    "legalNote": "Fictional demo content. Not a real bakery or catering service."
+  },
+  "seo": {
+    "title": "Kiln & Crumb Bakery | Fictional Demo",
+    "description": "A fictional craft bakery demonstrating the bold-local layout preset in OrchBiz."
+  }
+}

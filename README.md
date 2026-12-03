@@ -1,126 +1,52 @@
-# OrchBiz — Reusable AI Service Delivery Platform
+# OrchBiz
 
-**OrchBiz** is a modular, multi-agent service delivery architecture designed to turn structured customer briefs into tested, production-ready web and workflow automation systems.
+[![CI status for main](https://github.com/samuelvalla-9/orchbiz/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/samuelvalla-9/orchbiz/actions/workflows/ci.yml?query=branch%3Amain)
 
-Instead of treating every client engagement as a bespoke build from scratch, **OrchBiz** combines a **Structured Intake Schema**, a **Versioned Template Catalogue**, **Specialist AI Agents**, and **Deterministic Validation**—keeping consequential actions behind explicit human approval gates.
+Building an enquiry site for another business should mean changing its services, copy and form fields, not asking an LLM to write the same application again. **OrchBiz is a config-driven, multi-agent delivery platform:** agents produce schema-validated JSON for reusable website templates and automation blueprints. The goal is to spend fewer LLM tokens on bespoke code. Token savings have not been benchmarked.
 
----
+**Status:** operator-led and in development, not a production-ready SaaS. The public website below is runnable; the [operating model and MVP scope](docs/system-operating-model-and-mvp.md) distinguish it from the proposed client pilot.
 
-## Key Capabilities
+## One template, three fictional businesses
 
-- **Template-First Engineering:** Assembles solutions from pre-tested, versioned website modules and workflow automation blueprints rather than generating untested code from scratch.
-- **Schema-Driven Intake Pipeline:** Ingests structured customer requirements (via spreadsheet/form exports) and validates them against strict JSON Schemas before planning begins.
-- **Multi-Agent Collaboration with Human Gates:** Specialist agents handle requirement analysis, architecture mapping, brand copy, website configuration, workflow parameterization, and QA—pausing at mandatory human review gates.
-- **Deterministic Quality & Security Enforcement:** Every template defines explicit input/output schemas, required permissions, cost estimates, test cases, and rollback procedures.
-- **Strict Tenant Isolation:** Customer configurations, deliverables, state tracking, and credential references are isolated per engagement.
+![Example Learning Studio desktop landing page with a headline, an enquiry button and a link to sample services](docs/media/example-learning-studio-desktop.png)
 
----
+The [Angular template](catalogue/websites/business-landing-page/template/src/app/app.html) renders entirely from JSON configuration and copy files. Changing `theme.layoutPreset`, palette tokens, `enabledModules`, and `enquiryForm.fields` changes the visual style, sections, and form inputs without generating another component:
 
-## System Architecture & Delivery Workflow
+| Fictional demo | Preset | Configured differences | Files |
+|---|---|---|---|
+| **Example Learning Studio** | `editorial` | Serif editorial hero, course-interest select, manual follow-up booking | [`site.config.json`](catalogue/websites/business-landing-page/template/public/assets/site.config.json) · [`website-copy.json`](catalogue/websites/business-landing-page/template/public/assets/website-copy.json) |
+| **Harborview Dental Studio** | `modern-clean` | Sticky header, pill buttons, external booking callout, visit-type & time selectors | [`site.config.json`](catalogue/websites/business-landing-page/template/public/assets/demos/harborview-dental-demo/site.config.json) · [`website-copy.json`](catalogue/websites/business-landing-page/template/public/assets/demos/harborview-dental-demo/website-copy.json) |
+| **Kiln & Crumb Bakery** | `bold-local` | Top accent stripe, offset-framed cards, catering order-type & date fields | [`site.config.json`](catalogue/websites/business-landing-page/template/public/assets/demos/kiln-and-crumb-demo/site.config.json) · [`website-copy.json`](catalogue/websites/business-landing-page/template/public/assets/demos/kiln-and-crumb-demo/website-copy.json) |
 
-```mermaid
-flowchart TD
-    A["1. Structured Client Intake\n(Spreadsheet / JSON Brief)"] --> B["2. Project Orchestrator\nInitializes Project State & Audit Trail"]
-    B --> C["3. Business Analyst Agent\nSchema Validation, Scope Check & Gap Analysis"]
-    C -->|Missing Info| A
-    C -->|Validated Brief| D["4. Solution Architect Agent\nSelects Catalogue Modules & Verifies Budget"]
-    D --> E{"GATE 1: Scope, Architecture & Cost Approval"}
-    E -->|Approved| F["5. Parallel Specialist Assembly"]
-    F --> F1["Brand & Content Agent\nBrand Tokens, Copy, FAQs & Messaging"]
-    F --> F2["Website Builder Agent\nTemplate Configuration & Preview Build"]
-    F --> F3["Workflow Engineer Agent\nParameterized Automation Blueprints"]
-    F1 & F2 & F3 --> G["6. QA & Security Agent + Deterministic Validators\nRequirement Traceability, Test Evidence & Secret Hygiene"]
-    G --> H{"GATE 2: QA & Release Sign-Off"}
-    H -->|Approved| I["7. Deployment & Handover Agent\nStaging/Prod Checklist, Rollback Plan & Client Guide"]
+<img src="docs/media/example-learning-studio-mobile.png" width="300" alt="Mobile enquiry form showing the configured name, contact and course-interest fields for Example Learning Studio">
+
+The [GitHub Pages workflow](.github/workflows/pages.yml) publishes this interactive 3-demo switcher as a static showcase from `main` once GitHub Pages (GitHub Actions source) is enabled for the repository.
+
+## Try in 60 seconds
+
+**Prerequisites:** a clone of this repository, Node.js 24 LTS and npm 11. From the repository root:
+
+```sh
+cd catalogue/websites/business-landing-page/template
+npm ci
+npm start
 ```
 
----
+Open **<http://localhost:4200>** and use the top showcase bar (or `?demo=harborview-dental-demo` / `?demo=kiln-and-crumb-demo`) to switch between all three fictional businesses. Browsing needs no credentials, API, n8n or LLM; **submitting** needs a running lead API configured for the selected demo tenant. The first dependency install may take longer. Stop the preview with `Ctrl+C`.
 
-## Reusable Template Catalogue
+## Tech stack & engineering highlights
 
-Every module in [`catalogue/`](catalogue/README.md) adheres to the [`template.schema.json`](catalogue/template.schema.json) contract, specifying its semantic version, input/output schemas, dependencies, supported integrations, configuration fields, operating cost estimate, required permissions, test cases, and rollback approach.
-
-### Website Modules (`catalogue/websites/`)
-| Module ID | Purpose |
-|---|---|
-| `business-landing-page` | Responsive hero, value proposition, trust signals, and primary call-to-action layout |
-| `services-and-pricing` | Structured course/service cards, duration, pricing tiers, and feature comparison |
-| `enquiry-form` | Validated lead capture form connected to backend API and webhook triggers |
-| `appointment-booking` | Calendar slot selection / scheduling integration for consultations or demo sessions |
-| `faq-assistant` | Structured FAQ accordion and verified knowledge-base responses |
-| `lead-dashboard` | Lightweight client-facing dashboard for viewing enquiries, status, and booked appointments |
-| `social-content-calendar` | Structured content schedule, captions, and campaign planner |
-
-### Automation Blueprints (`catalogue/automations/`)
-| Blueprint ID | Purpose |
-|---|---|
-| `capture-and-store-lead` | Validates incoming webhook payload, deduplicates, and persists lead to database/sheet |
-| `notify-business-owner` | Sends instant staff notifications via Email, WhatsApp template, or Slack/Telegram |
-| `classify-enquiry` | Uses narrowly scoped LLM extraction to tag intent, urgency, and service interest |
-| `draft-follow-up` | Prepares personalized, brand-aligned follow-up drafts for review or approved sending |
-| `schedule-appointment` | Syncs confirmed bookings with Google Calendar / scheduling providers |
-| `send-approved-reminder` | Dispatches pre-approved appointment reminders prior to scheduled sessions |
-| `weekly-performance-report` | Aggregates enquiry volume, conversion metrics, and pipeline summary |
-
----
-
-## Flagship Package: Lead-to-Appointment System
-
-The platform's reference package ([`starter-lead-to-appointment.json`](catalogue/packages/starter-lead-to-appointment.json)) bundles an end-to-end lead capture, qualification, instant staff notification, follow-up drafting, appointment booking, and tracking pipeline tailored for service and training businesses.
-
-- **Recommended Stack:** Angular (Frontend), Spring Boot (REST API), PostgreSQL (Persistence), and n8n (Workflow Automation).
-- **AI Usage Policy:** Models are used selectively for classification, extraction, summarization, and drafting; deterministic code enforces validation, routing rules, and permissions.
-
----
-
-## Specialist Agent Roster
-
-| Agent Role | Responsibility | Specification |
+| Mechanism | What it does | Evidence |
 |---|---|---|
-| **Project Orchestrator** | Owns project state, task routing, audit logs, and human approval gate enforcement | [`00-orchestrator.md`](agents/prompts/00-orchestrator.md) |
-| **Business Analyst Agent** | Validates intake against schema, identifies missing inputs, and enforces package scope | [`01-business-analyst.md`](agents/prompts/01-business-analyst.md) |
-| **Solution Architect Agent** | Selects approved catalogue templates, maps integrations, and verifies budget limits | [`02-solution-architect.md`](agents/prompts/02-solution-architect.md) |
-| **Brand & Content Agent** | Drafts brand voice tokens, website copy, FAQs, and messaging templates without fabricating claims | [`03-brand-and-content.md`](agents/prompts/03-brand-and-content.md) |
-| **Website Builder Agent** | Binds approved copy and theme tokens into website templates and prepares previews | [`04-website-builder.md`](agents/prompts/04-website-builder.md) |
-| **Workflow Engineer Agent** | Configures automation blueprints, environment variable templates, and webhook test plans | [`05-workflow-engineer.md`](agents/prompts/05-workflow-engineer.md) |
-| **QA & Security Agent** | Audits requirement traceability, test evidence, secret hygiene, and release readiness | [`06-qa-and-security.md`](agents/prompts/06-qa-and-security.md) |
-| **Deployment & Handover Agent** | Produces deployment checklists, rollback runbooks, and client handover documentation | [`07-deployment-and-handover.md`](agents/prompts/07-deployment-and-handover.md) |
+| Transactional outbox · Spring Boot / PostgreSQL | Writes each new lead and its pending event in one transaction. A separate dispatcher delivers events to n8n, outside the form request. | [Lead write](platform/lead-api/src/main/java/com/orchbiz/leadapi/lead/LeadService.java) · [Dispatcher](platform/lead-api/src/main/java/com/orchbiz/leadapi/events/EventDispatcher.java) |
+| JSON Schema gates · Java CLI | Checks generated artifacts against contracts. CI validates both the fictional site configuration and its copy. | [Site schema](schemas/site-config.schema.json) · [Copy schema](schemas/website-copy.schema.json) · [CI workflow](.github/workflows/ci.yml) |
+| Accessibility regressions · Angular / Playwright / axe | Checks the rendered fixture against automated WCAG 2.1 A/AA rules. Browser tests also cover mobile overflow and form behavior with a mocked API. These checks are not a conformance certification. | [Browser suite](catalogue/websites/business-landing-page/template/e2e/site.spec.ts) |
+| Secret scanner · Git hook / CI | Scans staged changes before commit when the hook is installed; CI scans the repository. | [Pre-commit hook](tools/hooks/pre-commit) · [Scanner](tools/orchbiz-cli/src/main/java/com/orchbiz/cli/SecretScanner.java) |
 
----
+## How delivery works
 
-## Operating Guardrails
+The [CLI](tools/README.md) validates a CSV or Excel brief. [Specialist agents](agents/README.md) select [versioned catalogue modules](catalogue/README.md); the operator approves scope and budget before assembly, then reviews QA evidence before release. These are human decisions, not agent sign-offs.
 
-1. **Reuse Over Invention:** Solutions are composed from tested catalogue modules rather than generated ad-hoc.
-2. **AI Proposes, Code Validates:** Structured outputs are validated against JSON Schemas and automated checks prior to release.
-3. **Zero Fabricated Claims:** Agents never invent testimonials, certifications, or business metrics; unverified claims are explicitly flagged for client confirmation.
-4. **Explicit Approval Gates:** External messaging activation, paid API usage, DNS changes, and production deployments require explicit human sign-off.
-5. **Tenant & Secret Isolation:** Client data and deliverables remain isolated per workspace, and credentials are referenced exclusively via environment templates.
-
----
-
-## Repository Structure
-
-```text
-orchbiz/
-├── README.md                          # Architecture overview & platform documentation
-├── docs/
-│   ├── architecture-evaluation.md     # Lean agentic delivery model vs. traditional internal tooling
-│   ├── intake-questionnaire-spec.md   # Client intake questionnaire specification & field mapping
-│   ├── agent-workflow.md              # Multi-agent collaboration protocol & approval gates
-│   └── copilot-agents-setup.md        # Instructions for configuring selectable IDE Copilot Agents
-├── intake/
-│   ├── intake.schema.json             # JSON Schema for validating customer intake briefs
-│   └── questionnaire-template.csv     # Sample intake template (Fictional Coaching Institute demo)
-├── catalogue/
-│   ├── README.md                      # Template authoring & versioning guide
-│   ├── template.schema.json           # Required metadata contract for all catalogue modules
-│   ├── packages/                      # Bundled service package definitions
-│   ├── websites/                      # Reusable website & UI component templates
-│   └── automations/                   # Reusable workflow automation blueprints
-├── agents/
-│   ├── README.md                      # Agent roster & responsibilities
-│   └── prompts/                       # Role prompts and input/output contracts (00 through 07)
-└── clients/
-    ├── README.md                      # Per-client isolation structure
-    └── _template/                     # State machine & directory skeleton for client projects
-```
+- [Agent handoffs and approval gates](docs/agent-workflow.md)
+- [Setup, trial run and capability matrix](docs/orchbiz-setup-and-trial-run-guide.md)
+- [Manual test runbook](docs/manual-test-runbook.md)

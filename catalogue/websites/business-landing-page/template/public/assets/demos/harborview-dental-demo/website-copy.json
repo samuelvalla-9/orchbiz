@@ -1,0 +1,83 @@
+{
+  "clientSlug": "harborview-dental-demo",
+  "hero": {
+    "headline": "Calm, preventive dental care for the neighborhood",
+    "subheadline": "A fictional clinic showcase powered by the same Angular template with the modern-clean preset, clinic-specific form fields, and an external booking link.",
+    "primaryCta": "Request a visit",
+    "secondaryCta": "Explore treatments"
+  },
+  "services": [
+    {
+      "name": "Preventive check-up & hygiene (demo)",
+      "description": "Fictional sample service card illustrating how clinical services, durations, and transparent fee ranges render from JSON.",
+      "audience": "Adults and children",
+      "duration": "45 minutes (demo)",
+      "price": "Sample fee guide only"
+    },
+    {
+      "name": "New patient assessment (demo)",
+      "description": "Fictional initial consultation card showing structured intake options without hardcoded copy.",
+      "audience": "First-time visitors",
+      "duration": "60 minutes (demo)",
+      "price": "Sample fee guide only"
+    },
+    {
+      "name": "Restorative consultation (demo)",
+      "description": "Fictional treatment planning card demonstrating a multi-column responsive grid.",
+      "audience": "Existing and new patients",
+      "duration": "30 minutes (demo)"
+    }
+  ],
+  "differentiators": [
+    {
+      "title": "Clear treatment plans",
+      "description": "Fictional differentiator showing how clinic values render in elevated rounded cards under modern-clean.",
+      "source": "needs-client-verification"
+    },
+    {
+      "title": "Flexible appointment requests",
+      "description": "Demonstrates combining an external booking link module with a structured reception enquiry form.",
+      "source": "needs-client-verification"
+    },
+    {
+      "title": "Same codebase, different layout",
+      "description": "Sticky translucent header, pill buttons, and clinic palette come strictly from site.config.json.",
+      "source": "needs-client-verification"
+    }
+  ],
+  "testimonials": [],
+  "faq": [
+    {
+      "question": "Is Harborview Dental Studio a real clinic?",
+      "answer": "No. This is a fictional demonstration showing how OrchBiz adapts one Angular template to a healthcare niche using JSON configuration.",
+      "source": "suggested-needs-client-approval"
+    },
+    {
+      "question": "Where does the booking button go?",
+      "answer": "It points to a fictional example.com URL to demonstrate how the appointment-booking module renders when Calendly Link mode is enabled.",
+      "source": "suggested-needs-client-approval"
+    }
+  ],
+  "about": {
+    "heading": "Built for modern local practices (fictional demo)",
+    "body": "Switching to this demo swaps typography, colors, card elevation, button geometry, booking modules, and form fields without generating a single line of new Angular code."
+  },
+  "enquiryCta": {
+    "headline": "Request a callback from reception",
+    "body": "This fictional clinic form adds appointment type and time-of-day selectors via JSON. Submitting requires a configured lead API tenant.",
+    "buttonLabel": "Request callback",
+    "successMessage": "Thank you. Your fictional clinic callback request has been received."
+  },
+  "footer": {
+    "businessName": "Harborview Dental Studio (fictional)",
+    "location": "120 Pier Walk, Fictional Harbor",
+    "hours": "Mon-Fri 08:30-18:30 · Sat 09:00-13:00",
+    "contactEmail": "reception@harborview-demo.example",
+    "contactPhone": "+1 555-0148",
+    "legalNote": "Fictional demo content. Not a real clinic or medical provider."
+  },
+  "seo": {
+    "title": "Harborview Dental Studio | Fictional Demo",
+    "description": "A fictional clinic website demonstrating the modern-clean layout preset in OrchBiz."
+  }
+}

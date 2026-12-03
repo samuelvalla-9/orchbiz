@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "GH-*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: OrchBiz CLI - build and test
+        run: mvn -B -f tools/orchbiz-cli/pom.xml package
+
+      - name: Lead API - build and test
+        run: mvn -B -f platform/lead-api/pom.xml package
+
+      - name: Validate catalogue (manifests, packages, implementation pointers, n8n blueprints)
+        run: java -jar tools/orchbiz-cli/target/orchbiz-cli.jar validate-catalogue
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: catalogue/websites/business-landing-page/template/package-lock.json
+
+      - name: n8n Code-node logic tests (no npm dependencies)
+        run: node tools/workflow-tests/code-nodes.test.js
+
+      - name: Website template - install, test and build
+        working-directory: catalogue/websites/business-landing-page/template
+        run: |
+          npm ci
+          npm test -- --watch=false
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
+      - name: Validate fictional website fixtures
+        run: |
+          java -jar tools/orchbiz-cli/target/orchbiz-cli.jar validate site-config \
+            catalogue/websites/business-landing-page/template/public/assets/site.config.json \
+            catalogue/websites/business-landing-page/template/public/assets/demos/harborview-dental-demo/site.config.json \
+            catalogue/websites/business-landing-page/template/public/assets/demos/kiln-and-crumb-demo/site.config.json
+          java -jar tools/orchbiz-cli/target/orchbiz-cli.jar validate website-copy \
+            catalogue/websites/business-landing-page/template/public/assets/website-copy.json \
+            catalogue/websites/business-landing-page/template/public/assets/demos/harborview-dental-demo/website-copy.json \
+            catalogue/websites/business-landing-page/template/public/assets/demos/kiln-and-crumb-demo/website-copy.json
+
+      - name: Scan repository for secrets
+        run: java -jar tools/orchbiz-cli/target/orchbiz-cli.jar scan-secrets .

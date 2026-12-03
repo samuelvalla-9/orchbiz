@@ -1,0 +1,53 @@
+{
+  "id": "business-landing-page",
+  "version": "0.1.0",
+  "category": "website",
+  "purpose": "Responsive single-page layout with hero, value proposition, differentiators, testimonials, about and footer sections, rendered entirely from site.config.json and website-copy.json.",
+  "implementationStatus": "in-development",
+  "inputSchema": {
+    "type": "object",
+    "required": ["siteConfig", "websiteCopy"],
+    "properties": {
+      "siteConfig": { "$ref": "https://orchbiz.local/schemas/site-config.schema.json" },
+      "websiteCopy": { "$ref": "https://orchbiz.local/schemas/website-copy.schema.json" }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "description": "Static build artefacts for the landing page route.",
+    "properties": {
+      "route": { "const": "/" },
+      "buildDir": { "type": "string" }
+    }
+  },
+  "dependencies": [],
+  "supportedIntegrations": ["Static hosting / CDN", "Google Analytics (optional)"],
+  "configurationFields": [
+    { "key": "theme.primaryColor", "type": "hex-color", "required": true, "description": "Primary brand colour" },
+    { "key": "theme.secondaryColor", "type": "hex-color", "required": true, "description": "Accent colour for CTAs" },
+    { "key": "theme.layoutPreset", "type": "string", "required": false, "default": "editorial", "description": "Visual layout preset: editorial, modern-clean, or bold-local" },
+    { "key": "assets.logoUrl", "type": "url", "required": false, "description": "Logo; a text wordmark is used when absent" },
+    { "key": "assets.heroImageUrl", "type": "url", "required": false, "description": "Optional hero image URL; a monogram derived from businessName is rendered when absent" },
+    { "key": "hero", "type": "object", "required": true, "description": "Headline, subheadline and primary CTA from website-copy.json" },
+    { "key": "seo.title", "type": "string", "required": false, "default": "<businessName>", "description": "HTML title / Open Graph title" }
+  ],
+  "estimatedMonthlyCostUSD": 0,
+  "permissionsRequired": [],
+  "testCases": [
+    { "id": "BLP-01", "description": "Render with the apex-coaching sample config at 360px, 768px and 1280px widths", "expectedOutcome": "No horizontal scroll; hero CTA visible above the fold on all widths" },
+    { "id": "BLP-02", "description": "Run axe accessibility scan on the rendered page", "expectedOutcome": "Zero serious or critical violations; colour contrast passes WCAG AA" },
+    { "id": "BLP-03", "description": "Render with an empty testimonials array", "expectedOutcome": "Testimonials section is omitted, not shown empty" }
+  ],
+  "knownLimitations": [
+    "Angular template is in development; a fictional-tenant browser run (headless Chrome via Playwright) passed against the real API and PostgreSQL, including axe WCAG 2.1 A/AA and a 390px mobile layout; real client content, an in-repo browser test suite and deployment remain unverified.",
+    "Single-language content only."
+  ],
+  "rollbackApproach": "Redeploy the previous static build artefact (kept per release tag) to the hosting provider.",
+  "implementation": [
+    {
+      "kind": "angular-component",
+      "path": "catalogue/websites/business-landing-page/template/src/app/app.html",
+      "verifiedBy": "Angular unit tests and production build in CI; a local Playwright/axe browser run against the lead API and PostgreSQL passed (not yet in the repo or CI)"
+    }
+  ]
+}
