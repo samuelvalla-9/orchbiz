@@ -277,6 +277,101 @@ class OrchbizCliTest {
         assertEquals("submission_date", IntakeParser.normaliseHeader("Timestamp"));
     }
 
+    @Test
+    void scaffoldSiteGeneratesValidConfigAndCompactCopyBrief() throws IOException {
+        initWithSample();
+        assertEquals(0, run("parse-intake", SLUG), lastOut);
+        assertEquals(0, run("scaffold-site", SLUG), lastOut);
+
+        Path siteConfig = tmp.resolve("clients/" + SLUG + "/deliverables/website/site.config.json");
+        Path copyBrief = tmp.resolve("clients/" + SLUG + "/deliverables/content/copy-brief.json");
+        assertTrue(Files.isRegularFile(siteConfig), lastOut);
+        assertTrue(Files.isRegularFile(copyBrief), lastOut);
+        assertEquals(0, run("validate", "site-config", siteConfig.toString()), lastOut);
+
+        JsonNode cfg = Workspace.readJson(siteConfig);
+        assertEquals(SLUG, cfg.path("clientSlug").asText());
+        assertEquals("editorial", cfg.path("theme").path("layoutPreset").asText());
+        assertEquals("#1E3A8A", cfg.path("theme").path("primaryColor").asText());
+        assertEquals("Manual Follow-up Only", cfg.path("booking").path("type").asText());
+        assertEquals(4, cfg.path("enabledModules").size()); // omits contract-only lead-dashboard
+        assertEquals(7, cfg.path("enquiryForm").path("fields").size());
+
+        JsonNode brief = Workspace.readJson(copyBrief);
+        assertEquals("Apex Horizon Coaching Institute", brief.path("businessName").asText());
+        assertFalse(brief.path("coreOfferings").asText().isEmpty());
+
+        // Refuses overwrite without --force; allows override with --force and --preset
+        assertEquals(2, run("scaffold-site", SLUG));
+        assertEquals(0, run("scaffold-site", SLUG, "--preset", "modern-clean", "--force"), lastOut);
+        assertEquals("modern-clean", Workspace.readJson(siteConfig).path("theme").path("layoutPreset").asText());
+    }
+
+    @Test
+    void exportSiteProducesStandaloneAngularProjectWithoutShowcase() throws IOException {
+        initWithSample();
+        assertEquals(0, run("parse-intake", SLUG), lastOut);
+        assertEquals(0, run("scaffold-site", SLUG, "--preset", "bold-local"), lastOut);
+
+        Path copyFile = tmp.resolve("clients/" + SLUG + "/deliverables/content/website-copy.json");
+        Files.writeString(copyFile, """
+                {
+                  "clientSlug": "apex-coaching",
+                  "hero": {
+                    "headline": "Structured STEM Coaching",
+                    "subheadline": "Small batches and weekly mock tests.",
+                    "primaryCta": "Book a Free Demo Class"
+                  },
+                  "services": [
+                    { "name": "Foundation Batch", "description": "Two-year guided coaching program." }
+                  ],
+                  "differentiators": [
+                    { "title": "Small batches", "description": "Maximum 25 students.", "source": "intake" }
+                  ],
+                  "testimonials": [],
+                  "faq": [
+                    { "question": "Do you offer demo classes?", "answer": "Yes, 2 free sessions.", "source": "intake" }
+                  ],
+                  "enquiryCta": {
+                    "headline": "Book your demo session",
+                    "buttonLabel": "Send enquiry"
+                  },
+                  "footer": {
+                    "businessName": "Apex Horizon Coaching Institute"
+                  },
+                  "seo": {
+                    "title": "Apex Horizon Coaching",
+                    "description": "Plans from $100 equivalent with mentorship."
+                  }
+                }
+                """, StandardCharsets.UTF_8);
+
+        Path exportDir = tmp.resolve("exports/apex-site");
+        assertEquals(0, run("export-site", SLUG, "--out", exportDir.toString()), lastOut);
+
+        assertTrue(Files.isRegularFile(exportDir.resolve("package.json")));
+        assertEquals("apex-coaching-website", Workspace.readJson(exportDir.resolve("package.json")).path("name").asText());
+        assertTrue(Files.isRegularFile(exportDir.resolve("EXPORT-README.md")));
+        assertEquals(SLUG, Workspace.readJson(exportDir.resolve("public/assets/site.config.json")).path("clientSlug").asText());
+        assertEquals(SLUG, Workspace.readJson(exportDir.resolve("public/assets/website-copy.json")).path("clientSlug").asText());
+        assertFalse(Files.exists(exportDir.resolve("public/assets/showcase.json")));
+        assertFalse(Files.exists(exportDir.resolve("public/assets/demos")));
+
+        String indexHtml = Files.readString(exportDir.resolve("src/index.html"), StandardCharsets.UTF_8);
+        assertTrue(indexHtml.contains("<title>Apex Horizon Coaching</title>"), indexHtml);
+        assertTrue(indexHtml.contains("Plans from $100 equivalent with mentorship."), indexHtml);
+
+        // Non-empty target directory refuses overwrite unless --force
+        assertEquals(2, run("export-site", SLUG, "--out", exportDir.toString()));
+        assertEquals(0, run("export-site", SLUG, "--out", exportDir.toString(), "--force"), lastOut);
+
+        // Tenant mismatch blocks export
+        String mismatched = Files.readString(copyFile, StandardCharsets.UTF_8).replace("apex-coaching", "other-client");
+        Files.writeString(copyFile, mismatched, StandardCharsets.UTF_8);
+        assertEquals(1, run("export-site", SLUG, "--out", exportDir.toString(), "--force"));
+        assertTrue(lastOut.contains("tenant isolation"), lastOut);
+    }
+
     private static final Set<String> SKIP_DIRS = Set.of("target", "node_modules", "dist", ".angular", "test-results", "playwright-report");
 
     private static void copyTree(Path src, Path dst) throws IOException {

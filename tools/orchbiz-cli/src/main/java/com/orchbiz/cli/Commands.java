@@ -655,4 +655,124 @@ public final class Commands {
             }
         }
     }
+
+    // ------------------------------------------------------------------------------------------------ scaffold-site
+    @Command(name = "scaffold-site", description = "Deterministically generate deliverables/website/site.config.json and "
+            + "a compact deliverables/content/copy-brief.json from intake.validated.json (0 LLM tokens).")
+    static class ScaffoldSite extends Base {
+        @Parameters(index = "0", description = "Client slug.")
+        String slug;
+        @Option(names = "--preset", description = "Layout preset override: editorial, modern-clean, or bold-local.")
+        String preset;
+        @Option(names = "--api-base-url", defaultValue = "", description = "API base URL for site.config.json (default: empty for dev proxy / relative /api/leads).")
+        String apiBaseUrl;
+        @Option(names = "--booking-url", description = "External HTTPS booking URL when intake booking_calendar_type is 'Calendly Link'.")
+        String bookingUrl;
+        @Option(names = "--force", description = "Overwrite existing site.config.json and copy-brief.json.")
+        boolean force;
+
+        @Override
+        public Integer call() {
+            Workspace ws = ws();
+            Path intakePath = ws.validatedIntake(slug);
+            if (!Files.isRegularFile(intakePath)) {
+                throw new CliException(ws.relative(intakePath) + " not found. Run: orchbiz parse-intake " + slug);
+            }
+            Path configOut = ws.clientSiteConfig(slug);
+            Path briefOut = ws.clientCopyBrief(slug);
+            if (!force && (Files.exists(configOut) || Files.exists(briefOut))) {
+                throw new CliException("Existing scaffold output found (" + ws.relative(configOut) + " or "
+                        + ws.relative(briefOut) + "); pass --force to overwrite.");
+            }
+
+            JsonNode intake = Workspace.readJson(intakePath);
+            SchemaValidator validator = new SchemaValidator(ws);
+            List<String> errors = new ArrayList<>();
+            List<String> intakeErrors = validator.validate(ws.intakeSchema(), intake);
+            intakeErrors.forEach(msg -> errors.add(ws.relative(intakePath) + ": " + msg));
+            if (!errors.isEmpty()) {
+                return report(errors, List.of(), "");
+            }
+
+            SiteFactory.ScaffoldResult result = SiteFactory.scaffold(ws, slug, intake, preset, apiBaseUrl, bookingUrl);
+            List<String> schemaErrors = validator.validate("site-config", result.siteConfig());
+            schemaErrors.forEach(msg -> errors.add("Generated site.config.json: " + msg));
+            if (!errors.isEmpty()) {
+                return report(errors, result.warnings(), "");
+            }
+
+            Workspace.writeJson(configOut, result.siteConfig());
+            Workspace.writeJson(briefOut, result.copyBrief());
+            out().println("INFO  Preset: " + result.layoutPreset());
+            out().println("INFO  Wrote " + ws.relative(configOut));
+            out().println("INFO  Wrote " + ws.relative(briefOut));
+            out().println("NEXT  Generate website-copy.json using .github/prompts/00-fast-track-website.prompt.md, then run:");
+            out().println("      orchbiz validate website-copy " + ws.relative(ws.clientWebsiteCopy(slug)));
+            out().println("      orchbiz export-site " + slug + " --out <target-dir>");
+            return report(errors, result.warnings(), "Scaffolded site.config.json and copy-brief.json for '" + slug + "'");
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ export-site
+    @Command(name = "export-site", description = "Export a standalone, tweakable Angular project for a client with validated config/copy injected and demo showcase stripped.")
+    static class ExportSite extends Base {
+        @Parameters(index = "0", description = "Client slug.")
+        String slug;
+        @Option(names = "--out", required = true, description = "Target directory for the standalone Angular project.")
+        Path outDir;
+        @Option(names = "--force", description = "Allow overwriting a non-empty target directory.")
+        boolean force;
+
+        @Override
+        public Integer call() throws IOException {
+            Workspace ws = ws();
+            Path siteConfigPath = ws.clientSiteConfig(slug);
+            Path websiteCopyPath = ws.clientWebsiteCopy(slug);
+
+            List<String> errors = new ArrayList<>();
+            if (!Files.isRegularFile(siteConfigPath)) {
+                errors.add("Missing " + ws.relative(siteConfigPath) + ". Run: orchbiz scaffold-site " + slug);
+            }
+            if (!Files.isRegularFile(websiteCopyPath)) {
+                errors.add("Missing " + ws.relative(websiteCopyPath) + ". Generate website-copy.json first.");
+            }
+            if (!errors.isEmpty()) {
+                return report(errors, List.of(), "");
+            }
+
+            SchemaValidator validator = new SchemaValidator(ws);
+            JsonNode siteConfig = Workspace.readJson(siteConfigPath);
+            JsonNode websiteCopy = Workspace.readJson(websiteCopyPath);
+
+            validator.validate("site-config", siteConfig)
+                    .forEach(msg -> errors.add(ws.relative(siteConfigPath) + ": " + msg));
+            validator.validate("website-copy", websiteCopy)
+                    .forEach(msg -> errors.add(ws.relative(websiteCopyPath) + ": " + msg));
+
+            if (!slug.equals(siteConfig.path("clientSlug").asText(""))) {
+                errors.add(ws.relative(siteConfigPath) + ": clientSlug does not match '" + slug + "' (tenant isolation).");
+            }
+            if (!slug.equals(siteConfig.path("api").path("tenantId").asText(""))) {
+                errors.add(ws.relative(siteConfigPath) + ": api.tenantId must match '" + slug + "'.");
+            }
+            if (!slug.equals(websiteCopy.path("clientSlug").asText(""))) {
+                errors.add(ws.relative(websiteCopyPath) + ": clientSlug does not match '" + slug + "' (tenant isolation).");
+            }
+
+            for (Path file : List.of(siteConfigPath, websiteCopyPath)) {
+                for (SecretScanner.Finding f : SecretScanner.scan(file)) {
+                    errors.add(ws.relative(f.file()) + ":" + f.line() + " [" + f.rule() + "] " + f.excerpt());
+                }
+            }
+            if (!errors.isEmpty()) {
+                return report(errors, List.of(), "");
+            }
+
+            int copied = SiteFactory.exportSite(ws, slug, siteConfigPath, websiteCopyPath, outDir, force);
+            out().println("INFO  Copied " + copied + " template file(s) to " + outDir.toAbsolutePath().normalize());
+            out().println("INFO  Injected client site.config.json and website-copy.json (demo showcase stripped)");
+            out().println("NEXT  cd \"" + outDir.toAbsolutePath().normalize() + "\" && npm ci && npm start");
+            return report(errors, List.of(), "Exported standalone Angular website for '" + slug + "'");
+        }
+    }
 }

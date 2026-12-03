@@ -59,6 +59,10 @@ public final class Workspace {
 
     public Path clientState(String slug) { return clientDir(slug).resolve("state.json"); }
     public Path validatedIntake(String slug) { return clientDir(slug).resolve("intake").resolve("intake.validated.json"); }
+    public Path websiteTemplateDir() { return catalogue().resolve("websites").resolve("business-landing-page").resolve("template"); }
+    public Path clientSiteConfig(String slug) { return clientDir(slug).resolve("deliverables").resolve("website").resolve("site.config.json"); }
+    public Path clientWebsiteCopy(String slug) { return clientDir(slug).resolve("deliverables").resolve("content").resolve("website-copy.json"); }
+    public Path clientCopyBrief(String slug) { return clientDir(slug).resolve("deliverables").resolve("content").resolve("copy-brief.json"); }
 
     public static void requireSlug(String slug) {
         if (slug == null || !SLUG.matcher(slug).matches() || slug.startsWith("_")) {
