@@ -47,6 +47,19 @@ Open **<http://localhost:4200>** and use the top showcase bar (or `?demo=harborv
 
 The [CLI](tools/README.md) validates a CSV or Excel brief. [Specialist agents](agents/README.md) select [versioned catalogue modules](catalogue/README.md); the operator approves scope and budget before assembly, then reviews QA evidence before release. These are human decisions, not agent sign-offs.
 
+For a **fast-track, low-token website prototype** you can tweak and upgrade to production later:
+
+```powershell
+.\tools\orchbiz.ps1 init-client <slug>
+.\tools\orchbiz.ps1 parse-intake <slug>            # validates CSV/XLSX -> intake.validated.json
+.\tools\orchbiz.ps1 scaffold-site <slug>           # 0 LLM tokens -> site.config.json + compact copy-brief.json
+# Run .github/prompts/00-fast-track-website.prompt.md to produce website-copy.json in one focused turn
+.\tools\orchbiz.ps1 export-site <slug> --out ..\exports\<slug>-website
+```
+
+`export-site` validates both JSON files, scans them for secrets, strips the fictional demo switcher, and writes a standalone Angular 21 project ready for `npm ci && npm start` or static deployment.
+
+- [Fast-track single-shot website prompt](.github/prompts/00-fast-track-website.prompt.md)
 - [Agent handoffs and approval gates](docs/agent-workflow.md)
 - [Setup, trial run and capability matrix](docs/orchbiz-setup-and-trial-run-guide.md)
 - [Manual test runbook](docs/manual-test-runbook.md)

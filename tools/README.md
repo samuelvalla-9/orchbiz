@@ -29,6 +29,8 @@ Git Bash / POSIX: `tools/orchbiz <command>`. Commands run relative to the worksp
 | `validate-client <slug> [--require a,b]` | Validates every known artifact in the client folder and checks they all belong to that client (tenant isolation). | Orchestrator, QA |
 | `validate-catalogue` | Validates every module manifest and package: ids vs folders, dependencies, intake module enums, `implementation` paths, and n8n blueprint structure (inactive, credentials by `*_REF` name only). | Architect, CI |
 | `scan-secrets <path...> \| --staged` | Regex scan for keys, tokens, private keys and assigned passwords. Placeholders such as `${VAR}` and `*_REF` names are allowed; a line containing `orchbiz:allow-secret` is ignored. | Workflow Engineer, QA, pre-commit hook |
+| `scaffold-site <slug> [--preset P] [--api-base-url U] [--booking-url U] [--force]` | Deterministically generates schema-valid `deliverables/website/site.config.json` and a compact `deliverables/content/copy-brief.json` from `intake.validated.json` (0 LLM tokens). | Operator, Fast-Track Website |
+| `export-site <slug> --out <dir> [--force]` | Validates `site.config.json` and `website-copy.json` (schema, tenant isolation, secret scan) and exports a standalone, tweakable Angular project to `<dir>` with demo showcase assets stripped. | Operator, Fast-Track Website |
 
 Exit codes: `0` passed, `1` check failed / blocked, `2` usage or environment error.
 

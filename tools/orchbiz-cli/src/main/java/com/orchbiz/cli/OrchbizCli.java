@@ -22,7 +22,9 @@ import java.util.concurrent.Callable;
                 Commands.CheckBudget.class,
                 Commands.CheckGate.class,
                 Commands.ScanSecrets.class,
-                Commands.ValidateCatalogue.class
+                Commands.ValidateCatalogue.class,
+                Commands.ScaffoldSite.class,
+                Commands.ExportSite.class
         })
 public class OrchbizCli implements Callable<Integer> {
 
