@@ -26,7 +26,7 @@
 } @else if (configError) {
   <main class="state-page" role="alert">{{ configError }}</main>
 } @else if (config && copy) {
-  <div class="site-shell" [attr.data-layout]="layoutPreset()">
+  <div class="site-shell" [attr.data-layout]="layoutPreset()" [class.has-mobile-bar]="showMobileActionBar()">
     <header class="site-header">
       <a class="wordmark" href="#top" aria-label="{{ copy.footer.businessName }} home">
         @if (logoUrl(); as logo) {
@@ -210,6 +210,11 @@
             @if (submissionNotice) {
               <p class="form-status success-status" role="status">{{ submissionNotice }}</p>
             }
+            @if (mailtoUrl; as draftHref) {
+              <a class="button button-secondary mailto-action" [href]="draftHref">
+                Open email draft
+              </a>
+            }
             @if (submitted && !submissionNotice) {
               <p class="form-status success-status" role="status">
                 {{ copy.enquiryCta.successMessage || 'Thank you. Your enquiry has been received.' }}
@@ -228,12 +233,42 @@
         <a class="wordmark footer-wordmark" href="#top">{{ copy.footer.businessName }}</a>
         @if (copy.footer.location) { <p>{{ copy.footer.location }}</p> }
         @if (copy.footer.hours) { <p>{{ copy.footer.hours }}</p> }
+        @if (mapsHref(); as mapLink) {
+          <p>
+            <a class="footer-action-link" [href]="mapLink" target="_blank" rel="noopener noreferrer">
+              View location on map <span class="visually-hidden">(opens in a new tab)</span>
+            </a>
+          </p>
+        }
       </div>
       <div class="footer-contact">
         @if (copy.footer.contactEmail) { <a [href]="'mailto:' + copy.footer.contactEmail">{{ copy.footer.contactEmail }}</a> }
         @if (copy.footer.contactPhone) { <a [href]="'tel:' + copy.footer.contactPhone">{{ copy.footer.contactPhone }}</a> }
+        @if (whatsappHref(); as waLink) {
+          <a class="footer-action-link" [href]="waLink" target="_blank" rel="noopener noreferrer">
+            Message on WhatsApp <span class="visually-hidden">(opens in a new tab)</span>
+          </a>
+        }
         @if (copy.footer.legalNote) { <p>{{ copy.footer.legalNote }}</p> }
       </div>
     </footer>
+
+    @if (showMobileActionBar()) {
+      <nav class="mobile-action-bar" aria-label="Quick contact actions">
+        @if (callHref(); as telLink) {
+          <a class="mobile-action-btn" [href]="telLink">Call</a>
+        }
+        @if (whatsappHref(); as waLink) {
+          <a class="mobile-action-btn" [href]="waLink" target="_blank" rel="noopener noreferrer">
+            WhatsApp <span class="visually-hidden">(opens in a new tab)</span>
+          </a>
+        } @else if (mapsHref(); as mapLink) {
+          <a class="mobile-action-btn" [href]="mapLink" target="_blank" rel="noopener noreferrer">
+            Directions <span class="visually-hidden">(opens in a new tab)</span>
+          </a>
+        }
+        <a class="mobile-action-btn mobile-action-primary" href="#enquiry">Enquire</a>
+      </nav>
+    }
   </div>
 }

@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
 final class SiteFactory {
 
     static final Set<String> PRESETS = Set.of("editorial", "modern-clean", "bold-local");
+    static final Set<String> DELIVERY_MODES = Set.of("lead-api", "static-webhook", "mailto-fallback");
     private static final Set<String> PUBLIC_TEMPLATE_MODULES = Set.of(
             "business-landing-page",
             "services-and-pricing",
@@ -38,15 +39,27 @@ final class SiteFactory {
             "node_modules", "dist", ".angular", "test-results", "playwright-report"
     );
     private static final Pattern HEX_COLOR = Pattern.compile("^#[0-9A-Fa-f]{6}$");
+    private static final Pattern EMAIL_IN_TEXT = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
 
     private SiteFactory() { }
 
+    record ScaffoldOptions(
+            String preset,
+            String apiBaseUrl,
+            String bookingUrl,
+            String deliveryMode,
+            String formEndpoint,
+            String phone,
+            String whatsapp,
+            String mapsUrl
+    ) { }
+
     record ScaffoldResult(ObjectNode siteConfig, ObjectNode copyBrief, String layoutPreset, List<String> warnings) { }
 
-    static ScaffoldResult scaffold(Workspace ws, String slug, JsonNode intake, String requestedPreset,
-                                   String apiBaseUrl, String bookingUrl) {
+    static ScaffoldResult scaffold(Workspace ws, String slug, JsonNode intake, ScaffoldOptions options) {
         List<String> warnings = new ArrayList<>();
-        String preset = resolvePreset(requestedPreset, intake);
+        String preset = resolvePreset(options.preset(), intake);
+        String deliveryMode = resolveDeliveryMode(options.deliveryMode());
 
         ObjectNode config = Workspace.JSON.createObjectNode();
         config.put("clientSlug", slug);
@@ -106,7 +119,8 @@ final class SiteFactory {
 
         // Enquiry form fields deterministically derived from intake.enquiry_fields
         ObjectNode enquiryForm = config.putObject("enquiryForm");
-        enquiryForm.put("submitEndpoint", "/api/leads");
+        enquiryForm.put("deliveryMode", deliveryMode);
+        enquiryForm.put("submitEndpoint", resolveSubmitEndpoint(deliveryMode, options.formEndpoint(), intake, warnings));
         enquiryForm.put("consentText", "Your details will be used to respond to this enquiry.");
         ArrayNode fields = enquiryForm.putArray("fields");
         Set<String> usedKeys = new LinkedHashSet<>();
@@ -125,6 +139,7 @@ final class SiteFactory {
         ObjectNode booking = config.putObject("booking");
         String intakeBooking = intake.path("booking_calendar_type").asText("Manual Follow-up Only").trim();
         String hours = intake.path("business_hours").asText("").trim();
+        String bookingUrl = options.bookingUrl();
         if ("Calendly Link".equals(intakeBooking) && bookingUrl != null && isHttpUrl(bookingUrl)) {
             booking.put("type", "Calendly Link");
             booking.put("url", bookingUrl);
@@ -142,11 +157,26 @@ final class SiteFactory {
 
         // API configuration
         ObjectNode api = config.putObject("api");
-        api.put("baseUrl", apiBaseUrl != null ? apiBaseUrl : "");
+        api.put("baseUrl", options.apiBaseUrl() != null ? options.apiBaseUrl() : "");
         api.put("tenantId", slug);
 
-        // SEO metadata
+        // Optional small-business quick contact actions
         String businessName = intake.path("business_name").asText(slug).trim();
+        boolean hasPhone = options.phone() != null && !options.phone().isBlank();
+        boolean hasWhatsapp = options.whatsapp() != null && !options.whatsapp().isBlank();
+        boolean hasMaps = options.mapsUrl() != null && !options.mapsUrl().isBlank();
+        if (hasPhone || hasWhatsapp || hasMaps) {
+            ObjectNode actions = config.putObject("contactActions");
+            if (hasPhone) actions.put("phone", options.phone().trim());
+            if (hasWhatsapp) {
+                actions.put("whatsappNumber", options.whatsapp().trim());
+                actions.put("whatsappPrefill", "Hello " + businessName + ", I would like to enquire about your services.");
+            }
+            if (hasMaps) actions.put("mapsUrl", options.mapsUrl().trim());
+            actions.put("showStickyMobileBar", true);
+        }
+
+        // SEO metadata
         String tagline = intake.path("tagline").asText("").trim();
         String summary = intake.path("business_summary").asText("").trim();
         ObjectNode seo = config.putObject("seo");
@@ -178,6 +208,40 @@ final class SiteFactory {
         brief.set("enabledPublicModules", enabledModules.deepCopy());
 
         return new ScaffoldResult(config, brief, preset, warnings);
+    }
+
+    static String resolveDeliveryMode(String requestedMode) {
+        if (requestedMode == null || requestedMode.isBlank()) {
+            return "lead-api";
+        }
+        String normalized = requestedMode.trim().toLowerCase(Locale.ROOT);
+        if (!DELIVERY_MODES.contains(normalized)) {
+            throw new CliException("Unknown delivery mode '" + requestedMode
+                    + "'. Choose one of: lead-api, static-webhook, mailto-fallback.");
+        }
+        return normalized;
+    }
+
+    private static String resolveSubmitEndpoint(String deliveryMode, String formEndpoint, JsonNode intake, List<String> warnings) {
+        if ("static-webhook".equals(deliveryMode)) {
+            if (formEndpoint == null || !formEndpoint.trim().startsWith("https://")) {
+                throw new CliException("--delivery-mode static-webhook requires --form-endpoint with an https:// URL (e.g. Formspree or Web3Forms).");
+            }
+            return formEndpoint.trim();
+        }
+        if ("mailto-fallback".equals(deliveryMode)) {
+            if (formEndpoint != null && !formEndpoint.isBlank()) {
+                String trimmed = formEndpoint.trim();
+                return trimmed.toLowerCase(Locale.ROOT).startsWith("mailto:") ? trimmed : "mailto:" + trimmed;
+            }
+            Matcher m = EMAIL_IN_TEXT.matcher(intake.path("notification_recipients").asText(""));
+            if (m.find()) {
+                return "mailto:" + m.group();
+            }
+            warnings.add("No email address found in intake.notification_recipients; set enquiryForm.submitEndpoint to mailto:<email> before launch.");
+            return "mailto:hello@example.com";
+        }
+        return "/api/leads";
     }
 
     static String resolvePreset(String requestedPreset, JsonNode intake) {

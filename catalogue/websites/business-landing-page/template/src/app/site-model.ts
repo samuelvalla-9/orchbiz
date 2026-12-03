@@ -6,6 +6,22 @@ export const LAYOUT_PRESETS: readonly LayoutPreset[] = [
   'bold-local'
 ];
 
+export type EnquiryDeliveryMode = 'lead-api' | 'static-webhook' | 'mailto-fallback';
+
+export const ENQUIRY_DELIVERY_MODES: readonly EnquiryDeliveryMode[] = [
+  'lead-api',
+  'static-webhook',
+  'mailto-fallback'
+];
+
+export interface ContactActions {
+  phone?: string;
+  whatsappNumber?: string;
+  whatsappPrefill?: string;
+  mapsUrl?: string;
+  showStickyMobileBar?: boolean;
+}
+
 export interface ShowcaseDemo {
   slug: string;
   label: string;
@@ -51,6 +67,7 @@ export interface SiteConfig {
   };
   contentSource: string;
   enquiryForm: {
+    deliveryMode?: EnquiryDeliveryMode;
     fields: SiteField[];
     submitEndpoint: string;
     consentText?: string;
@@ -67,6 +84,7 @@ export interface SiteConfig {
     baseUrl: string;
     tenantId: string;
   };
+  contactActions?: ContactActions;
 }
 
 export interface WebsiteCopy {
@@ -109,6 +127,10 @@ export function isLayoutPreset(value: unknown): value is LayoutPreset {
   return typeof value === 'string' && (LAYOUT_PRESETS as readonly string[]).includes(value);
 }
 
+export function isEnquiryDeliveryMode(value: unknown): value is EnquiryDeliveryMode {
+  return typeof value === 'string' && (ENQUIRY_DELIVERY_MODES as readonly string[]).includes(value);
+}
+
 export function isShowcaseManifest(value: unknown): value is ShowcaseManifest {
   if (!isRecord(value) || !Array.isArray(value['demos'])) {
     return false;
@@ -140,10 +162,12 @@ export function isSiteConfig(value: unknown): value is SiteConfig {
   const form = value['enquiryForm'];
   const theme = value['theme'];
   const preset = theme['layoutPreset'];
+  const deliveryMode = form['deliveryMode'];
   return typeof value['clientSlug'] === 'string'
     && typeof value['contentSource'] === 'string'
     && Array.isArray(form['fields'])
     && typeof form['submitEndpoint'] === 'string'
+    && (deliveryMode === undefined || isEnquiryDeliveryMode(deliveryMode))
     && typeof value['api']['tenantId'] === 'string'
     && typeof value['api']['baseUrl'] === 'string'
     && typeof value['booking']['type'] === 'string'

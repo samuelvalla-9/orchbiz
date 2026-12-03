@@ -33,6 +33,9 @@ test('switches across all three fictional niches and layout presets without over
   await expect(page.locator('.site-shell')).toHaveAttribute('data-layout', 'modern-clean');
   await expect(page.getByRole('link', { name: /Open booking page/i })).toBeVisible();
   await expect(page.getByLabel('Appointment type')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Quick contact actions' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Quick contact actions' }).getByRole('link', { name: 'Call' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Quick contact actions' }).getByRole('link', { name: /Directions/i })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBeLessThanOrEqual(390);
 
@@ -41,8 +44,16 @@ test('switches across all three fictional niches and layout presets without over
   await expect(page.locator('.site-shell')).toHaveAttribute('data-layout', 'bold-local');
   await expect(page.getByRole('link', { name: /Open booking page/i })).toHaveCount(0);
   await expect(page.getByLabel('What are you ordering?')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Quick contact actions' }).getByRole('link', { name: /WhatsApp/i })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBeLessThanOrEqual(390);
+
+  // Exercise Kiln & Crumb's zero-backend mailto-fallback mode
+  await page.getByLabel('Your name').fill('Sam Sample');
+  await page.getByLabel('Email address').fill('sam@example.test');
+  await page.getByLabel('What are you ordering?').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Send order enquiry' }).click();
+  await expect(page.getByRole('link', { name: 'Open email draft' })).toBeVisible();
 });
 
 test('rejects invalid form values in the browser without posting', async ({ page }) => {

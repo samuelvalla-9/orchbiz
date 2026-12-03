@@ -668,6 +668,16 @@ public final class Commands {
         String apiBaseUrl;
         @Option(names = "--booking-url", description = "External HTTPS booking URL when intake booking_calendar_type is 'Calendly Link'.")
         String bookingUrl;
+        @Option(names = "--delivery-mode", defaultValue = "lead-api", description = "Enquiry transport: lead-api (default), static-webhook, or mailto-fallback.")
+        String deliveryMode;
+        @Option(names = "--form-endpoint", description = "HTTPS form webhook URL (for static-webhook) or email/mailto: address (for mailto-fallback).")
+        String formEndpoint;
+        @Option(names = "--phone", description = "Optional business phone for click-to-call and sticky mobile bar.")
+        String phone;
+        @Option(names = "--whatsapp", description = "Optional WhatsApp number (international format) for quick chat actions.")
+        String whatsapp;
+        @Option(names = "--maps-url", description = "Optional HTTPS Google Maps / OpenStreetMap URL for directions links.")
+        String mapsUrl;
         @Option(names = "--force", description = "Overwrite existing site.config.json and copy-brief.json.")
         boolean force;
 
@@ -694,7 +704,9 @@ public final class Commands {
                 return report(errors, List.of(), "");
             }
 
-            SiteFactory.ScaffoldResult result = SiteFactory.scaffold(ws, slug, intake, preset, apiBaseUrl, bookingUrl);
+            SiteFactory.ScaffoldOptions options = new SiteFactory.ScaffoldOptions(
+                    preset, apiBaseUrl, bookingUrl, deliveryMode, formEndpoint, phone, whatsapp, mapsUrl);
+            SiteFactory.ScaffoldResult result = SiteFactory.scaffold(ws, slug, intake, options);
             List<String> schemaErrors = validator.validate("site-config", result.siteConfig());
             schemaErrors.forEach(msg -> errors.add("Generated site.config.json: " + msg));
             if (!errors.isEmpty()) {
