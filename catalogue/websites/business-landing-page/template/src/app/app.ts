@@ -1,8 +1,22 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FormRecord, ReactiveFormsModule, UntypedFormControl, ValidatorFn, Validators } from '@angular/forms';
-import { forkJoin } from 'rxjs';
-import { isSiteConfig, isWebsiteCopy, SiteConfig, SiteField, WebsiteCopy } from './site-model';
+import { catchError, forkJoin, of } from 'rxjs';
+import {
+  isShowcaseManifest,
+  isSiteConfig,
+  isWebsiteCopy,
+  LayoutPreset,
+  ShowcaseDemo,
+  SiteConfig,
+  SiteField,
+  WebsiteCopy
+} from './site-model';
+
+const DEFAULT_CONFIG_PATH = 'assets/site.config.json';
+const DEFAULT_COPY_PATH = 'assets/website-copy.json';
+const SHOWCASE_MANIFEST_PATH = 'assets/showcase.json';
+const IGNORED_MONOGRAM_WORDS = new Set(['and', 'of', 'the', 'for', '&']);
 
 @Component({
   selector: 'app-root',
@@ -15,6 +29,8 @@ export class App implements OnInit {
 
   private readonly siteConfig = signal<SiteConfig | null>(null);
   private readonly websiteCopy = signal<WebsiteCopy | null>(null);
+  private readonly demos = signal<ShowcaseDemo[]>([]);
+  private readonly currentDemoSlug = signal<string | null>(null);
   private readonly isLoading = signal(true);
   private readonly configErrorMessage = signal('');
   private readonly isSubmitting = signal(false);
@@ -29,6 +45,14 @@ export class App implements OnInit {
 
   protected get copy(): WebsiteCopy | null {
     return this.websiteCopy();
+  }
+
+  protected get showcaseDemos(): ShowcaseDemo[] {
+    return this.demos();
+  }
+
+  protected get activeDemoSlug(): string | null {
+    return this.currentDemoSlug();
   }
 
   protected get loading(): boolean {
@@ -58,30 +82,58 @@ export class App implements OnInit {
   protected form = new FormRecord<UntypedFormControl>({});
 
   ngOnInit(): void {
-    forkJoin([
-      this.http.get<unknown>('/assets/site.config.json'),
-      this.http.get<unknown>('/assets/website-copy.json')
-    ]).subscribe({
-      next: ([config, copy]) => {
-        if (!isSiteConfig(config) || !isWebsiteCopy(copy) || config.clientSlug !== copy.clientSlug
-          || config.api.tenantId !== config.clientSlug || !this.hasPublicModule(config, 'business-landing-page')
-          || !this.hasSupportedVersions(config) || !this.hasSupportedBooking(config)) {
-          this.configErrorMessage.set('The website configuration is invalid or does not match its content.');
-          this.isLoading.set(false);
+    this.http
+      .get<unknown>(SHOWCASE_MANIFEST_PATH)
+      .pipe(catchError(() => of(null)))
+      .subscribe((manifest) => {
+        if (isShowcaseManifest(manifest) && manifest.demos.length > 0) {
+          this.demos.set(manifest.demos);
+          const requestedSlug = this.readDemoQueryParam();
+          const selected =
+            manifest.demos.find((demo) => demo.slug === requestedSlug) ?? manifest.demos[0];
+          this.currentDemoSlug.set(selected.slug);
+          this.loadSiteFiles(selected.configPath, selected.copyPath);
           return;
         }
-        this.siteConfig.set(config);
-        this.websiteCopy.set(copy);
-        this.setTheme(config);
-        this.setPageMetadata(copy);
-        this.createForm(config.enquiryForm.fields);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.configErrorMessage.set('Website content is unavailable. Please try again later.');
-        this.isLoading.set(false);
-      }
-    });
+        this.loadSiteFiles(DEFAULT_CONFIG_PATH, DEFAULT_COPY_PATH);
+      });
+  }
+
+  protected selectDemo(demo: ShowcaseDemo): void {
+    if (demo.slug === this.currentDemoSlug() && !this.configError) {
+      return;
+    }
+    this.currentDemoSlug.set(demo.slug);
+    this.updateDemoQueryParam(demo.slug);
+    this.loadSiteFiles(demo.configPath, demo.copyPath);
+  }
+
+  protected layoutPreset(): LayoutPreset {
+    return this.config?.theme.layoutPreset ?? 'editorial';
+  }
+
+  protected heroImageUrl(): string | null {
+    return this.safeAssetUrl(this.config?.assets?.heroImageUrl);
+  }
+
+  protected logoUrl(): string | null {
+    return this.safeAssetUrl(this.config?.assets?.logoUrl);
+  }
+
+  protected heroMonogram(): string {
+    const rawName = this.copy?.footer.businessName ?? '';
+    const cleaned = rawName.replace(/\([^)]*\)/g, ' ').trim();
+    const words = cleaned
+      .split(/[\s-]+/)
+      .map((word) => word.replace(/[^A-Za-z0-9&]/g, ''))
+      .filter((word) => word.length > 0 && !IGNORED_MONOGRAM_WORDS.has(word.toLowerCase()));
+    if (words.length >= 2) {
+      return `${words[0][0]}${words[1][0]}`.toUpperCase();
+    }
+    if (words.length === 1) {
+      return words[0].slice(0, 2).toUpperCase();
+    }
+    return 'OB';
   }
 
   protected hasModule(id: string): boolean {
@@ -155,7 +207,65 @@ export class App implements OnInit {
     });
   }
 
+  private loadSiteFiles(configPath: string, copyPath: string): void {
+    this.isLoading.set(true);
+    this.configErrorMessage.set('');
+    this.submissionErrorMessage.set('');
+    this.submissionNoticeMessage.set('');
+    this.wasSubmitted.set(false);
+    this.isSubmitting.set(false);
+
+    forkJoin([
+      this.http.get<unknown>(configPath),
+      this.http.get<unknown>(copyPath)
+    ]).subscribe({
+      next: ([config, copy]) => {
+        if (!isSiteConfig(config) || !isWebsiteCopy(copy) || config.clientSlug !== copy.clientSlug
+          || config.api.tenantId !== config.clientSlug || !this.hasPublicModule(config, 'business-landing-page')
+          || !this.hasSupportedVersions(config) || !this.hasSupportedBooking(config)) {
+          this.siteConfig.set(null);
+          this.websiteCopy.set(null);
+          this.configErrorMessage.set('The website configuration is invalid or does not match its content.');
+          this.isLoading.set(false);
+          return;
+        }
+        this.siteConfig.set(config);
+        this.websiteCopy.set(copy);
+        this.setTheme(config);
+        this.setPageMetadata(copy);
+        this.createForm(config.enquiryForm.fields);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.siteConfig.set(null);
+        this.websiteCopy.set(null);
+        this.configErrorMessage.set('Website content is unavailable. Please try again later.');
+        this.isLoading.set(false);
+      }
+    });
+  }
+
+  private readDemoQueryParam(): string | null {
+    try {
+      const slug = new URLSearchParams(window.location.search).get('demo');
+      return slug && /^[a-z0-9-]+$/.test(slug) ? slug : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private updateDemoQueryParam(slug: string): void {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('demo', slug);
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore history API errors in restricted environments.
+    }
+  }
+
   private createForm(fields: SiteField[]): void {
+    const nextForm = new FormRecord<UntypedFormControl>({});
     for (const field of fields) {
       const validators: ValidatorFn[] = [];
       if (field.required) {
@@ -173,11 +283,12 @@ export class App implements OnInit {
       if (field.validation?.pattern) {
         validators.push(Validators.pattern(field.validation.pattern));
       }
-      this.form.addControl(field.name, new UntypedFormControl(
+      nextForm.addControl(field.name, new UntypedFormControl(
         field.type === 'checkbox' ? false : '',
         { validators, nonNullable: true }
       ));
     }
+    this.form = nextForm;
   }
 
   private resetForm(): void {
@@ -238,6 +349,23 @@ export class App implements OnInit {
     }
   }
 
+  private safeAssetUrl(value?: string): string | null {
+    if (!value) {
+      return null;
+    }
+    if (/^(\/)?assets\/[a-zA-Z0-9._/-]+$/.test(value) && !value.includes('..')) {
+      return value;
+    }
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))
+        ? url.toString()
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   private hasSupportedVersions(config: SiteConfig): boolean {
     const supported: Record<string, string> = {
       'business-landing-page': '0.1.0',
@@ -259,7 +387,9 @@ export class App implements OnInit {
     }
     try {
       const url = new URL(value);
-      return url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname));
+      return url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))
+        ? true
+        : false;
     } catch {
       return false;
     }
@@ -267,6 +397,7 @@ export class App implements OnInit {
 
   private setTheme(config: SiteConfig): void {
     const root = document.documentElement;
+    root.dataset['layout'] = config.theme.layoutPreset ?? 'editorial';
     root.style.setProperty('--brand-primary', config.theme.primaryColor);
     root.style.setProperty('--brand-secondary', config.theme.secondaryColor);
     root.style.setProperty('--brand-neutral', config.theme.neutralColor ?? '#253047');

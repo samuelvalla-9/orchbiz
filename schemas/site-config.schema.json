@@ -30,7 +30,11 @@
         "neutralColor": { "$ref": "#/$defs/hex" },
         "backgroundColor": { "$ref": "#/$defs/hex" },
         "headingFont": { "type": "string" },
-        "bodyFont": { "type": "string" }
+        "bodyFont": { "type": "string" },
+        "layoutPreset": {
+          "enum": ["editorial", "modern-clean", "bold-local"],
+          "description": "Visual layout and surface preset applied by the website template. Defaults to editorial when omitted."
+        }
       },
       "additionalProperties": false
     },
@@ -38,6 +42,7 @@
       "type": "object",
       "properties": {
         "logoUrl": { "type": "string" },
+        "heroImageUrl": { "type": "string" },
         "assetFolderUrl": { "type": "string" },
         "usesPlaceholders": { "type": "boolean" }
       },

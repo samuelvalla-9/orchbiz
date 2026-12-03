@@ -1,0 +1,28 @@
+{
+  "demos": [
+    {
+      "slug": "example-learning-studio",
+      "label": "Learning Studio",
+      "niche": "Coaching & Training",
+      "preset": "editorial",
+      "configPath": "assets/site.config.json",
+      "copyPath": "assets/website-copy.json"
+    },
+    {
+      "slug": "harborview-dental-demo",
+      "label": "Harborview Dental",
+      "niche": "Local Clinic",
+      "preset": "modern-clean",
+      "configPath": "assets/demos/harborview-dental-demo/site.config.json",
+      "copyPath": "assets/demos/harborview-dental-demo/website-copy.json"
+    },
+    {
+      "slug": "kiln-and-crumb-demo",
+      "label": "Kiln & Crumb Bakery",
+      "niche": "Craft Bakery & Catering",
+      "preset": "bold-local",
+      "configPath": "assets/demos/kiln-and-crumb-demo/site.config.json",
+      "copyPath": "assets/demos/kiln-and-crumb-demo/website-copy.json"
+    }
+  ]
+}

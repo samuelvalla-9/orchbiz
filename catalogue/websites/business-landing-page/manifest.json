@@ -25,7 +25,9 @@
   "configurationFields": [
     { "key": "theme.primaryColor", "type": "hex-color", "required": true, "description": "Primary brand colour" },
     { "key": "theme.secondaryColor", "type": "hex-color", "required": true, "description": "Accent colour for CTAs" },
+    { "key": "theme.layoutPreset", "type": "string", "required": false, "default": "editorial", "description": "Visual layout preset: editorial, modern-clean, or bold-local" },
     { "key": "assets.logoUrl", "type": "url", "required": false, "description": "Logo; a text wordmark is used when absent" },
+    { "key": "assets.heroImageUrl", "type": "url", "required": false, "description": "Optional hero image URL; a monogram derived from businessName is rendered when absent" },
     { "key": "hero", "type": "object", "required": true, "description": "Headline, subheadline and primary CTA from website-copy.json" },
     { "key": "seo.title", "type": "string", "required": false, "default": "<businessName>", "description": "HTML title / Open Graph title" }
   ],

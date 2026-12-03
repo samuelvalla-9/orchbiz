@@ -1,0 +1,78 @@
+{
+  "clientSlug": "kiln-and-crumb-demo",
+  "enabledModules": [
+    { "id": "business-landing-page", "version": "0.1.0" },
+    { "id": "services-and-pricing", "version": "0.1.0" },
+    { "id": "enquiry-form", "version": "0.1.0" }
+  ],
+  "theme": {
+    "primaryColor": "#3B2314",
+    "secondaryColor": "#9E4722",
+    "neutralColor": "#2B1D14",
+    "backgroundColor": "#FBF6EF",
+    "headingFont": "Georgia, 'Times New Roman', serif",
+    "bodyFont": "Verdana, sans-serif",
+    "layoutPreset": "bold-local"
+  },
+  "assets": {
+    "usesPlaceholders": true
+  },
+  "contentSource": "../content/website-copy.json",
+  "enquiryForm": {
+    "submitEndpoint": "/api/leads",
+    "consentText": "Fictional bakery demo form. No orders or payments are processed here.",
+    "fields": [
+      {
+        "name": "full_name",
+        "label": "Your name",
+        "type": "text",
+        "required": true,
+        "validation": { "minLength": 2, "maxLength": 120 }
+      },
+      {
+        "name": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": true,
+        "validation": { "maxLength": 320 }
+      },
+      {
+        "name": "order_type",
+        "label": "What are you ordering?",
+        "type": "select",
+        "required": true,
+        "validation": {},
+        "options": [
+          "Office pastry box (demo)",
+          "Weekend sourdough loaf reservation (demo)",
+          "Private event catering tray (demo)"
+        ]
+      },
+      {
+        "name": "event_date",
+        "label": "Requested pickup or event date",
+        "type": "date",
+        "required": false,
+        "validation": {}
+      },
+      {
+        "name": "dietary_notes",
+        "label": "Quantity and dietary notes",
+        "type": "textarea",
+        "required": false,
+        "validation": { "maxLength": 1500 }
+      }
+    ]
+  },
+  "booking": {
+    "type": "Manual Follow-up Only"
+  },
+  "api": {
+    "baseUrl": "",
+    "tenantId": "kiln-and-crumb-demo"
+  },
+  "seo": {
+    "title": "Kiln & Crumb Bakery | Fictional Demo",
+    "description": "A fictional craft bakery demonstrating the bold-local layout preset in OrchBiz."
+  }
+}

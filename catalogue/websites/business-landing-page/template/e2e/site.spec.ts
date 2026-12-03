@@ -1,5 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import * as axe from 'axe-core';
+
+async function expectNoAxeViolations(page: Page): Promise<void> {
+  await page.addScriptTag({ content: axe.source });
+  const results = await page.evaluate(async () => {
+    const axeRuntime = (window as Window & {
+      axe: { run: (context: Document, options: object) => Promise<{ violations: { id: string; help: string }[] }> };
+    }).axe;
+    return axeRuntime.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+  });
+  expect(results.violations).toEqual([]);
+}
 
 test('renders the fictional public site and booking fallback without overflow', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -7,7 +18,29 @@ test('renders the fictional public site and booking fallback without overflow', 
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('A fictional learning studio demo');
   await expect(page.getByRole('heading', { name: 'Foundation learning (demo)' })).toBeVisible();
+  await expect(page.locator('.site-shell')).toHaveAttribute('data-layout', 'editorial');
   await expect(page.getByRole('link', { name: 'Open booking page' })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(390);
+});
+
+test('switches across all three fictional niches and layout presets without overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /Harborview Dental/i }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calm, preventive dental care for the neighborhood');
+  await expect(page.locator('.site-shell')).toHaveAttribute('data-layout', 'modern-clean');
+  await expect(page.getByRole('link', { name: /Open booking page/i })).toBeVisible();
+  await expect(page.getByLabel('Appointment type')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(390);
+
+  await page.getByRole('button', { name: /Kiln & Crumb Bakery/i }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Small-batch sourdough & neighborhood catering');
+  await expect(page.locator('.site-shell')).toHaveAttribute('data-layout', 'bold-local');
+  await expect(page.getByRole('link', { name: /Open booking page/i })).toHaveCount(0);
+  await expect(page.getByLabel('What are you ordering?')).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBeLessThanOrEqual(390);
 });
@@ -75,13 +108,10 @@ test('shows API rejection without claiming success', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveCount(0);
 });
 
-test('has no axe WCAG 2.1 A/AA violations', async ({ page }) => {
-  await page.goto('/');
-  await page.addScriptTag({ content: axe.source });
-  const results = await page.evaluate(async () => {
-    const axeRuntime = (window as Window & { axe: { run: (context: Document, options: object) => Promise<{ violations: { id: string; help: string }[] }> } }).axe;
-    return axeRuntime.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
-  });
-
-  expect(results.violations).toEqual([]);
+test('has no axe WCAG 2.1 A/AA violations across all three fictional demos', async ({ page }) => {
+  for (const slug of ['example-learning-studio', 'harborview-dental-demo', 'kiln-and-crumb-demo']) {
+    await page.goto(`/?demo=${slug}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expectNoAxeViolations(page);
+  }
 });

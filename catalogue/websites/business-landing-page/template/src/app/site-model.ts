@@ -1,3 +1,24 @@
+export type LayoutPreset = 'editorial' | 'modern-clean' | 'bold-local';
+
+export const LAYOUT_PRESETS: readonly LayoutPreset[] = [
+  'editorial',
+  'modern-clean',
+  'bold-local'
+];
+
+export interface ShowcaseDemo {
+  slug: string;
+  label: string;
+  niche: string;
+  preset: LayoutPreset;
+  configPath: string;
+  copyPath: string;
+}
+
+export interface ShowcaseManifest {
+  demos: ShowcaseDemo[];
+}
+
 export interface SiteField {
   name: string;
   label: string;
@@ -21,9 +42,11 @@ export interface SiteConfig {
     backgroundColor?: string;
     headingFont?: string;
     bodyFont?: string;
+    layoutPreset?: LayoutPreset;
   };
   assets?: {
     logoUrl?: string;
+    heroImageUrl?: string;
     usesPlaceholders?: boolean;
   };
   contentSource: string;
@@ -82,6 +105,33 @@ export interface WebsiteCopy {
   seo?: { title?: string; description?: string };
 }
 
+export function isLayoutPreset(value: unknown): value is LayoutPreset {
+  return typeof value === 'string' && (LAYOUT_PRESETS as readonly string[]).includes(value);
+}
+
+export function isShowcaseManifest(value: unknown): value is ShowcaseManifest {
+  if (!isRecord(value) || !Array.isArray(value['demos'])) {
+    return false;
+  }
+  return value['demos'].every(
+    (demo) =>
+      isRecord(demo) &&
+      typeof demo['slug'] === 'string' &&
+      /^[a-z0-9-]+$/.test(demo['slug']) &&
+      typeof demo['label'] === 'string' &&
+      typeof demo['niche'] === 'string' &&
+      isLayoutPreset(demo['preset']) &&
+      typeof demo['configPath'] === 'string' &&
+      isSafeRelativeAssetPath(demo['configPath']) &&
+      typeof demo['copyPath'] === 'string' &&
+      isSafeRelativeAssetPath(demo['copyPath'])
+  );
+}
+
+export function isSafeRelativeAssetPath(value: string): boolean {
+  return /^assets\/[a-zA-Z0-9._/-]+\.json$/.test(value) && !value.includes('..');
+}
+
 export function isSiteConfig(value: unknown): value is SiteConfig {
   if (!isRecord(value) || !isRecord(value['theme']) || !isRecord(value['enquiryForm'])
       || !isRecord(value['api']) || !isRecord(value['booking']) || !Array.isArray(value['enabledModules'])) {
@@ -89,6 +139,7 @@ export function isSiteConfig(value: unknown): value is SiteConfig {
   }
   const form = value['enquiryForm'];
   const theme = value['theme'];
+  const preset = theme['layoutPreset'];
   return typeof value['clientSlug'] === 'string'
     && typeof value['contentSource'] === 'string'
     && Array.isArray(form['fields'])
@@ -98,6 +149,7 @@ export function isSiteConfig(value: unknown): value is SiteConfig {
     && typeof value['booking']['type'] === 'string'
     && /^#[\da-f]{6}$/i.test(String(theme['primaryColor']))
     && /^#[\da-f]{6}$/i.test(String(theme['secondaryColor']))
+    && (preset === undefined || isLayoutPreset(preset))
     && value['enabledModules'].every((item) => isRecord(item)
       && typeof item['id'] === 'string' && typeof item['version'] === 'string');
 }

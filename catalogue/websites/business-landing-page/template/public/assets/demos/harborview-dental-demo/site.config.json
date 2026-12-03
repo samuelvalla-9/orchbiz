@@ -1,0 +1,94 @@
+{
+  "clientSlug": "harborview-dental-demo",
+  "enabledModules": [
+    { "id": "business-landing-page", "version": "0.1.0" },
+    { "id": "services-and-pricing", "version": "0.1.0" },
+    { "id": "enquiry-form", "version": "0.1.0" },
+    { "id": "appointment-booking", "version": "0.1.0" }
+  ],
+  "theme": {
+    "primaryColor": "#0F4C5C",
+    "secondaryColor": "#197278",
+    "neutralColor": "#1E293B",
+    "backgroundColor": "#F0F7F8",
+    "headingFont": "'Trebuchet MS', 'Segoe UI', sans-serif",
+    "bodyFont": "'Segoe UI', Arial, sans-serif",
+    "layoutPreset": "modern-clean"
+  },
+  "assets": {
+    "usesPlaceholders": true
+  },
+  "contentSource": "../content/website-copy.json",
+  "enquiryForm": {
+    "submitEndpoint": "/api/leads",
+    "consentText": "Fictional demo form. Do not enter real patient or medical information.",
+    "fields": [
+      {
+        "name": "full_name",
+        "label": "Patient or guardian name",
+        "type": "text",
+        "required": true,
+        "validation": { "minLength": 2, "maxLength": 120 }
+      },
+      {
+        "name": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": true,
+        "validation": { "maxLength": 320 }
+      },
+      {
+        "name": "phone",
+        "label": "Phone number",
+        "type": "tel",
+        "required": true,
+        "validation": { "maxLength": 32 }
+      },
+      {
+        "name": "visit_type",
+        "label": "Appointment type",
+        "type": "select",
+        "required": true,
+        "validation": {},
+        "options": [
+          "Routine check-up and hygiene (demo)",
+          "New patient consultation (demo)",
+          "Cosmetic consultation (demo)",
+          "General question"
+        ]
+      },
+      {
+        "name": "preferred_time",
+        "label": "Preferred time of day",
+        "type": "select",
+        "required": false,
+        "validation": {},
+        "options": [
+          "Morning (8:30 - 12:00)",
+          "Afternoon (12:00 - 16:30)",
+          "Early evening (16:30 - 18:30)"
+        ]
+      },
+      {
+        "name": "notes",
+        "label": "Notes for reception (no sensitive health info)",
+        "type": "textarea",
+        "required": false,
+        "validation": { "maxLength": 1000 }
+      }
+    ]
+  },
+  "booking": {
+    "type": "Calendly Link",
+    "url": "https://example.com/harborview-dental-demo-booking",
+    "businessHours": "Mon-Fri 08:30-18:30, Sat 09:00-13:00"
+  },
+  "api": {
+    "baseUrl": "",
+    "tenantId": "harborview-dental-demo"
+  },
+  "seo": {
+    "title": "Harborview Dental Studio | Fictional Demo",
+    "description": "A fictional clinic website demonstrating the modern-clean layout preset in OrchBiz."
+  }
+}

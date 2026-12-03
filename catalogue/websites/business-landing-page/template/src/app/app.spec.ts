@@ -40,6 +40,7 @@ describe('App', () => {
   let http: HttpTestingController;
 
   beforeEach(async () => {
+    window.history.replaceState({}, '', '/');
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideHttpClient(), provideHttpClientTesting()]
@@ -47,13 +48,17 @@ describe('App', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    window.history.replaceState({}, '', '/');
+  });
 
   function loadPage(siteConfig: unknown = config, websiteCopy: unknown = copy): void {
     fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    http.expectOne('/assets/site.config.json').flush(siteConfig as Record<string, unknown>);
-    http.expectOne('/assets/website-copy.json').flush(websiteCopy as Record<string, unknown>);
+    http.expectOne('assets/showcase.json').flush(null, { status: 404, statusText: 'Not Found' });
+    http.expectOne('assets/site.config.json').flush(siteConfig as Record<string, unknown>);
+    http.expectOne('assets/website-copy.json').flush(websiteCopy as Record<string, unknown>);
     fixture.detectChanges();
   }
 
@@ -65,11 +70,95 @@ describe('App', () => {
     fixture.detectChanges();
   }
 
-  it('renders schema-provided landing and service content', () => {
+  it('renders schema-provided landing and service content without a showcase switcher', () => {
     loadPage();
     const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('.showcase-bar')).toBeNull();
     expect(page.querySelector('h1')?.textContent).toContain(copy.hero.headline);
     expect(page.querySelector('.service-card h3')?.textContent).toContain('Example service');
+    expect(page.querySelector('.site-shell')?.getAttribute('data-layout')).toBe('editorial');
+    expect(page.querySelector('.hero-mark')?.textContent?.trim()).toBe('FD');
+  });
+
+  it('derives the hero monogram dynamically and supports optional hero images', () => {
+    loadPage(
+      { ...config, theme: { ...config.theme, layoutPreset: 'bold-local' } },
+      { ...copy, footer: { businessName: 'Kiln & Crumb Bakery (fictional)' } }
+    );
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('.site-shell')?.getAttribute('data-layout')).toBe('bold-local');
+    expect(page.querySelector('.hero-mark')?.textContent?.trim()).toBe('KC');
+
+    loadPage(
+      { ...config, assets: { heroImageUrl: 'assets/demo-hero.png' } },
+      copy
+    );
+    const img = fixture.nativeElement.querySelector('.hero-media img') as HTMLImageElement;
+    expect(img).not.toBeNull();
+    expect(img.getAttribute('src')).toBe('assets/demo-hero.png');
+  });
+
+  it('switches between multiple fictional demos when showcase.json is present', () => {
+    const clinicConfig = {
+      ...config,
+      clientSlug: 'clinic-demo',
+      theme: { primaryColor: '#0F4C5C', secondaryColor: '#197278', layoutPreset: 'modern-clean' },
+      enquiryForm: {
+        submitEndpoint: '/api/leads',
+        fields: [
+          { name: 'full_name', label: 'Patient name', type: 'text', required: true, validation: { minLength: 2 } },
+          { name: 'email', label: 'Email', type: 'email', required: true, validation: {} }
+        ]
+      },
+      api: { baseUrl: 'http://localhost:8080', tenantId: 'clinic-demo' }
+    };
+    const clinicCopy = {
+      ...copy,
+      clientSlug: 'clinic-demo',
+      hero: { headline: 'Fictional clinic headline', subheadline: 'Clinic demo.', primaryCta: 'Request visit' },
+      footer: { businessName: 'Harborview Dental (fictional)' }
+    };
+
+    fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    http.expectOne('assets/showcase.json').flush({
+      demos: [
+        {
+          slug: 'fictional-demo',
+          label: 'Studio',
+          niche: 'Coaching',
+          preset: 'editorial',
+          configPath: 'assets/site.config.json',
+          copyPath: 'assets/website-copy.json'
+        },
+        {
+          slug: 'clinic-demo',
+          label: 'Harborview Dental',
+          niche: 'Clinic',
+          preset: 'modern-clean',
+          configPath: 'assets/demos/clinic-demo/site.config.json',
+          copyPath: 'assets/demos/clinic-demo/website-copy.json'
+        }
+      ]
+    });
+    http.expectOne('assets/site.config.json').flush(config);
+    http.expectOne('assets/website-copy.json').flush(copy);
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll('.showcase-pill') as NodeListOf<HTMLButtonElement>;
+    expect(buttons.length).toBe(2);
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+
+    buttons[1].click();
+    fixture.detectChanges();
+    http.expectOne('assets/demos/clinic-demo/site.config.json').flush(clinicConfig);
+    http.expectOne('assets/demos/clinic-demo/website-copy.json').flush(clinicCopy);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Fictional clinic headline');
+    expect(fixture.nativeElement.querySelector('.site-shell')?.getAttribute('data-layout')).toBe('modern-clean');
+    expect(fixture.nativeElement.querySelector('.hero-mark')?.textContent?.trim()).toBe('HD');
+    expect(fixture.nativeElement.querySelector('label[for="full_name"]')?.textContent).toContain('Patient name');
   });
 
   it('does not send an incomplete form and shows required-field errors', () => {
@@ -187,8 +276,11 @@ describe('App', () => {
     expect(fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
   });
 
-  it('refuses mismatched content and unsupported module versions', () => {
+  it('refuses mismatched content, unsupported module versions, and invalid layout presets', () => {
     loadPage({ ...config, enabledModules: [{ id: 'business-landing-page', version: '2.0.0' }] });
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('configuration is invalid');
+
+    loadPage({ ...config, theme: { ...config.theme, layoutPreset: 'unknown-preset' } });
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('configuration is invalid');
   });
 });

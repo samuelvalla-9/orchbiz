@@ -1,7 +1,11 @@
 :host {
   display: block;
-  color: #253047;
+  color: var(--brand-neutral, #253047);
   font-family: var(--body-font, Arial, sans-serif);
+}
+
+.site-shell {
+  border-top: var(--shell-top-stripe);
 }
 
 .site-header,
@@ -11,11 +15,20 @@
   justify-content: space-between;
   margin: 0 auto;
   max-width: 1160px;
-  padding: 1.4rem 2rem;
+  padding: 1.35rem 2rem;
 }
 
 .site-header {
+  backdrop-filter: blur(10px);
+  background: var(--header-bg);
+  border-bottom: var(--header-border);
   gap: 2rem;
+  max-width: none;
+  padding-left: max(2rem, calc((100% - 1120px) / 2));
+  padding-right: max(2rem, calc((100% - 1120px) / 2));
+  position: var(--header-position);
+  top: 0;
+  z-index: 10;
 }
 
 .wordmark {
@@ -73,11 +86,15 @@ main {
 }
 
 .eyebrow {
+  background: var(--eyebrow-bg);
+  border-radius: var(--eyebrow-radius);
   color: var(--brand-primary);
+  display: inline-block;
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.14em;
-  margin: 0 0 0.8rem;
+  margin: 0 0 0.85rem;
+  padding: var(--eyebrow-padding);
   text-transform: uppercase;
 }
 
@@ -96,29 +113,29 @@ h3 {
 
 h1 {
   color: var(--brand-primary);
-  font-size: clamp(2.8rem, 6vw, 5rem);
-  letter-spacing: -0.045em;
-  line-height: 1.02;
+  font-size: clamp(2.6rem, 5.8vw, 4.75rem);
+  letter-spacing: -0.04em;
+  line-height: 1.04;
   margin-bottom: 1.25rem;
   max-width: 740px;
 }
 
 h2 {
   color: var(--brand-primary);
-  font-size: clamp(2rem, 4vw, 3rem);
-  letter-spacing: -0.035em;
+  font-size: clamp(1.95rem, 3.8vw, 2.9rem);
+  letter-spacing: -0.03em;
   line-height: 1.12;
   margin-bottom: 1.5rem;
 }
 
 h3 {
   color: var(--brand-primary);
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   margin-bottom: 0.7rem;
 }
 
 .hero-description {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   line-height: 1.7;
   max-width: 580px;
 }
@@ -127,20 +144,42 @@ h3 {
   align-items: center;
   aspect-ratio: 1;
   background: var(--brand-secondary);
-  border-radius: 48% 52% 64% 36% / 39% 48% 52% 61%;
+  border: var(--hero-mark-border);
+  border-radius: var(--hero-mark-radius);
+  box-shadow: var(--hero-mark-shadow);
   color: white;
   display: flex;
   font-family: var(--heading-font, Georgia, serif);
-  font-size: clamp(7rem, 17vw, 13rem);
+  font-size: clamp(4.8rem, 11vw, 8.5rem);
+  font-weight: 700;
   justify-content: center;
   justify-self: center;
-  max-width: 340px;
-  transform: rotate(-8deg);
+  letter-spacing: -0.04em;
+  max-width: 320px;
+  transform: rotate(var(--hero-mark-rotate));
   width: 100%;
 }
 
 .hero-mark span {
-  transform: rotate(8deg);
+  transform: rotate(var(--hero-mark-unrotate));
+}
+
+.hero-media {
+  border: var(--hero-mark-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--hero-mark-shadow);
+  justify-self: center;
+  margin: 0;
+  max-width: 360px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.hero-media img {
+  aspect-ratio: 4 / 3;
+  display: block;
+  object-fit: cover;
+  width: 100%;
 }
 
 .hero-actions {
@@ -153,17 +192,17 @@ h3 {
 .button {
   align-items: center;
   border: 2px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-button, 4px);
   cursor: pointer;
   display: inline-flex;
   font: inherit;
   font-weight: 700;
   justify-content: center;
   min-height: 48px;
-  padding: 0.7rem 1.2rem;
+  padding: 0.7rem 1.35rem;
   text-align: center;
   text-decoration: none;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease, filter 120ms ease;
 }
 
 .button:focus-visible,
@@ -178,6 +217,7 @@ summary:focus-visible {
 
 .button-primary {
   background: var(--brand-primary);
+  box-shadow: var(--button-shadow, none);
   color: white;
 }
 
@@ -216,7 +256,7 @@ summary:focus-visible {
 .service-grid,
 .quote-grid {
   display: grid;
-  gap: 1rem;
+  gap: 1.2rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
   margin-top: 2rem;
 }
@@ -225,18 +265,19 @@ summary:focus-visible {
 .service-card,
 .quote-card {
   background: white;
-  border: 1px solid #e6e9ef;
-  border-radius: 8px;
+  border: var(--card-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
   padding: 1.5rem;
 }
 
 .feature-dot {
   background: var(--brand-secondary);
-  border-radius: 50%;
+  border-radius: var(--dot-radius);
   display: block;
-  height: 12px;
-  margin-bottom: 1.2rem;
-  width: 12px;
+  height: var(--dot-height);
+  margin-bottom: 1.15rem;
+  width: var(--dot-width);
 }
 
 .services {
@@ -253,7 +294,7 @@ summary:focus-visible {
 }
 
 .service-detail {
-  color: #566176;
+  color: #4b5568;
   font-size: 0.93rem;
   margin-bottom: 0.45rem;
 }
@@ -286,7 +327,7 @@ summary:focus-visible {
 }
 
 .quote-card figcaption {
-  color: #566176;
+  color: #4b5568;
   font-size: 0.9rem;
 }
 
@@ -322,7 +363,9 @@ summary:focus-visible {
 
 .booking-callout h2,
 .booking-callout .eyebrow {
+  background: transparent;
   color: white;
+  padding: 0;
 }
 
 .booking-callout h2 {
@@ -348,7 +391,9 @@ summary:focus-visible {
 
 form {
   background: white;
-  border-radius: 8px;
+  border: var(--form-border, none);
+  border-radius: var(--radius-card, 8px);
+  box-shadow: var(--form-shadow, none);
   display: grid;
   gap: 1.2rem;
   padding: 2rem;
@@ -364,12 +409,12 @@ form {
   font-weight: 700;
 }
 
-.form-field input:not([type="checkbox"]),
+.form-field input:not([type='checkbox']),
 .form-field select,
 .form-field textarea {
   background: white;
-  border: 1px solid #9aa3b3;
-  border-radius: 4px;
+  border: 1px solid #8a94a6;
+  border-radius: var(--radius-input, 4px);
   color: inherit;
   font: inherit;
   min-height: 46px;
@@ -382,7 +427,7 @@ form {
   resize: vertical;
 }
 
-.form-field [aria-invalid="true"] {
+.form-field [aria-invalid='true'] {
   border-color: #b42318 !important;
 }
 
@@ -409,7 +454,7 @@ form {
 }
 
 .form-status {
-  border-radius: 4px;
+  border-radius: var(--radius-input, 4px);
   line-height: 1.5;
   margin: 0;
   padding: 0.8rem;
@@ -425,7 +470,7 @@ form {
 }
 
 .consent-copy {
-  color: #566176;
+  color: #4b5568;
   font-size: 0.9rem;
   line-height: 1.5;
   margin: 0;
@@ -459,7 +504,7 @@ form {
 }
 
 .site-footer p {
-  color: #566176;
+  color: #4b5568;
   font-size: 0.9rem;
   margin: 0.45rem 0 0;
 }
@@ -481,16 +526,6 @@ form {
   text-align: center;
 }
 
-.visually-hidden {
-  clip: rect(0, 0, 0, 0);
-  clip-path: inset(50%);
-  height: 1px;
-  overflow: hidden;
-  position: absolute;
-  white-space: nowrap;
-  width: 1px;
-}
-
 @media (max-width: 700px) {
   .site-header {
     align-items: flex-start;
@@ -506,7 +541,7 @@ form {
     gap: 2rem;
     grid-template-columns: 1fr;
     min-height: 0;
-    padding: 3.5rem 1.25rem;
+    padding: 3.25rem 1.25rem;
   }
 
   .hero-mark {
@@ -547,14 +582,5 @@ form {
 
   .footer-contact p {
     text-align: left;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
   }
 }

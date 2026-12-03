@@ -12,7 +12,8 @@
     "neutralColor": "#253047",
     "backgroundColor": "#F5F3EF",
     "headingFont": "Georgia, serif",
-    "bodyFont": "Arial, sans-serif"
+    "bodyFont": "Arial, sans-serif",
+    "layoutPreset": "editorial"
   },
   "assets": {
     "usesPlaceholders": true
