@@ -207,8 +207,8 @@ function Ensure-Java17Session {
     if (-not [string]::IsNullOrWhiteSpace($JavaHome)) {
         $customJava = Join-Path $JavaHome 'bin\java.exe'
         $major = Get-JavaMajorVersion $customJava
-        if ($major -lt 17) {
-            throw ("Specified -JavaHome '{0}' is not Java 17+ (detected major version: {1})." -f $JavaHome, $major)
+        if ($major -lt 17 -or -not (Test-Path (Join-Path $JavaHome 'bin\javac.exe'))) {
+            throw ("Specified -JavaHome '{0}' is not a JDK 17+ (detected major version: {1})." -f $JavaHome, $major)
         }
         $env:JAVA_HOME = $JavaHome
         $env:PATH = (Join-Path $JavaHome 'bin') + ';' + $env:PATH
@@ -216,9 +216,21 @@ function Ensure-Java17Session {
         return
     }
 
-    $currentMajor = Get-JavaMajorVersion 'java'
-    if ($currentMajor -ge 17) {
-        Write-Host ("Active Java on PATH is Java {0} (OK)." -f $currentMajor) -ForegroundColor Green
+    $pathMajor = Get-JavaMajorVersion 'java'
+    $javaHomeMajor = 0
+    $javaHomeHasJavac = $false
+    if (-not [string]::IsNullOrWhiteSpace($env:JAVA_HOME)) {
+        $javaHomeMajor = Get-JavaMajorVersion (Join-Path $env:JAVA_HOME 'bin\java.exe')
+        $javaHomeHasJavac = Test-Path (Join-Path $env:JAVA_HOME 'bin\javac.exe')
+    }
+
+    if ($javaHomeMajor -ge 17 -and $javaHomeHasJavac) {
+        if ($pathMajor -lt 17) {
+            $env:PATH = (Join-Path $env:JAVA_HOME 'bin') + ';' + $env:PATH
+            Write-Host ("Using JDK {0} from JAVA_HOME ({1}) and prepended it to PATH." -f $javaHomeMajor, $env:JAVA_HOME) -ForegroundColor Green
+        } else {
+            Write-Host ("Active JAVA_HOME and PATH are Java {0}+ (OK)." -f $javaHomeMajor) -ForegroundColor Green
+        }
         return
     }
 
@@ -234,7 +246,8 @@ function Ensure-Java17Session {
         if (-not (Test-Path $dir)) { continue }
         foreach ($sub in (Get-ChildItem -Path $dir -Directory -ErrorAction SilentlyContinue)) {
             $exe = Join-Path $sub.FullName 'bin\java.exe'
-            if (Test-Path $exe) {
+            $javac = Join-Path $sub.FullName 'bin\javac.exe'
+            if ((Test-Path $exe) -and (Test-Path $javac)) {
                 $maj = Get-JavaMajorVersion $exe
                 if ($maj -ge 17) {
                     $candidates += [pscustomobject]@{ Major = $maj; Home = $sub.FullName }
@@ -244,14 +257,15 @@ function Ensure-Java17Session {
     }
 
     if ($candidates.Count -eq 0) {
-        throw ("Active Java is {0} (< 17) and no JDK 17+ was found in standard Windows directories. Pass -JavaHome 'C:\Path\To\jdk-21'." -f $currentMajor)
+        throw ("Active JAVA_HOME is '{0}' (Java {1}) and PATH java is {2}; no JDK 17+ was found in standard Windows directories. Pass -JavaHome 'C:\Path\To\jdk-21'." -f $env:JAVA_HOME, $javaHomeMajor, $pathMajor)
     }
 
     # Prefer Java 17 or 21, otherwise highest installed JDK >= 17
     $chosen = $candidates | Sort-Object -Property @{ Expression = { if ($_.Major -eq 17 -or $_.Major -eq 21) { 0 } else { 1 } } }, @{ Expression = { $_.Major }; Descending = $true } | Select-Object -First 1
+    $prevHome = if ([string]::IsNullOrWhiteSpace($env:JAVA_HOME)) { '(unset)' } else { $env:JAVA_HOME }
     $env:JAVA_HOME = $chosen.Home
     $env:PATH = (Join-Path $chosen.Home 'bin') + ';' + $env:PATH
-    Write-Host ("Active default Java was {0}; switched this session to Java {1} ({2})." -f $currentMajor, $chosen.Major, $chosen.Home) -ForegroundColor Yellow
+    Write-Host ("JAVA_HOME was {0} (Java {1}); switched this session to JDK {2} ({3})." -f $prevHome, $javaHomeMajor, $chosen.Major, $chosen.Home) -ForegroundColor Yellow
 }
 
 function Invoke-Init {
