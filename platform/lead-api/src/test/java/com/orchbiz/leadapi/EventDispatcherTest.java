@@ -26,7 +26,7 @@ import com.sun.net.httpserver.HttpServer;
 /** Delivery of lead.created events to a stand-in n8n webhook. */
 class EventDispatcherTest extends AbstractApiTest {
 
-    record Received(String token, String eventId, String body) {
+    record Received(String protocol, String upgrade, String http2Settings, String token, String eventId, String body) {
     }
 
     static final HttpServer WEBHOOK;
@@ -42,6 +42,9 @@ class EventDispatcherTest extends AbstractApiTest {
         WEBHOOK.createContext("/webhook/lead-events", exchange -> {
             try (InputStream in = exchange.getRequestBody()) {
                 RECEIVED.add(new Received(
+                        exchange.getProtocol(),
+                        exchange.getRequestHeaders().getFirst("Upgrade"),
+                        exchange.getRequestHeaders().getFirst("HTTP2-Settings"),
                         exchange.getRequestHeaders().getFirst(EventDispatcher.TOKEN_HEADER),
                         exchange.getRequestHeaders().getFirst("X-OrchBiz-Event-Id"),
                         new String(in.readAllBytes(), StandardCharsets.UTF_8)));
@@ -94,6 +97,18 @@ class EventDispatcherTest extends AbstractApiTest {
 
         assertThat(dispatcher.dispatchPending()).isZero();
         assertThat(RECEIVED).hasSize(1);
+    }
+
+    @Test
+    void dispatchesOverHttp11WithoutH2cUpgradeHeaders() throws Exception {
+        postLead(validLead(TENANT)).andExpect(status().isCreated());
+
+        assertThat(dispatcher.dispatchPending()).isEqualTo(1);
+        assertThat(RECEIVED).hasSize(1);
+        Received r = RECEIVED.get(0);
+        assertThat(r.protocol()).isEqualTo("HTTP/1.1");
+        assertThat(r.upgrade()).isNull();
+        assertThat(r.http2Settings()).isNull();
     }
 
     @Test

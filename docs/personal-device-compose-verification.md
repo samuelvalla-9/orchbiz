@@ -5,6 +5,7 @@ This guide is a step-by-step checklist for verifying the OrchBiz local backend s
 - **Target branch:** `MVP_Build`
 - **Scope:** Local verification only (Milestone A). Do **not** enable live external email/WhatsApp sending, paid third-party credentials, DNS changes, or production deployment.
 - **Shell note:** All commands below are written for **Windows PowerShell 5.1+** (one command per line; no `&&`). Run every command from the repository root unless noted otherwise.
+- **Automation helper:** Instead of running each manual command below, you can run `.\tools\local-stack.bat` (interactive menu) or invoke actions directly (`init`, `up`, `smoke`, `enable-classify`, `disable-classify`, `verify-persistence`, `register-demo-tenant`, `test-java`, `status`, `stop`). n8n UI steps (creating credentials, importing/activating workflows) still happen in `http://localhost:5678`.
 
 ---
 

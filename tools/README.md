@@ -46,6 +46,24 @@ node tools/workflow-tests/code-nodes.test.js
 
 `code-nodes.test.js` uses only Node built-ins (no npm). It runs the JavaScript inside the n8n Code nodes of `classify-enquiry` and `draft-follow-up` with mocked n8n globals and checks CLE-01/02/03 and DFU-01/02/03.
 
+## Local Docker Compose helper (`local-stack.bat` / `local-stack.ps1`)
+
+For Docker-capable Windows workstations, `tools\local-stack.bat` wraps `tools\local-stack.ps1` to automate local stack setup and verification without manually editing `.env` or pasting tokens:
+
+```powershell
+.\tools\local-stack.bat                      # interactive numbered menu
+.\tools\local-stack.bat init                 # configure hooks + create git-ignored .env with random secrets
+.\tools\local-stack.bat up                   # build/start Compose stack and wait for /actuator/health
+.\tools\local-stack.bat smoke                # run lead-api-smoke.ps1 using ORCHBIZ_ADMIN_TOKEN from .env
+.\tools\local-stack.bat enable-classify      # add classify-enquiry webhook to .env and recreate lead-api
+.\tools\local-stack.bat disable-classify     # revert .env to lead-events webhook only and recreate lead-api
+.\tools\local-stack.bat verify-persistence   # restart stack, check persisted leads, and test pg_dump
+.\tools\local-stack.bat register-demo-tenant # upsert example-learning-studio for browser-to-Compose checks
+.\tools\local-stack.bat test-java            # auto-select JDK 17+ for the session, run lead-api tests + scan-secrets
+.\tools\local-stack.bat status               # print tool versions, Compose status, health, and webhook targets
+.\tools\local-stack.bat stop                 # stop containers while preserving PostgreSQL and n8n volumes
+```
+
 ## Pre-commit hook
 
 ```powershell

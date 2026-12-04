@@ -1,12 +1,12 @@
 # OrchBiz local/staging stack: PostgreSQL + n8n + lead API.
-# Untested on the corporate build device (no Docker there). Usage:
-#   copy .env.example .env    (then fill in every value; never commit .env)
-#   docker compose up -d --build
+# Verified on Docker Compose (PostgreSQL 16 + n8n 3.4.4 + lead-api). Usage:
+#   tools\local-stack.bat up   (or copy .env.example .env, fill values, then docker compose up -d --build)
 # Lead API: http://localhost:8080   n8n editor: http://localhost:5678
 name: orchbiz
 
 services:
   postgres:
+    # Keep on PostgreSQL 16 for existing postgres-data volumes; bumping to 17+ requires dump/restore or volume reset.
     image: postgres:16
     restart: unless-stopped
     environment:
@@ -25,7 +25,7 @@ services:
       retries: 20
 
   n8n:
-    image: n8nio/n8n:latest
+    image: n8nio/n8n:3.4.4
     restart: unless-stopped
     depends_on:
       postgres:
@@ -40,7 +40,7 @@ services:
       N8N_HOST: localhost
       N8N_PORT: 5678
       N8N_PROTOCOL: http
-      WEBHOOK_URL: http://localhost:5678/
+      N8N_WEBHOOK_URL: http://localhost:5678/
       GENERIC_TIMEZONE: ${TZ:-UTC}
       N8N_DIAGNOSTICS_ENABLED: "false"
     volumes:
