@@ -37,7 +37,11 @@ public class EventDispatcher {
         this.events = events;
         this.config = properties.events();
         this.clock = clock;
-        this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+        // Node/n8n rejects cleartext HTTP/2 (h2c) upgrade requests with 404 / abrupt close; use HTTP/1.1.
+        this.http = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
     }
 
     /** @return number of events delivered in this pass */
