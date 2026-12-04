@@ -216,6 +216,7 @@ function Ensure-Java17Session {
         return
     }
 
+    # Maven reads JAVA_HOME before PATH; a 17+ java.exe on PATH (e.g. Oracle javapath) is not enough if JAVA_HOME is Java 8 or JRE-only.
     $pathMajor = Get-JavaMajorVersion 'java'
     $javaHomeMajor = 0
     $javaHomeHasJavac = $false

@@ -2,7 +2,7 @@
 
 ### Personal-Device Verification Report (MVP_Build)
 
-- **Branch & Commit tested:** `MVP_Build` @ `7c40cab` (plus local `EventDispatcher.java` HTTP/1.1 fix prepared for commit)
+- **Branch & Commit tested:** `MVP_Build` @ `b8706f2` (initial verification at `7c40cab` -> `7e96806`, follow-up `tools/local-stack.ps1` fix prepared for commit)
 - **Versions:**
   - Docker / Compose: Docker Engine `29.10.1` (Docker Desktop `4.101.0`) / Docker Compose `v5.8.1`
   - Java / Maven: Host default `mvn -v`: Apache Maven `3.9.15`, Java `1.8.0_461` (`D:\JAVA\jre`); host JDK `21.0.11` (`C:\Program Files\Java\jdk-21.0.11`) used for `mvn test`; container runtime uses `eclipse-temurin:17-jre` (`Java 17.0.21.1`)
@@ -20,4 +20,5 @@
   - **n8n credentials & startup indexing:** Active workflow `OrchBiz - notify-business-owner (lead.created)` is bound to `Header Auth account` (`httpHeaderAuth`) and `SMTP account` (`smtp`). Even while webhook delivery and executions `2` and `3` succeeded, n8n startup logs reported `Processed 0 draft workflows, 0 published workflows, 0 unpublished workflows.`
   - **n8n container warnings:** `n8n` `3.4.4` logged compatibility/deprecation notices for PostgreSQL 16 (recommends 17+), `WEBHOOK_URL` (recommends `N8N_WEBHOOK_URL`), deprecated internal `N8N_RUNNERS_MODE`, and missing Python 3 for internal Python task runners.
   - **Host Java baseline:** Default `JAVA_HOME` / `PATH` resolves to Java `1.8.0_461`, which cannot run `tools/orchbiz.ps1` or `tools/hooks/pre-commit` (`<maven.compiler.release>17</maven.compiler.release>`). Pointing `JAVA_HOME` and `PATH` to `C:\Program Files\Java\jdk-21.0.11` resolves this on this device.
-  - **Image tag:** `docker-compose.yml` still uses `n8nio/n8n:latest`; tested container version is `3.4.4`.
+  - **Image tag & Compose config:** `b8706f2` pinned `n8nio/n8n:3.4.4` and switched `WEBHOOK_URL` to `N8N_WEBHOOK_URL` in `docker-compose.yml`.
+  - **Follow-up fix in `tools/local-stack.ps1` (`Ensure-Java17Session`):** After pulling `b8706f2`, `.\tools\local-stack.bat status` passed, while `.\tools\local-stack.bat test-java` (without `-JavaHome`) failed compiling `AbstractApiTest.java` on Java 16+ pattern-matching `instanceof`. Root cause: `PATH` resolved `java` via Oracle `javapath` (Java 21), so `Ensure-Java17Session` returned early even though `$env:JAVA_HOME` was still `D:\JAVA\` (Java `1.8.0_461`), which `mvn` uses. `Ensure-Java17Session` now validates both `JAVA_HOME` (`>= 17` and `bin\javac.exe` present) and `PATH`, auto-switching both to JDK 21 (`C:\Program Files\Java\jdk-21.0.11`). Verified `.\tools\local-stack.bat test-java` passes without `-JavaHome` (`Tests run: 29, Failures: 0, Errors: 0, Skipped: 0`; `174` files scanned, no secrets found).
