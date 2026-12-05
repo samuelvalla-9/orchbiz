@@ -26,17 +26,17 @@ import com.orchbiz.leadapi.lead.ApiException;
 import com.orchbiz.leadapi.lead.DraftRepository;
 import com.orchbiz.leadapi.lead.LeadRepository;
 import com.orchbiz.leadapi.lead.Tenant;
+import com.orchbiz.leadapi.lead.TenantRepository;
 
 /**
  * Write-back endpoints for the classify-enquiry and draft-follow-up n8n workflows (admin token required).
- * Labels are validated against the fixed set from the classify-enquiry manifest.
+ * Labels are validated against the tenant's configured allowedIntents (or the platform default set).
  */
 @RestController
 @RequestMapping("/api/admin/tenants/{tenantId}/leads/{leadId}")
 public class AutomationController {
 
     static final Set<String> CLASSIFICATION_STATUSES = Set.of("classified", "needs-review", "pending");
-    static final Set<String> INTENTS = Set.of("enrolment", "pricing", "demo-request", "schedule-question", "support", "other");
     static final Set<String> URGENCIES = Set.of("high", "normal", "low");
     static final Set<String> CHANNELS = Set.of("email", "whatsapp");
     static final Set<String> SOURCES = Set.of("template", "llm");
@@ -49,12 +49,15 @@ public class AutomationController {
     public record DraftRequest(String channel, String subject, String body, String source) {
     }
 
+    private final TenantRepository tenants;
     private final LeadRepository leads;
     private final DraftRepository drafts;
     private final ObjectMapper json;
     private final Clock clock;
 
-    public AutomationController(LeadRepository leads, DraftRepository drafts, ObjectMapper json, Clock clock) {
+    public AutomationController(TenantRepository tenants, LeadRepository leads, DraftRepository drafts,
+                                ObjectMapper json, Clock clock) {
+        this.tenants = tenants;
         this.leads = leads;
         this.drafts = drafts;
         this.json = json;
@@ -73,8 +76,11 @@ public class AutomationController {
         Map<String, Object> stored = new LinkedHashMap<>();
         stored.put("status", req.status());
         if (!"pending".equals(req.status())) {
-            if (req.intent() == null || !INTENTS.contains(req.intent())) {
-                errors.put("intent", "must be one of " + INTENTS);
+            List<String> allowedIntents = tenants.find(tenantId)
+                    .map(Tenant::effectiveIntents)
+                    .orElse(Tenant.DEFAULT_INTENTS);
+            if (req.intent() == null || !allowedIntents.contains(req.intent())) {
+                errors.put("intent", "must be one of " + allowedIntents);
             }
             if (req.urgency() == null || !URGENCIES.contains(req.urgency())) {
                 errors.put("urgency", "must be one of " + URGENCIES);

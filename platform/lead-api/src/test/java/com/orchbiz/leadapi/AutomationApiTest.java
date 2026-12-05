@@ -62,6 +62,47 @@ class AutomationApiTest extends AbstractApiTest {
     }
 
     @Test
+    void tenantCustomAllowedIntentsOverrideDefaultSetAndPropagateToOutbox() throws Exception {
+        String customTenant = "harborview-dental";
+        mvc.perform(put("/api/admin/tenants/" + customTenant)
+                        .header("Authorization", ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "displayName", "Harborview Dental",
+                                "requiredFields", java.util.List.of("full_name", "email"),
+                                "allowedIntents", java.util.List.of("appointment", "quote", "support", "other")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.allowedIntents[0]").value("appointment"))
+                .andExpect(jsonPath("$.allowedIntents.length()").value(4));
+
+        // Invalid category slug is rejected on tenant upsert.
+        mvc.perform(put("/api/admin/tenants/" + customTenant)
+                        .header("Authorization", ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "displayName", "Harborview Dental",
+                                "allowedIntents", java.util.List.of("Bad Label!")))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.allowedIntents").exists());
+
+        String leadId = createLead(customTenant);
+        String eventPayload = jdbc.queryForObject(
+                "SELECT payload_json FROM lead_events WHERE tenant_id = ?", String.class, customTenant);
+        assertThat(json.readTree(eventPayload).at("/allowedIntents/0").asText()).isEqualTo("appointment");
+
+        // Coaching default label is rejected for this tenant; configured domain label is accepted.
+        putClassification(customTenant, leadId, Map.of("status", "classified", "intent", "enrolment",
+                "urgency", "normal", "serviceInterest", "Routine Checkup", "confidence", 0.9), ADMIN)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.intent").exists());
+
+        putClassification(customTenant, leadId, Map.of("status", "classified", "intent", "appointment",
+                "urgency", "normal", "serviceInterest", "Routine Checkup", "confidence", 0.92), ADMIN)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.intent").value("appointment"));
+    }
+
+    @Test
     void classificationRequiresAdminAndTenantScope() throws Exception {
         String leadId = createLead(TENANT);
         putClassification(TENANT, leadId, Map.of("status", "pending"), null).andExpect(status().isUnauthorized());

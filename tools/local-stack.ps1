@@ -18,8 +18,10 @@
                            Admin API, and run a temporary pg_dump backup check.
     - register-demo-tenant Register the fictional example-learning-studio tenant in lead-api for
                            live browser-to-Compose testing.
-    - test-java            Auto-detect Java 17+ for this session, run lead-api unit tests, and run
-                           secret scanning.
+    - inspect              Show the latest leads and stored follow-up drafts for smoke-test-tenant
+                           (or example-learning-studio) via the Admin API.
+    - test-java            Auto-detect Java 17+ for this session, run lead-api unit tests, workflow
+                           code-node tests (if Node is installed), and secret scanning.
     - status               Print tool versions, Compose status, API health, and non-secret .env state.
     - stop                 Stop Compose containers while preserving PostgreSQL and n8n volumes.
     - menu                 Interactive numbered menu (default when run without arguments).
@@ -35,7 +37,7 @@ param(
         'menu', 'init', 'up', 'smoke',
         'enable-classify', 'disable-classify',
         'verify-persistence', 'register-demo-tenant',
-        'test-java', 'status', 'stop'
+        'inspect', 'test-java', 'status', 'stop'
     )]
     [string]$Action = 'menu',
     [switch]$SkipNotification,
@@ -490,17 +492,51 @@ function Invoke-RegisterDemoTenant {
     Write-Host 'Then open http://localhost:4200 and submit a fictional enquiry.'
 }
 
+function Invoke-Inspect {
+    $envMap = Assert-EnvReady
+    Write-Section 'Inspect Recent Leads & Stored Drafts'
+    $headers = @{ Authorization = ("Bearer {0}" -f $envMap['ORCHBIZ_ADMIN_TOKEN']) }
+    $apiBase = $BaseUrl.TrimEnd('/')
+    foreach ($tenant in @('smoke-test-tenant', 'example-learning-studio')) {
+        try {
+            $resp = Invoke-RestMethod -Uri ("$apiBase/api/admin/tenants/$tenant/leads?limit=3") -Headers $headers -TimeoutSec 15
+        } catch {
+            Write-Host ("Tenant {0}: not registered or unreachable" -f $tenant) -ForegroundColor DarkGray
+            continue
+        }
+        $items = @($resp.items)
+        Write-Host ("Tenant {0}: {1} total lead(s), showing latest {2}" -f $tenant, $resp.total, $items.Count) -ForegroundColor Cyan
+        foreach ($item in $items) {
+            Write-Host ("  Lead {0} | notification={1} | classification={2}" -f $item.leadId, $item.notificationStatus, $item.classificationStatus)
+            $draftResp = Invoke-RestMethod -Uri ("$apiBase/api/admin/tenants/$tenant/leads/$($item.leadId)/drafts") -Headers $headers -TimeoutSec 15
+            $draftItems = @($draftResp.items)
+            if ($draftItems.Count -eq 0) {
+                Write-Host '    Drafts: (none)' -ForegroundColor DarkGray
+            } else {
+                foreach ($d in $draftItems) {
+                    Write-Host ("    Draft {0} | source={1} | status={2} | channel={3} | subject={4}" -f $d.draftId, $d.source, $d.status, $d.channel, $d.subject) -ForegroundColor Green
+                }
+            }
+        }
+    }
+}
+
 function Invoke-TestJava {
-    Write-Section 'Run Lead API Tests & Secret Scan (Java 17+ Session)'
+    Write-Section 'Run Lead API Tests, Workflow Tests & Secret Scan (Java 17+ Session)'
     Ensure-Java17Session
     Push-Location $script:RepoRoot
     try {
         & mvn -B -f platform\lead-api\pom.xml test
         if ($LASTEXITCODE -ne 0) { throw 'lead-api Maven tests failed.' }
 
+        if (Get-Command 'node' -ErrorAction SilentlyContinue) {
+            & node tools\workflow-tests\code-nodes.test.js
+            if ($LASTEXITCODE -ne 0) { throw 'workflow code-node tests failed.' }
+        }
+
         & (Join-Path $PSScriptRoot 'orchbiz.ps1') scan-secrets .
         if ($LASTEXITCODE -ne 0) { throw 'orchbiz scan-secrets reported findings.' }
-        Write-Host 'Lead API tests and secret scan passed.' -ForegroundColor Green
+        Write-Host 'Lead API tests, workflow checks, and secret scan passed.' -ForegroundColor Green
     } finally {
         Pop-Location
     }
@@ -591,6 +627,7 @@ function Invoke-Dispatch {
         'disable-classify'     { Set-WebhookTargetAndRecreateApi -TargetUrl $script:SingleWebhookUrl -ModeLabel 'notify-business-owner only' }
         'verify-persistence'   { Invoke-VerifyPersistence }
         'register-demo-tenant' { Invoke-RegisterDemoTenant }
+        'inspect'              { Invoke-Inspect }
         'test-java'            { Invoke-TestJava }
         'status'               { Invoke-Status }
         'stop'                 { Invoke-Stop }
@@ -611,9 +648,10 @@ function Invoke-Menu {
         Write-Host '  5) disable-classify     - Revert .env to lead-events webhook only & recreate lead-api'
         Write-Host '  6) verify-persistence   - Restart stack, check persisted leads & run pg_dump'
         Write-Host '  7) register-demo-tenant - Register example-learning-studio for Angular check'
-        Write-Host '  8) test-java            - Run lead-api mvn test + secret scan (auto JDK 17+)'
-        Write-Host '  9) status               - Show versions, Compose status, health & webhook targets'
-        Write-Host ' 10) stop                 - Stop containers (keeps PostgreSQL & n8n data)'
+        Write-Host '  8) inspect              - Show latest leads & saved drafts (verify draft-follow-up)'
+        Write-Host '  9) test-java            - Run lead-api mvn test, workflow tests + secret scan'
+        Write-Host ' 10) status               - Show versions, Compose status, health & webhook targets'
+        Write-Host ' 11) stop                 - Stop containers (keeps PostgreSQL & n8n data)'
         Write-Host '  Q) Quit'
         Write-Host ''
         $choice = (Read-Host 'Select an option').Trim()
@@ -627,9 +665,10 @@ function Invoke-Menu {
             '5'  = 'disable-classify'
             '6'  = 'verify-persistence'
             '7'  = 'register-demo-tenant'
-            '8'  = 'test-java'
-            '9'  = 'status'
-            '10' = 'stop'
+            '8'  = 'inspect'
+            '9'  = 'test-java'
+            '10' = 'status'
+            '11' = 'stop'
         }
         $mapped = if ($map.ContainsKey($choice)) { $map[$choice] } else { $choice }
         try {

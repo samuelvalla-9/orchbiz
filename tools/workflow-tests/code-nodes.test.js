@@ -51,6 +51,21 @@ r = v({ choices: [{ message: { content: 'not json' } }] });
 assert.strictEqual(r.classification.status, 'pending');
 r = v(out[0].json, { ...ctx, callLlm: false, reason: 'no-ai-data-consent' });
 assert.strictEqual(r.classification.status, 'pending');
+assert.strictEqual(r.shouldDraft, true);
+r = v(out[0].json, { ...ctx, callLlm: false, reason: 'no-ai-data-consent', config: { ...ctx.config, draftOnPending: false } });
+assert.strictEqual(r.shouldDraft, false);
+
+// Tenant-specific domain-agnostic categories via event.allowedIntents
+const customEvent = { ...event, eventId: 'e3', allowedIntents: ['appointment', 'quote', 'other'] };
+const customCtx = runAll(node(cle, 'Prepare classification'), [{ body: customEvent }], {}, consent)[0].json;
+assert.ok(customCtx.llmRequest.messages[0].content.includes('appointment'));
+assert.ok(!customCtx.llmRequest.messages[0].content.includes('enrolment'));
+r = v(llm({ intent: 'appointment', urgency: 'normal', serviceInterest: 'Example Service A', confidence: 0.9 }), customCtx);
+assert.strictEqual(r.classification.status, 'classified');
+assert.strictEqual(r.classification.intent, 'appointment');
+r = v(llm({ intent: 'enrolment', urgency: 'normal', serviceInterest: 'Example Service A', confidence: 0.9 }), customCtx);
+assert.strictEqual(r.classification.status, 'needs-review');
+assert.strictEqual(r.classification.intent, 'other');
 
 // draft-follow-up
 const classified = { event: 'lead.classified', eventId: 'e1', tenantId: 't', leadId: 'l1', fields: event.lead.fields,
@@ -66,6 +81,20 @@ assert.ok(dctx.template.subject.includes('Example Business'));
 const choose = (resp, c) => runEach(node(dfu, 'Choose draft'), resp, { 'Prepare draft': c });
 r = choose(dctx, dctx);
 assert.strictEqual(r.draft.source, 'template');
+// DFU no-AI pending classification fallback -> template 'other'
+const pendingClassified = { event: 'lead.classified', eventId: 'e-pending', tenantId: 't', tenantName: 'Harborview Dental',
+  leadId: 'l2', fields: event.lead.fields, classification: { status: 'pending' } };
+const pctx = runAll(node(dfu, 'Prepare draft'), [{ body: pendingClassified }], {})[0].json;
+assert.strictEqual(pctx.action, 'draft');
+assert.strictEqual(pctx.callLlm, false);
+assert.ok(pctx.template.subject.includes('Harborview Dental'));
+assert.strictEqual(choose(pctx, pctx).draft.source, 'template');
+// DFU direct lead.created trigger (without classify-enquiry) -> template 'other'
+const directCtx = runAll(node(dfu, 'Prepare draft'), [{ body: { ...event, eventId: 'e-direct', tenantName: 'Kiln & Crumb' } }], {})[0].json;
+assert.strictEqual(directCtx.action, 'draft');
+assert.strictEqual(directCtx.callLlm, false);
+assert.ok(directCtx.template.subject.includes('Kiln & Crumb'));
+assert.ok(directCtx.template.body.startsWith('Hello Asha'));
 // DFU-02 LLM output with forbidden claim falls back to template
 const llmCtx = { ...dctx, callLlm: true };
 r = choose({ choices: [{ message: { content: 'Hello Asha, selection is guaranteed!' } }] }, llmCtx);
@@ -75,4 +104,4 @@ r = choose({ choices: [{ message: { content: 'Hello Asha, thanks for asking abou
 assert.strictEqual(r.draft.source, 'llm');
 r = choose({ error: { message: 'timeout' } }, llmCtx);
 assert.strictEqual(r.draft.source, 'template');
-console.log('PASS workflow code-node checks (CLE-01/02/03, DFU-01/02/03)');
+console.log('PASS workflow code-node checks (CLE-01/02/03, DFU-01/02/03, custom intents, pending/direct template drafting)');

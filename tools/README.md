@@ -59,7 +59,8 @@ For Docker-capable Windows workstations, `tools\local-stack.bat` wraps `tools\lo
 .\tools\local-stack.bat disable-classify     # revert .env to lead-events webhook only and recreate lead-api
 .\tools\local-stack.bat verify-persistence   # restart stack, check persisted leads, and test pg_dump
 .\tools\local-stack.bat register-demo-tenant # upsert example-learning-studio for browser-to-Compose checks
-.\tools\local-stack.bat test-java            # auto-select JDK 17+ for the session, run lead-api tests + scan-secrets
+.\tools\local-stack.bat inspect              # show latest smoke/demo leads and stored follow-up drafts
+.\tools\local-stack.bat test-java            # auto-select JDK 17+, run lead-api tests, workflow tests + scan-secrets
 .\tools\local-stack.bat status               # print tool versions, Compose status, health, and webhook targets
 .\tools\local-stack.bat stop                 # stop containers while preserving PostgreSQL and n8n volumes
 ```

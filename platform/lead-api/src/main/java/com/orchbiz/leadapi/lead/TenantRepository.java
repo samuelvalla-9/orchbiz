@@ -39,25 +39,26 @@ public class TenantRepository {
                 .addValue("phoneField", t.phoneField())
                 .addValue("window", t.dedupeWindowHours())
                 .addValue("active", t.active())
+                .addValue("allowedIntents", String.join(",", t.allowedIntents()))
                 .addValue("now", now);
         int updated = jdbc.update("""
                 UPDATE tenants SET display_name = :displayName, required_fields = :requiredFields,
                        email_field = :emailField, phone_field = :phoneField, dedupe_window_hours = :window,
-                       active = :active, updated_at = :now
+                       active = :active, allowed_intents = :allowedIntents, updated_at = :now
                 WHERE id = :id""", p);
         if (updated == 0) {
             jdbc.update("""
                     INSERT INTO tenants (id, display_name, required_fields, email_field, phone_field,
-                                         dedupe_window_hours, active, created_at, updated_at)
-                    VALUES (:id, :displayName, :requiredFields, :emailField, :phoneField, :window, :active, :now, :now)""", p);
+                                         dedupe_window_hours, active, allowed_intents, created_at, updated_at)
+                    VALUES (:id, :displayName, :requiredFields, :emailField, :phoneField, :window, :active,
+                            :allowedIntents, :now, :now)""", p);
         }
         return find(t.id()).orElseThrow();
     }
 
     private Tenant map(ResultSet rs, int row) throws SQLException {
-        String req = rs.getString("required_fields");
-        List<String> required = req == null || req.isBlank() ? List.of()
-                : Arrays.stream(req.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+        List<String> required = splitCsv(rs.getString("required_fields"));
+        List<String> intents = splitCsv(rs.getString("allowed_intents"));
         return new Tenant(
                 rs.getString("id"),
                 rs.getString("display_name"),
@@ -65,6 +66,12 @@ public class TenantRepository {
                 rs.getString("email_field"),
                 rs.getString("phone_field"),
                 rs.getInt("dedupe_window_hours"),
-                rs.getBoolean("active"));
+                rs.getBoolean("active"),
+                intents);
+    }
+
+    private static List<String> splitCsv(String raw) {
+        return raw == null || raw.isBlank() ? List.of()
+                : Arrays.stream(raw.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
     }
 }

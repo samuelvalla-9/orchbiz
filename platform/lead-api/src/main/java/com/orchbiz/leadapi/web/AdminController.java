@@ -1,8 +1,10 @@
 package com.orchbiz.leadapi.web;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
@@ -28,6 +30,8 @@ public class AdminController {
 
     private static final Pattern TENANT_ID = Pattern.compile(Tenant.ID_PATTERN);
     private static final Pattern FIELD_KEY = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
+    private static final Pattern INTENT_KEY = Pattern.compile(Tenant.INTENT_PATTERN);
+    private static final int MAX_ALLOWED_INTENTS = 30;
 
     public record TenantRequest(
             String displayName,
@@ -35,7 +39,8 @@ public class AdminController {
             String emailField,
             String phoneField,
             Integer dedupeWindowHours,
-            Boolean active) {
+            Boolean active,
+            List<String> allowedIntents) {
     }
 
     private final TenantRepository tenants;
@@ -76,11 +81,26 @@ public class AdminController {
         if (window < 0 || window > 720) {
             errors.put("dedupeWindowHours", "must be between 0 and 720");
         }
+        Set<String> allowedIntents = new LinkedHashSet<>();
+        if (req.allowedIntents() != null) {
+            if (req.allowedIntents().size() > MAX_ALLOWED_INTENTS) {
+                errors.put("allowedIntents", "max " + MAX_ALLOWED_INTENTS + " categories");
+            } else {
+                for (String intent : req.allowedIntents()) {
+                    String trimmed = intent == null ? null : intent.trim();
+                    if (trimmed == null || !INTENT_KEY.matcher(trimmed).matches()) {
+                        errors.put("allowedIntents", "invalid category label: " + intent);
+                        break;
+                    }
+                    allowedIntents.add(trimmed);
+                }
+            }
+        }
         if (!errors.isEmpty()) {
             throw ApiException.validation(errors);
         }
         return tenants.upsert(new Tenant(tenantId, req.displayName().trim(), required, emailField, phoneField, window,
-                req.active() == null || req.active()));
+                req.active() == null || req.active(), List.copyOf(allowedIntents)));
     }
 
     @GetMapping

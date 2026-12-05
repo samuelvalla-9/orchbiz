@@ -89,6 +89,7 @@ public class LeadService {
         payload.put("occurredAt", now.toString());
         payload.put("tenantId", tenant.id());
         payload.put("tenantName", tenant.displayName());
+        payload.put("allowedIntents", tenant.effectiveIntents());
         payload.put("leadId", leadId.toString());
         payload.put("lead", lead);
         events.insertPending(eventId, tenant.id(), leadId, LEAD_CREATED, write(payload), now);

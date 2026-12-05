@@ -31,6 +31,8 @@
   "dependencies": ["capture-and-store-lead"],
   "supportedIntegrations": ["OpenAI API", "Azure OpenAI", "Anthropic API"],
   "configurationFields": [
+    { "key": "allowedIntents", "type": "array", "required": false, "description": "Tenant-specific category labels (lowercase slugs); defaults to the platform label set and can be overridden by event.allowedIntents" },
+    { "key": "draftOnPending", "type": "boolean", "required": false, "default": true, "description": "When true, still forwards pending classifications (e.g. aiDataConsent=false) to draft-follow-up for deterministic template drafting" },
     { "key": "serviceNames", "type": "array", "required": true, "description": "From services-and-pricing; constrains serviceInterest" },
     { "key": "llmCredentialRef", "type": "credential-ref", "required": true, "description": "LLM_API_REF" },
     { "key": "model", "type": "string", "required": true, "description": "Small, low-cost model name" },
