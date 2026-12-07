@@ -33,6 +33,7 @@
     { "key": "webhookHeaderCredentialRef", "type": "credential-ref", "required": true, "description": "LEAD_EVENTS_WEBHOOK_HEADER_REF: n8n Header Auth credential (X-OrchBiz-Token) matching the lead API's LEAD_EVENTS_WEBHOOK_TOKEN" },
     { "key": "stagingRecipient", "type": "string", "required": false, "description": "Operator-owned test inbox used in staging mode; never a client contact" },
     { "key": "smtpCredentialRef", "type": "credential-ref", "required": false, "description": "SMTP_CREDENTIAL_REF" },
+    { "key": "googleSheetsCredentialRef", "type": "credential-ref", "required": false, "description": "GOOGLE_SHEETS_OAUTH2_REF (optional per-tenant order log, e.g. La Crème Daily Orders)" },
     { "key": "whatsappCredentialRef", "type": "credential-ref", "required": false, "description": "WHATSAPP_API_REF" },
     { "key": "whatsappTemplateName", "type": "string", "required": false, "description": "Pre-approved Meta template name" }
   ],

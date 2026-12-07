@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Helper script for setting up, running, and verifying the OrchBiz local Docker Compose stack.
 
@@ -18,6 +18,8 @@
                            Admin API, and run a temporary pg_dump backup check.
     - register-demo-tenant Register the fictional example-learning-studio tenant in lead-api for
                            live browser-to-Compose testing.
+    - register-lacreme-tenant Register the La Crème by Mehek L Idnani pre-order tenant (lacreme)
+                           in lead-api with dedupeWindowHours=0 for live demo submissions.
     - inspect              Show the latest leads and stored follow-up drafts for smoke-test-tenant
                            (or example-learning-studio) via the Admin API.
     - test-java            Auto-detect Java 17+ for this session, run lead-api unit tests, workflow
@@ -36,7 +38,7 @@ param(
     [ValidateSet(
         'menu', 'init', 'up', 'smoke',
         'enable-classify', 'disable-classify',
-        'verify-persistence', 'register-demo-tenant',
+        'verify-persistence', 'register-demo-tenant', 'register-lacreme-tenant',
         'inspect', 'test-java', 'status', 'stop'
     )]
     [string]$Action = 'menu',
@@ -492,12 +494,35 @@ function Invoke-RegisterDemoTenant {
     Write-Host 'Then open http://localhost:4200 and submit a fictional enquiry.'
 }
 
+function Invoke-RegisterLaCremeTenant {
+    $envMap = Assert-EnvReady
+    Write-Section 'Register La Crème Pre-Order Demo Tenant (lacreme)'
+    $headers = @{ Authorization = ("Bearer {0}" -f $envMap['ORCHBIZ_ADMIN_TOKEN']) }
+    $body = @{
+        displayName       = 'La Crème by Mehek L Idnani'
+        requiredFields    = @('full_name', 'email', 'phone', 'items_summary', 'total_inr', 'delivery_date', 'delivery_slot')
+        emailField        = 'email'
+        phoneField        = 'phone'
+        dedupeWindowHours = 0
+        active            = $true
+        allowedIntents    = @('christmas-preorder', 'custom-order', 'delivery-question', 'other')
+    } | ConvertTo-Json
+    $uri = ($BaseUrl.TrimEnd('/')) + '/api/admin/tenants/lacreme'
+    $res = Invoke-RestMethod -Method Put -Uri $uri -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 15
+    Write-Host ("Registered tenant: {0} ({1})" -f $res.id, $res.displayName) -ForegroundColor Green
+    Write-Host 'dedupeWindowHours=0 so repeat demo orders trigger fresh emails & Google Sheet rows.' -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host 'Next: launch the pre-order page and open http://localhost:4200/lacreme' -ForegroundColor Cyan
+    Write-Host '  Set-Location .\catalogue\websites\business-landing-page\template'
+    Write-Host '  npm start'
+}
+
 function Invoke-Inspect {
     $envMap = Assert-EnvReady
     Write-Section 'Inspect Recent Leads & Stored Drafts'
     $headers = @{ Authorization = ("Bearer {0}" -f $envMap['ORCHBIZ_ADMIN_TOKEN']) }
     $apiBase = $BaseUrl.TrimEnd('/')
-    foreach ($tenant in @('smoke-test-tenant', 'example-learning-studio')) {
+    foreach ($tenant in @('smoke-test-tenant', 'example-learning-studio', 'lacreme')) {
         try {
             $resp = Invoke-RestMethod -Uri ("$apiBase/api/admin/tenants/$tenant/leads?limit=3") -Headers $headers -TimeoutSec 15
         } catch {
@@ -627,6 +652,7 @@ function Invoke-Dispatch {
         'disable-classify'     { Set-WebhookTargetAndRecreateApi -TargetUrl $script:SingleWebhookUrl -ModeLabel 'notify-business-owner only' }
         'verify-persistence'   { Invoke-VerifyPersistence }
         'register-demo-tenant' { Invoke-RegisterDemoTenant }
+        'register-lacreme-tenant' { Invoke-RegisterLaCremeTenant }
         'inspect'              { Invoke-Inspect }
         'test-java'            { Invoke-TestJava }
         'status'               { Invoke-Status }
@@ -652,6 +678,7 @@ function Invoke-Menu {
         Write-Host '  9) test-java            - Run lead-api mvn test, workflow tests + secret scan'
         Write-Host ' 10) status               - Show versions, Compose status, health & webhook targets'
         Write-Host ' 11) stop                 - Stop containers (keeps PostgreSQL & n8n data)'
+        Write-Host ' 12) register-lacreme-tenant - Register La Crème Christmas pre-order tenant (lacreme)'
         Write-Host '  Q) Quit'
         Write-Host ''
         $choice = (Read-Host 'Select an option').Trim()
@@ -669,6 +696,7 @@ function Invoke-Menu {
             '9'  = 'test-java'
             '10' = 'status'
             '11' = 'stop'
+            '12' = 'register-lacreme-tenant'
         }
         $mapped = if ($map.ContainsKey($choice)) { $map[$choice] } else { $choice }
         try {

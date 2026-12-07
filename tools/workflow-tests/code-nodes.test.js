@@ -104,4 +104,90 @@ r = choose({ choices: [{ message: { content: 'Hello Asha, thanks for asking abou
 assert.strictEqual(r.draft.source, 'llm');
 r = choose({ error: { message: 'timeout' } }, llmCtx);
 assert.strictEqual(r.draft.source, 'template');
-console.log('PASS workflow code-node checks (CLE-01/02/03, DFU-01/02/03, custom intents, pending/direct template drafting)');
+
+// notify-business-owner: generic tenant stays dry-run; lacreme sends live branded HTML email + appends Google Sheet row
+const nbo = load('notify-business-owner');
+let nboSd = {};
+let nboOut = runAll(node(nbo, 'Validate and render'), [{ body: event }], nboSd);
+assert.strictEqual(nboOut[0].json.action, 'log-only');
+assert.strictEqual(nboOut[0].json.mode, 'dry-run');
+assert.strictEqual(nboOut[0].json.appendToSheet, false);
+
+const laCremeEvent = {
+  event: 'lead.created',
+  eventId: 'e-lc-1',
+  occurredAt: '2026-12-07T17:15:00Z',
+  tenantId: 'lacreme',
+  tenantName: 'La Crème by Mehek L Idnani',
+  leadId: 'lead-lc-001',
+  lead: {
+    sourcePage: '/lacreme',
+    receivedAt: '2026-12-07T17:15:00Z',
+    fields: {
+      order_id: 'LC-20261208-4821',
+      full_name: 'Riya <Sharma>',
+      email: 'riya@example.test',
+      phone: '+91 98765 43210',
+      fulfilment_type: 'Third-Party Courier Delivery',
+      delivery_date: '2026-12-08',
+      delivery_slot: '4:00 PM – 6:00 PM',
+      delivery_date_slot: 'Tue, 08 Dec 2026 · 4:00 PM – 6:00 PM',
+      items: ['Christmas Special Box × 1 (₹1,250)', 'The Brookie × 1 (₹850)'],
+      items_summary: 'Christmas Special Box × 1 (₹1,250), The Brookie × 1 (₹850)',
+      items_json: JSON.stringify([
+        { id: 'christmas-special-box', name: 'Christmas Special Box', qty: 1, unitPrice: 1250, lineTotal: 1250 },
+        { id: 'the-brookie', name: 'The Brookie', qty: 1, unitPrice: 850, lineTotal: 850 }
+      ]),
+      total_inr: 2100,
+      maps_link: 'https://maps.app.goo.gl/vizagdemo',
+      flat_floor_landmark: 'Flat 302, 3rd Floor, Sea View Apts',
+      gift_note: 'Merry Christmas & Happy Holidays!'
+    }
+  }
+};
+nboOut = runAll(node(nbo, 'Validate and render'), [{ body: laCremeEvent }], nboSd);
+const lcMsg = nboOut[0].json;
+assert.strictEqual(lcMsg.action, 'send');
+assert.strictEqual(lcMsg.mode, 'live');
+assert.strictEqual(lcMsg.appendToSheet, true);
+assert.strictEqual(lcMsg.to, 'riya@example.test');
+assert.ok(lcMsg.subject.includes('LC-20261208-4821'));
+assert.ok(lcMsg.subject.includes('₹2,100'));
+assert.ok(lcMsg.html.includes('#0B3B24'));
+assert.ok(lcMsg.html.includes('#D4AF37'));
+assert.ok(lcMsg.html.includes('8978889800'));
+assert.ok(lcMsg.html.includes('Mehek Idnani'));
+assert.ok(lcMsg.html.includes('Riya &lt;Sharma&gt;'));
+assert.ok(!lcMsg.html.includes('Riya <Sharma>'));
+assert.ok(lcMsg.html.includes('third-party courier apps'));
+assert.ok(lcMsg.html.includes('per km'));
+assert.ok(lcMsg.html.includes('tracking link upon dispatch'));
+assert.ok(lcMsg.whatsappUrl.startsWith('https://wa.me/918978889800?text='));
+const waDecoded = decodeURIComponent(lcMsg.whatsappUrl.split('?text=')[1]);
+assert.ok(waDecoded.includes('LC-20261208-4821'));
+assert.ok(waDecoded.includes('Riya <Sharma>'));
+assert.ok(waDecoded.includes('Christmas Special Box'));
+assert.ok(waDecoded.includes('₹2,100'));
+assert.ok(waDecoded.includes('https://maps.app.goo.gl/vizagdemo'));
+assert.deepStrictEqual(Object.keys(lcMsg.sheetRow), [
+  'Order ID',
+  'Created At',
+  'Delivery Date & Slot',
+  'Customer Name',
+  'Phone',
+  'Items & Total',
+  'Gift Note',
+  'Maps Link & Floor',
+  'Payment Status'
+]);
+assert.strictEqual(lcMsg.sheetRow['Order ID'], 'LC-20261208-4821');
+assert.strictEqual(lcMsg.sheetRow['Payment Status'], 'Pending Screenshot');
+assert.ok(lcMsg.sheetRow['Items & Total'].includes('₹2,100'));
+assert.ok(lcMsg.sheetRow['Maps Link & Floor'].includes('https://maps.app.goo.gl/vizagdemo'));
+
+// Duplicate eventId ignored cleanly
+nboOut = runAll(node(nbo, 'Validate and render'), [{ body: laCremeEvent }], nboSd);
+assert.strictEqual(nboOut[0].json.action, 'duplicate-ignored');
+assert.strictEqual(nboOut[0].json.appendToSheet, false);
+
+console.log('PASS workflow code-node checks (CLE-01/02/03, DFU-01/02/03, NBO La Crème live email + sheet row)');
