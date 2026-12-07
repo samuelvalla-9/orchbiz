@@ -1,0 +1,234 @@
+# La Crème — 14-Day Free Production Trial Deployment Guide (₹0 / \$0 Cost)
+
+This guide shows how to deploy a **real, public, 24/7 mobile-friendly production site** for La Crème by Mehek L Idnani for a **14-day free proof-of-value trial at ₹0 / \$0 hosting cost**, while keeping full control of the infrastructure until paid work is agreed.
+
+> **Goal:** Let Mehek put a real link in her Instagram bio / Stories for 14 days, receive real after-hours Christmas pre-orders, real branded confirmation emails, and real rows in her Morning Baking Checklist Google Sheet—with **zero hosting spend** during the trial and **zero code rewrite** when upgrading to a paid production setup.
+
+---
+
+## 1. Zero-Cost 14-Day Architecture (Full OrchBiz Stack)
+
+Every layer uses legitimate free tiers (no paid plans required for 14 days) and preserves the exact OrchBiz architecture:
+
+| Layer | Free Service | Cost (14 Days) | Role |
+|---|---|---|---|
+| **Frontend (`/lacreme`)** | **Vercel (Hobby)** or **Cloudflare Pages** | **\$0** | Serves static Angular app over HTTPS (`https://lacreme-preorder.vercel.app`), redirects `/` → `/lacreme`, and proxies `/api/*` to Lead API |
+| **Database** | **Neon.tech (Free)** or **Supabase (Free)** | **\$0** | Managed PostgreSQL 16 for `lead-api` tables (`tenants`, `leads`, `lead_events`) |
+| **Lead API** | **Render.com (Free Web Service)** | **\$0** | Runs `platform/lead-api/Dockerfile` directly from GitHub |
+| **Keep-Warm Ping** *(optional)* | **UptimeRobot (Free)** or **cron-job.org** | **\$0** | Pings `/actuator/health` every 10 min so Render Free doesn't cold-start for after-hours customers |
+| **Workflow Engine** | **n8n Cloud (14-Day Free Trial)** | **\$0** | Runs `notify-business-owner.workflow.json` 24/7 over HTTPS with zero local laptop dependency |
+| **Transactional Email** | **Gmail SMTP (App Password)** | **\$0** | Sends up to 500 branded HTML confirmation emails/day |
+| **Morning Baking Sheet** | **Google Sheets** | **\$0** | Live `"La Crème Daily Orders"` checklist shared with Mehek as Editor |
+
+> **Why not run from your laptop with a tunnel?** Customers browse Instagram at 11:30 PM–1:00 AM. If your laptop sleeps, orders fail. The cloud stack above stays online 24/7 for all 14 days at **\$0**.
+
+---
+
+## 2. Pre-Launch Alignment With Mehek (10 Minutes Before Deploying)
+
+Before giving Mehek a public URL for real customers, confirm 4 quick details with her (and update `catalogue/websites/business-landing-page/template/src/app/lacreme-preorder/lacreme-preorder.ts` if anything changed):
+
+1. **Final Christmas menu items, descriptions & exact ₹ prices** (`INITIAL_MENU`).
+2. **Daily baking slot cap & time windows** (`LACREME_DAILY_SLOT_CAPACITY`, `DELIVERY_SLOTS`).
+3. **UPI number & payee name** (`8978889800` · `Mehek Idnani`) and **WhatsApp number** (`918978889800`).
+4. **Mehek's Gmail address** (to share the `"La Crème Daily Orders"` Google Sheet as Editor).
+
+---
+
+## 3. Step-by-Step Zero-Cost Production Deployment
+
+### Step A — Create Free PostgreSQL Database (Neon)
+
+1. Sign up at **<https://neon.tech>** (Free plan, no credit card).
+2. Create a project named `orchbiz-lacreme-trial` (region: **Singapore / ap-southeast-1** — lowest latency to Visakhapatnam).
+3. Copy your database connection details:
+   - Host: `<host>.aws.neon.tech`
+   - Database: `neondb` (or `orchbiz`)
+   - Username & Password
+4. Build the JDBC URL for Spring Boot:
+   ```text
+   jdbc:postgresql://<host>.aws.neon.tech/<dbname>?sslmode=require
+   ```
+   *(Flyway in `lead-api` automatically creates all tables on first boot.)*
+
+---
+
+### Step B — Start 14-Day Free Trial on n8n Cloud & Activate Workflow
+
+1. Sign up at **<https://n8n.io>** → **Start 14-day free trial** (matches your exact 14-day client trial window).
+2. Import **`catalogue/automations/notify-business-owner/notify-business-owner.workflow.json`**.
+3. Create & bind the 3 credentials inside n8n Cloud:
+   - **Header Auth** (`LEAD_EVENTS_WEBHOOK_HEADER_REF`):
+     - Name: `X-OrchBiz-Token`
+     - Value: generate a random 40-character token (save it for Step C as `LEAD_EVENTS_WEBHOOK_TOKEN`).
+   - **SMTP** (`SMTP_CREDENTIAL_REF`):
+     - Host: `smtp.gmail.com` · Port: `465` (SSL/TLS) · User: your Gmail · Password: a 16-char **Google App Password** (Google Account → Security → 2-Step Verification → App passwords).
+   - **Google Sheets OAuth2** (`GOOGLE_SHEETS_OAUTH2_REF`):
+     - Click **Sign in with Google** directly in n8n Cloud (1-click OAuth—no manual Google Cloud Console setup needed on n8n Cloud!).
+4. Create the Google Sheet **`La Crème — Morning Baking Checklist`** with tab **`La Crème Daily Orders`** and the 9 columns + `Payment Status` dropdown (`Pending Screenshot`, `UPI Verified`, `Dispatched`) using `docs/lacreme-demo-runbook.md` Step 2.
+   - **Share the sheet with Mehek's Gmail as `Editor`** (keep **yourself as Owner** during the 14-day trial).
+5. In the imported n8n workflow:
+   - Open **Validate and render** → set `CONFIG.tenantOverrides.lacreme.fromAddress` to `La Crème Pre-Orders <your-gmail@gmail.com>`.
+   - Open **Append to La Crème Daily Orders** → paste your Google **Spreadsheet ID**.
+6. **Save** and toggle the workflow **Active**.
+7. Open the **Lead event webhook** node → copy its **Production URL**:
+   ```text
+   https://<your-workspace>.app.n8n.cloud/webhook/orchbiz/lead-events
+   ```
+
+---
+
+### Step C — Deploy OrchBiz Lead API on Render (Free)
+
+1. Sign up at **<https://render.com>** (Free tier) and connect your GitHub repository (`samuelvalla-9/orchbiz`).
+2. Click **New → Web Service**:
+   - **Branch:** `LC_Pitch` (or `main` once merged)
+   - **Root Directory:** `platform/lead-api`
+   - **Runtime:** `Docker` (auto-detects `platform/lead-api/Dockerfile`)
+   - **Region:** `Singapore`
+   - **Instance Type:** `Free`
+3. Set these **Environment Variables** in Render (generate strong 40-char secrets for the tokens):
+
+   | Variable | Value |
+   |---|---|
+   | `PORT` | `8080` |
+   | `FORWARD_HEADERS_STRATEGY` | `framework` |
+   | `DB_URL` | `jdbc:postgresql://<host>.aws.neon.tech/<dbname>?sslmode=require` |
+   | `DB_USERNAME` | `<neon-user>` |
+   | `DB_PASSWORD` | `<neon-password>` |
+   | `ORCHBIZ_ADMIN_TOKEN` | `<random-40-char-admin-token>` |
+   | `LEAD_EVENTS_WEBHOOK_URL` | `https://<your-workspace>.app.n8n.cloud/webhook/orchbiz/lead-events` |
+   | `LEAD_EVENTS_WEBHOOK_TOKEN` | `<same-40-char-token-from-n8n-Step-B>` |
+   | `ORCHBIZ_ALLOWED_ORIGINS` | `https://lacreme-preorder.vercel.app` *(update with exact URL from Step D)* |
+   | `ORCHBIZ_RATE_LIMIT_PER_MINUTE` | `30` |
+
+4. Deploy and wait until `https://<your-service>.onrender.com/actuator/health` returns `{"status":"UP"}`.
+5. Register the `lacreme` tenant against your live Render URL from PowerShell:
+
+   ```powershell
+   $adminToken = '<your-ORCHBIZ_ADMIN_TOKEN>'
+   $apiBase = 'https://<your-service>.onrender.com'
+   $body = @{
+     displayName       = 'La Crème by Mehek L Idnani'
+     requiredFields    = @('full_name', 'email', 'phone', 'items_summary', 'total_inr', 'delivery_date', 'delivery_slot')
+     emailField        = 'email'
+     phoneField        = 'phone'
+     dedupeWindowHours = 0
+     active            = $true
+     allowedIntents    = @('christmas-preorder', 'custom-order', 'delivery-question', 'other')
+   } | ConvertTo-Json
+
+   Invoke-RestMethod -Method Put `
+     -Uri "$apiBase/api/admin/tenants/lacreme" `
+     -Headers @{ Authorization = "Bearer $adminToken" } `
+     -ContentType 'application/json' `
+     -Body $body
+   ```
+
+6. *(Recommended for smooth late-night orders)* Add a free monitor on **<https://cron-job.org>** or **<https://uptimerobot.com>** to `GET https://<your-service>.onrender.com/actuator/health` every **10 minutes** so Render Free stays warm and responds in <1 second instead of cold-starting for 30–40 seconds.
+
+---
+
+### Step D — Deploy Frontend on Vercel (Free) With Clean URL & API Proxy
+
+Using Vercel's rewrite rules keeps `/api/leads` **same-origin** (zero CORS issues, zero Angular code edits) and redirects `/` straight to `/lacreme` so Mehek gets a short, clean link for Instagram.
+
+1. Create a temporary deployment folder or commit `vercel.json` inside `catalogue/websites/business-landing-page/template/vercel.json`:
+
+   ```json
+   {
+     "redirects": [
+       { "source": "/", "destination": "/lacreme", "permanent": false }
+     ],
+     "rewrites": [
+       {
+         "source": "/api/:path*",
+         "destination": "https://<your-service>.onrender.com/api/:path*"
+       },
+       { "source": "/(.*)", "destination": "/index.html" }
+     ]
+   }
+   ```
+
+2. Sign in at **<https://vercel.com>** (Hobby plan, \$0) → **Add New Project** → import `samuelvalla-9/orchbiz`:
+   - **Branch:** `LC_Pitch` (or `main`)
+   - **Root Directory:** `catalogue/websites/business-landing-page/template`
+   - **Framework Preset:** `Angular`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist/orchbiz-website-template/browser`
+3. Deploy and set your Project Name to something clean like `lacreme-preorder` → gives you:
+   **`https://lacreme-preorder.vercel.app`**
+4. Go back to Render → update `ORCHBIZ_ALLOWED_ORIGINS` to `https://lacreme-preorder.vercel.app` (no trailing slash) and redeploy if changed.
+
+---
+
+### Step E — Live Production Smoke Test (Before Handing Link to Mehek)
+
+Open **`https://lacreme-preorder.vercel.app`** on **your actual phone (mobile data / Wi-Fi)**:
+1. Confirm it redirects cleanly to `/lacreme` with HTTPS padlock, dark green & gold branding, and zero zoom/overflow.
+2. Submit 1 real test pre-order using **your own email**:
+   - [ ] Confirmation card loads with Order ID, UPI `8978889800`, Copy button, and WhatsApp CTA.
+   - [ ] Branded confirmation email arrives in your phone's Gmail app within ~10 seconds.
+   - [ ] Tapping **Send Payment Screenshot on WhatsApp →** opens WhatsApp cleanly on mobile with all fields pre-filled.
+   - [ ] Row appears in `"La Crème Daily Orders"` Google Sheet with `Pending Screenshot` dropdown.
+3. Delete your test row from the Google Sheet so Mehek starts with a clean sheet, then send her:
+   - Her live pre-order link: `https://lacreme-preorder.vercel.app`
+   - Her Morning Baking Checklist Google Sheet link
+   - A 2-line caption she can drop in her Instagram Story/bio: *"Pre-order our Christmas Special Box & Bestsellers 24/7 (even after 10:30 PM!) · Exact menu prices · Zero checkout fees → [link]"*
+
+---
+
+## 4. Managing the 14-Day Trial & Converting to a Paid Engagement
+
+### Day 1 — Set Clear Expectations Upfront
+Send a short WhatsApp/email note confirming the trial terms:
+- Free 14-day pilot from **Day 1 to Day 14** (e.g., Dec 8 – Dec 22).
+- Runs alongside AirMenus—zero disruption to her existing daytime flow.
+- You own and host the system during the trial; on **Day 12**, you'll review the real order numbers together to decide whether to continue on a paid plan.
+
+### Day 12 — Pull Concrete ROI Numbers (Before Trial Ends)
+Query her real trial orders from PostgreSQL via PowerShell:
+
+```powershell
+Invoke-RestMethod `
+  -Uri "https://<your-service>.onrender.com/api/admin/tenants/lacreme/leads?limit=200" `
+  -Headers @{ Authorization = "Bearer <your-ORCHBIZ_ADMIN_TOKEN>" }
+```
+
+Summarize 4 concrete metrics for your Day-12 check-in call:
+1. **Total pre-orders & revenue (₹)** captured through the page.
+2. **After-hours orders (10:30 PM – 9:00 AM IST)** — revenue that AirMenus would have blocked completely.
+3. **Checkout markups avoided** — e.g., ~₹42.50 saved per ₹850 item compared to AirMenus' ₹892.50 Razorpay checkout.
+4. **Time saved** — structured morning baking sheet + pre-filled WhatsApp screenshots instead of back-and-forth DMs.
+
+### Day 14 — Clean Sunset Switch (If She Doesn't Upgrade Yet)
+Because you retain ownership of the infrastructure, pausing on Day 14 takes 10 seconds and **never loses her Sheet data**:
+
+1. **Disable submissions on `lacreme`** (keeps existing data intact; visitors see a clean paused notice):
+   ```powershell
+   $body = @{
+     displayName = 'La Crème by Mehek L Idnani'
+     active      = $false
+   } | ConvertTo-Json
+   Invoke-RestMethod -Method Put `
+     -Uri "https://<your-service>.onrender.com/api/admin/tenants/lacreme" `
+     -Headers @{ Authorization = "Bearer <your-ORCHBIZ_ADMIN_TOKEN>" } `
+     -ContentType 'application/json' `
+     -Body $body
+   ```
+2. **Deactivate** the workflow in n8n Cloud (before the 14-day trial expires so there are zero billing surprises).
+3. *(Optional)* Pause/delete the Render Free service and Vercel deployment; export a CSV copy of her Google Sheet as a goodwill gesture.
+
+---
+
+## 5. Production-Grade Upgrade Path (Once Paid!)
+
+Once Mehek approves paid work, you do **not** need to rebuild anything—you simply move the exact same codebase onto dedicated production hosting (~₹500–₹800/month total infra cost, covered by your monthly retainer):
+
+| Component | 14-Day Free Trial | Paid Production Grade |
+|---|---|---|
+| **Domain & Branding** | `lacreme-preorder.vercel.app` | Custom domain (`order.lacremevizag.in`) + branded sender (`orders@lacremevizag.in` with SPF/DKIM/DMARC) |
+| **Backend & n8n** | Render Free + n8n Cloud 14-day trial | Single dedicated VPS (e.g., Hetzner/DigitalOcean/Hostinger ~\$5/mo) running OrchBiz's existing `docker-compose.yml` (PostgreSQL + `lead-api` + self-hosted n8n + Caddy/Nginx HTTPS) |
+| **Database & Backups** | Neon Free | PostgreSQL with automated nightly `pg_dump` backups |
+| **Real-Time Slot Persistence** | Client-side daily slot counter | Server-backed per-date slot counter in `lead-api` + live admin toggle for out-of-stock menu items |
+| **Notifications** | Gmail SMTP (customer confirmation) | Dedicated transactional SMTP (Resend / Postmark / Brevo) + instant owner alert copy to Mehek on every new order |
