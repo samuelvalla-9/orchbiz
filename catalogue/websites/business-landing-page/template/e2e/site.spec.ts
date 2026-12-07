@@ -126,3 +126,47 @@ test('has no axe WCAG 2.1 A/AA violations across all three fictional demos', asy
     await expectNoAxeViolations(page);
   }
 });
+
+test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe violations and submits end-to-end', async ({ page }) => {
+  let submittedPayload: Record<string, unknown> | undefined;
+  await page.route('**/api/leads', async (route) => {
+    submittedPayload = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({ status: 201, json: { leadId: 'lacreme-demo-lead', tenantId: 'lacreme', duplicate: false } });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/lacreme');
+
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Christmas Special');
+  await expect(page.getByText('6 of 10 baking slots left for tomorrow')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sold Out' })).toBeDisabled();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(390);
+  await expectNoAxeViolations(page);
+
+  await page.getByRole('button', { name: /Add The Brookie/i }).click();
+  await expect(page.getByRole('button', { name: /Reserve Baking Slot · ₹2,100/i })).toBeVisible();
+
+  await page.getByLabel('Full Name').fill('Ananya Rao');
+  await page.getByLabel('Email Address').fill('ananya@example.test');
+  await page.getByLabel('WhatsApp Phone Number').fill('+91 98765 43210');
+  await page.getByLabel('Google Maps Location Link').fill('https://maps.app.goo.gl/vizagdemo');
+  await page.getByLabel('Flat / Floor / Landmark').fill('Flat 401, Ocean View, Beach Road');
+  await page.getByLabel(/Gift Note/i).fill('Merry Christmas!');
+  await page.getByRole('button', { name: /Reserve Baking Slot · ₹2,100/i }).click();
+
+  await expect(page.getByRole('heading', { name: /Thank you, Ananya Rao!/i })).toBeVisible();
+  await expect(page.getByText('8978889800')).toBeVisible();
+  const waLink = page.getByRole('link', { name: /Send Payment Screenshot on WhatsApp/i });
+  await expect(waLink).toHaveAttribute('href', /^https:\/\/wa\.me\/918978889800\?text=/);
+  expect(submittedPayload).toMatchObject({
+    tenantId: 'lacreme',
+    sourcePage: '/lacreme',
+    fields: {
+      full_name: 'Ananya Rao',
+      email: 'ananya@example.test',
+      total_inr: 2100
+    }
+  });
+  await expectNoAxeViolations(page);
+});

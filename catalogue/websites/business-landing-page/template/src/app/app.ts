@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FormRecord, ReactiveFormsModule, UntypedFormControl, ValidatorFn, Validators } from '@angular/forms';
 import { catchError, forkJoin, of } from 'rxjs';
+import { LaCremePreorderComponent } from './lacreme-preorder/lacreme-preorder';
 import {
   EnquiryDeliveryMode,
   isShowcaseManifest,
@@ -23,7 +24,7 @@ const SAFE_WHATSAPP = /^\+?[0-9\s-]{7,20}$/;
 
 @Component({
   selector: 'app-root',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, LaCremePreorderComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
@@ -41,6 +42,7 @@ export class App implements OnInit {
   private readonly submissionNoticeMessage = signal('');
   private readonly mailtoDraftUrl = signal<string | null>(null);
   private readonly wasSubmitted = signal(false);
+  private readonly laCremeRoute = signal(this.detectLaCremeRoute());
   private readonly honeypot = viewChild<ElementRef<HTMLInputElement>>('honeypot');
 
   protected get config(): SiteConfig | null {
@@ -87,9 +89,17 @@ export class App implements OnInit {
     return this.wasSubmitted();
   }
 
+  protected get isLaCremeRoute(): boolean {
+    return this.laCremeRoute();
+  }
+
   protected form = new FormRecord<UntypedFormControl>({});
 
   ngOnInit(): void {
+    if (this.laCremeRoute()) {
+      this.isLoading.set(false);
+      return;
+    }
     this.http
       .get<unknown>(SHOWCASE_MANIFEST_PATH)
       .pipe(catchError(() => of(null)))
@@ -385,6 +395,18 @@ export class App implements OnInit {
       return slug && /^[a-z0-9-]+$/.test(slug) ? slug : null;
     } catch {
       return null;
+    }
+  }
+
+  private detectLaCremeRoute(): boolean {
+    try {
+      const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+      if (path === '/lacreme' || path.endsWith('/lacreme')) {
+        return true;
+      }
+      return this.readDemoQueryParam() === 'lacreme';
+    } catch {
+      return false;
     }
   }
 

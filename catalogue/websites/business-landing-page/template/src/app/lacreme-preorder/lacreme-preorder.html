@@ -1,0 +1,490 @@
+<div class="lc-page">
+  <header class="lc-hero">
+    <div class="lc-hero-inner">
+      <p class="lc-pill">24/7 Christmas Pre-Orders · Direct UPI · Zero Gateway Fees</p>
+
+      <div class="lc-brand">
+        <span class="lc-script">La Crème</span>
+        <span class="lc-byline">By Mehek L Idnani · Visakhapatnam</span>
+      </div>
+
+      <h1 class="lc-title">Christmas Special &amp; Signature Pre-Orders</h1>
+      <p class="lc-subtitle">
+        Reserve your fresh small-batch bake any time — even after 10:30 PM. Pay exact menu prices
+        directly via UPI with zero checkout markups.
+      </p>
+
+      <div class="lc-slot-banner" role="status" aria-live="polite">
+        <span class="lc-slot-dot" aria-hidden="true"></span>
+        <span>
+          <strong>Daily Slots Remaining:</strong>
+          {{ slotsRemaining() }} of {{ slotCapacity }} baking slots left for {{ slotsBannerDateText() }}
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="lc-main">
+    @if (confirmedOrder(); as order) {
+      <section
+        #confirmationCard
+        class="lc-card lc-confirm-card"
+        tabindex="-1"
+        aria-labelledby="confirm-heading"
+        role="status"
+      >
+        <div class="lc-confirm-badge">Slot Reserved</div>
+        <h2 id="confirm-heading">Thank you, {{ order.customerName }}!</h2>
+        <p class="lc-confirm-lead">
+          Your La Crème pre-order has been reserved and a branded confirmation email is on its way to
+          <strong>{{ order.email }}</strong>.
+        </p>
+
+        <dl class="lc-order-meta">
+          <div>
+            <dt>Order ID</dt>
+            <dd class="lc-mono">{{ order.orderId }}</dd>
+          </div>
+          <div>
+            <dt>Baking Slot</dt>
+            <dd>{{ order.deliveryDateLabel }} · {{ order.deliverySlot }}</dd>
+          </div>
+          <div>
+            <dt>Fulfilment</dt>
+            <dd>{{ order.fulfilmentType }}</dd>
+          </div>
+          <div>
+            <dt>Delivery / Pick-Up Details</dt>
+            <dd>
+              {{ order.flatFloorLandmark }}
+              @if (order.mapsLink) {
+                <br />
+                <a class="lc-link" [href]="order.mapsLink" target="_blank" rel="noopener noreferrer">
+                  Open Google Maps Pin
+                </a>
+              }
+            </dd>
+          </div>
+          @if (order.giftNote) {
+            <div>
+              <dt>Gift Note</dt>
+              <dd>“{{ order.giftNote }}”</dd>
+            </div>
+          }
+        </dl>
+
+        <div class="lc-summary-box">
+          <h3>Order Summary</h3>
+          <ul class="lc-summary-list">
+            @for (line of order.items; track line.id) {
+              <li>
+                <span>{{ line.name }} × {{ line.qty }}</span>
+                <strong>₹{{ formatInr(line.lineTotal) }}</strong>
+              </li>
+            }
+          </ul>
+          <div class="lc-summary-total">
+            <span>Exact Menu Total (₹0 gateway fee)</span>
+            <strong>₹{{ formatInr(order.totalInr) }}</strong>
+          </div>
+        </div>
+
+        <div class="lc-upi-box">
+          <h3>Step 1 · Pay Exact Total via UPI</h3>
+          <p>
+            Transfer <strong>₹{{ formatInr(order.totalInr) }}</strong> via GPay, PhonePe, or Paytm to:
+          </p>
+          <div class="lc-upi-row">
+            <div>
+              <span class="lc-upi-number">{{ upiNumber }}</span>
+              <span class="lc-upi-payee">{{ upiPayee }}</span>
+            </div>
+            <button type="button" class="lc-copy-btn" (click)="copyUpiNumber()">
+              {{ copiedUpi() ? 'Copied!' : 'Copy Number' }}
+            </button>
+          </div>
+
+          <h3>Step 2 · Confirm Slot on WhatsApp</h3>
+          <p>
+            Tap below to open WhatsApp with your Order ID, items, slot &amp; location pre-filled —
+            just attach your UPI screenshot and hit send.
+          </p>
+          <a
+            class="lc-btn lc-btn-whatsapp"
+            [href]="order.whatsappUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Send Payment Screenshot on WhatsApp →
+          </a>
+        </div>
+
+        <div class="lc-notice-box lc-notice-compact">
+          <h3>Third-Party Delivery Note</h3>
+          <ul>
+            <li>Delivery is arranged via third-party courier apps (Rapido) once payment is confirmed.</li>
+            <li>Delivery fees depend on distance (per km) and are paid directly to the rider at drop-off.</li>
+            <li>You will receive an SMS with a live tracking link upon dispatch.</li>
+          </ul>
+        </div>
+
+        <button type="button" class="lc-btn lc-btn-outline" (click)="startNewOrder()">
+          Place Another Pre-Order
+        </button>
+      </section>
+    } @else {
+      <section class="lc-card" aria-labelledby="menu-heading">
+        <div class="lc-section-head">
+          <p class="lc-eyebrow">Freshly Baked in Small Batches</p>
+          <h2 id="menu-heading" tabindex="-1">1. Select Your Bakes</h2>
+          <p class="lc-section-note">100% vegetarian · Eggless artisan bakes in signature gold tins.</p>
+        </div>
+
+        <ul class="lc-menu-list">
+          @for (item of menuItems; track item.id) {
+            <li
+              class="lc-menu-item"
+              [class.lc-menu-item-selected]="quantityFor(item.id) > 0"
+              [class.lc-menu-item-oos]="!item.inStock"
+            >
+              <div class="lc-menu-info">
+                <div class="lc-menu-badges">
+                  <span class="lc-veg-mark" role="img" aria-label="Vegetarian" title="Vegetarian">
+                    <span class="lc-veg-dot" aria-hidden="true"></span>
+                  </span>
+                  <span class="lc-badge" [class.lc-badge-oos]="!item.inStock" [class.lc-badge-festive]="item.id === 'christmas-special-box'">
+                    {{ item.badge }}
+                  </span>
+                </div>
+                <h3 class="lc-item-name">{{ item.name }}</h3>
+                <p class="lc-item-desc">{{ item.description }}</p>
+                <div class="lc-item-meta">
+                  <span class="lc-item-price">₹{{ formatInr(item.priceInr) }}</span>
+                  @if (item.stockNote) {
+                    <span class="lc-stock-note" [class.lc-stock-oos]="!item.inStock">{{ item.stockNote }}</span>
+                  }
+                </div>
+              </div>
+
+              <div class="lc-menu-control">
+                @if (!item.inStock) {
+                  <button type="button" class="lc-oos-btn" disabled aria-disabled="true">
+                    Sold Out
+                  </button>
+                } @else if (quantityFor(item.id) === 0) {
+                  <button
+                    type="button"
+                    class="lc-add-btn"
+                    (click)="increment(item)"
+                    [attr.aria-label]="'Add ' + item.name + ' (₹' + formatInr(item.priceInr) + ')'"
+                  >
+                    + Add
+                  </button>
+                } @else {
+                  <div class="lc-stepper" role="group" [attr.aria-label]="'Quantity for ' + item.name">
+                    <button
+                      type="button"
+                      class="lc-step-btn"
+                      (click)="decrement(item)"
+                      [attr.aria-label]="'Decrease quantity for ' + item.name"
+                    >
+                      −
+                    </button>
+                    <span class="lc-step-qty" aria-live="polite">{{ quantityFor(item.id) }}</span>
+                    <button
+                      type="button"
+                      class="lc-step-btn"
+                      [disabled]="quantityFor(item.id) >= item.maxQty"
+                      (click)="increment(item)"
+                      [attr.aria-label]="'Increase quantity for ' + item.name"
+                    >
+                      +
+                    </button>
+                  </div>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+
+        @if (cartError()) {
+          <p class="lc-error-banner" role="alert">Error: {{ cartError() }}</p>
+        }
+
+        @if (selectedLines().length > 0) {
+          <div class="lc-cart-bar" aria-live="polite">
+            <div>
+              <span class="lc-cart-count">
+                {{ totalItemsCount() }} {{ totalItemsCount() === 1 ? 'item' : 'items' }} selected
+              </span>
+              <span class="lc-cart-sub">Exact menu price · ₹0 extra platform fees</span>
+            </div>
+            <strong class="lc-cart-total">₹{{ formatInr(totalInr()) }}</strong>
+          </div>
+        }
+      </section>
+
+      <section class="lc-card" aria-labelledby="details-heading">
+        <div class="lc-section-head">
+          <p class="lc-eyebrow">Reserve Your Baking Slot</p>
+          <h2 id="details-heading">2. Slot &amp; Delivery Details</h2>
+        </div>
+
+        <form
+          class="lc-form"
+          [formGroup]="orderForm"
+          (ngSubmit)="submitOrder()"
+          aria-labelledby="details-heading"
+          novalidate
+        >
+          <fieldset class="lc-fieldset">
+            <legend>Order Type <span aria-hidden="true">*</span></legend>
+            <div class="lc-radio-grid">
+              @for (opt of fulfilmentOptions; track opt.value) {
+                <label class="lc-radio-card" [class.lc-radio-active]="orderForm.controls.fulfilmentType.value === opt.value">
+                  <input
+                    type="radio"
+                    name="fulfilmentType"
+                    formControlName="fulfilmentType"
+                    [value]="opt.value"
+                  />
+                  <span class="lc-radio-text">
+                    <strong>{{ opt.label }}</strong>
+                    <small>{{ opt.detail }}</small>
+                  </span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <div class="lc-field">
+            <label for="lc-date">
+              Preferred Delivery / Pick-Up Date <span aria-hidden="true">*</span>
+            </label>
+            <span id="lc-date-hint" class="lc-hint">
+              Defaults to tomorrow so after-hours visitors can reserve for the next bake.
+            </span>
+            <input
+              id="lc-date"
+              name="deliveryDate"
+              type="date"
+              formControlName="deliveryDate"
+              [min]="minDateIso"
+              [max]="maxDateIso"
+              required
+              [class.is-invalid]="!!controlError('deliveryDate')"
+              [attr.aria-invalid]="controlError('deliveryDate') ? 'true' : 'false'"
+              [attr.aria-describedby]="controlError('deliveryDate') ? 'lc-date-hint lc-date-err' : 'lc-date-hint'"
+            />
+            @if (controlError('deliveryDate'); as err) {
+              <p id="lc-date-err" class="lc-field-error">Error: {{ err }}</p>
+            }
+          </div>
+
+          <fieldset class="lc-fieldset">
+            <legend>Preferred Time Slot <span aria-hidden="true">*</span></legend>
+            <div class="lc-slot-grid">
+              @for (slot of deliverySlots; track slot) {
+                <label class="lc-slot-option" [class.lc-slot-active]="orderForm.controls.deliverySlot.value === slot">
+                  <input
+                    type="radio"
+                    name="deliverySlot"
+                    formControlName="deliverySlot"
+                    [value]="slot"
+                  />
+                  <span>{{ slot }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <div class="lc-field">
+            <label for="lc-name">Full Name <span aria-hidden="true">*</span></label>
+            <input
+              id="lc-name"
+              name="fullName"
+              type="text"
+              formControlName="fullName"
+              autocomplete="name"
+              enterkeyhint="next"
+              required
+              minlength="2"
+              maxlength="120"
+              placeholder="e.g., Ananya Rao"
+              [class.is-invalid]="!!controlError('fullName')"
+              [attr.aria-invalid]="controlError('fullName') ? 'true' : 'false'"
+              [attr.aria-describedby]="controlError('fullName') ? 'lc-name-err' : null"
+            />
+            @if (controlError('fullName'); as err) {
+              <p id="lc-name-err" class="lc-field-error">Error: {{ err }}</p>
+            }
+          </div>
+
+          <div class="lc-field">
+            <label for="lc-email">Email Address <span aria-hidden="true">*</span></label>
+            <span id="lc-email-hint" class="lc-hint">
+              We’ll email your Order ID, UPI details &amp; one-tap WhatsApp confirmation button here.
+            </span>
+            <input
+              id="lc-email"
+              name="email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="next"
+              required
+              placeholder="you@example.com"
+              [class.is-invalid]="!!controlError('email')"
+              [attr.aria-invalid]="controlError('email') ? 'true' : 'false'"
+              [attr.aria-describedby]="controlError('email') ? 'lc-email-hint lc-email-err' : 'lc-email-hint'"
+            />
+            @if (controlError('email'); as err) {
+              <p id="lc-email-err" class="lc-field-error">Error: {{ err }}</p>
+            }
+          </div>
+
+          <div class="lc-field">
+            <label for="lc-phone">WhatsApp Phone Number <span aria-hidden="true">*</span></label>
+            <span id="lc-phone-hint" class="lc-hint">
+              Used for your slot confirmation and live courier tracking SMS — double-check your number.
+            </span>
+            <input
+              id="lc-phone"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              formControlName="phone"
+              autocomplete="tel"
+              enterkeyhint="next"
+              required
+              placeholder="+91 98765 43210"
+              [class.is-invalid]="!!controlError('phone')"
+              [attr.aria-invalid]="controlError('phone') ? 'true' : 'false'"
+              [attr.aria-describedby]="controlError('phone') ? 'lc-phone-hint lc-phone-err' : 'lc-phone-hint'"
+            />
+            @if (controlError('phone'); as err) {
+              <p id="lc-phone-err" class="lc-field-error">Error: {{ err }}</p>
+            }
+          </div>
+
+          @if (isDeliverySelected()) {
+            <div class="lc-field">
+              <label for="lc-maps">Google Maps Location Link <span aria-hidden="true">*</span></label>
+              <span id="lc-maps-hint" class="lc-hint">
+                Open Google Maps → Share your drop-off pin → paste the link here (https://maps.app.goo.gl/...).
+              </span>
+              <input
+                id="lc-maps"
+                name="mapsLink"
+                type="url"
+                formControlName="mapsLink"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                enterkeyhint="next"
+                required
+                placeholder="https://maps.app.goo.gl/..."
+                [class.is-invalid]="!!controlError('mapsLink')"
+                [attr.aria-invalid]="controlError('mapsLink') ? 'true' : 'false'"
+                [attr.aria-describedby]="controlError('mapsLink') ? 'lc-maps-hint lc-maps-err' : 'lc-maps-hint'"
+              />
+              @if (controlError('mapsLink'); as err) {
+                <p id="lc-maps-err" class="lc-field-error">Error: {{ err }}</p>
+              }
+            </div>
+
+            <div class="lc-field">
+              <label for="lc-flat">Flat / Floor / Landmark <span aria-hidden="true">*</span></label>
+              <span id="lc-flat-hint" class="lc-hint">
+                Helps the Rapido rider reach your door smoothly.
+              </span>
+              <input
+                id="lc-flat"
+                name="flatFloorLandmark"
+                type="text"
+                formControlName="flatFloorLandmark"
+                autocomplete="street-address"
+                enterkeyhint="next"
+                required
+                placeholder="e.g., Flat 302, 3rd Floor, Sea View Apts, MVP Colony"
+                [class.is-invalid]="!!controlError('flatFloorLandmark')"
+                [attr.aria-invalid]="controlError('flatFloorLandmark') ? 'true' : 'false'"
+                [attr.aria-describedby]="controlError('flatFloorLandmark') ? 'lc-flat-hint lc-flat-err' : 'lc-flat-hint'"
+              />
+              @if (controlError('flatFloorLandmark'); as err) {
+                <p id="lc-flat-err" class="lc-field-error">Error: {{ err }}</p>
+              }
+            </div>
+          }
+
+          <div class="lc-field">
+            <label for="lc-gift">Gift Note <span class="lc-optional">(Optional)</span></label>
+            <span id="lc-gift-hint" class="lc-hint">
+              Sending a festive box? We’ll handwrite your short message on a La Crème card.
+            </span>
+            <textarea
+              id="lc-gift"
+              name="giftNote"
+              rows="2"
+              maxlength="300"
+              formControlName="giftNote"
+              enterkeyhint="done"
+              placeholder="e.g., Merry Christmas! Warmest wishes from..."
+              [class.is-invalid]="!!controlError('giftNote')"
+              [attr.aria-invalid]="controlError('giftNote') ? 'true' : 'false'"
+              [attr.aria-describedby]="controlError('giftNote') ? 'lc-gift-hint lc-gift-err' : 'lc-gift-hint'"
+            ></textarea>
+            @if (controlError('giftNote'); as err) {
+              <p id="lc-gift-err" class="lc-field-error">Error: {{ err }}</p>
+            }
+          </div>
+
+          <div class="visually-hidden" aria-hidden="true">
+            <label for="lc-website">Leave this field empty</label>
+            <input #honeypot id="lc-website" name="_hp" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="lc-notice-box" role="note" aria-label="Third-party delivery notice">
+            <h3>Please Note — Third-Party Courier Delivery</h3>
+            <p class="lc-notice-lead">
+              Delivery via third-party courier (Rapido); courier charges vary by distance and are
+              payable directly by the customer.
+            </p>
+            <ul>
+              <li>Delivery is arranged via third-party courier apps once payment is confirmed.</li>
+              <li>Delivery fees depend on distance (per km) and are paid directly to the rider at drop-off.</li>
+              <li>Customers receive an SMS with a tracking link upon dispatch — please ensure your phone number is right.</li>
+            </ul>
+          </div>
+
+          @if (submitError()) {
+            <p class="lc-error-banner" role="alert">Error: {{ submitError() }}</p>
+          }
+
+          <button type="submit" class="lc-btn lc-btn-primary" [disabled]="isSubmitting()">
+            @if (isSubmitting()) {
+              Reserving Your Slot…
+            } @else if (totalInr() > 0) {
+              Reserve Baking Slot · ₹{{ formatInr(totalInr()) }}
+            } @else {
+              Reserve Baking Slot
+            }
+          </button>
+
+          <p class="lc-upi-footnote">
+            No online gateway fee. After reserving, transfer exact total via UPI to
+            <strong>{{ upiNumber }}</strong> ({{ upiPayee }}) and share your screenshot on WhatsApp.
+          </p>
+        </form>
+      </section>
+    }
+  </main>
+
+  <footer class="lc-footer">
+    <p><strong>La Crème</strong> by Mehek L Idnani · Visakhapatnam</p>
+    <p class="lc-footer-sub">Christmas Pre-Order Desk · Powered by OrchBiz</p>
+  </footer>
+</div>

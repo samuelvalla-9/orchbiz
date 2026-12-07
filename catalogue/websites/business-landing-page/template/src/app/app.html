@@ -1,3 +1,6 @@
+@if (isLaCremeRoute) {
+  <app-lacreme-preorder />
+} @else {
 @if (showcaseDemos.length > 1) {
   <nav class="showcase-bar" aria-label="Fictional business demo switcher">
     <div class="showcase-bar-inner">
@@ -271,4 +274,5 @@
       </nav>
     }
   </div>
+}
 }

@@ -1,0 +1,145 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { LaCremePreorderComponent } from './lacreme-preorder';
+
+describe('LaCremePreorderComponent', () => {
+  let fixture: ComponentFixture<LaCremePreorderComponent>;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    window.history.replaceState({}, '', '/lacreme');
+    await TestBed.configureTestingModule({
+      imports: [LaCremePreorderComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    }).compileComponents();
+
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(LaCremePreorderComponent);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    http.verify();
+    window.history.replaceState({}, '', '/');
+  });
+
+  function fill(selector: string, value: string): void {
+    const el = fixture.nativeElement.querySelector(selector) as HTMLInputElement | HTMLTextAreaElement;
+    el.value = value;
+    el.dispatchEvent(new Event('input'));
+    el.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+  }
+
+  it('renders La Crème menu items, daily slots remaining, disabled out-of-stock item, and defaults date to tomorrow', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('La Crème');
+    expect(el.textContent).toContain('By Mehek L Idnani');
+    expect(el.textContent).toContain('6 of 10 baking slots left for tomorrow');
+    expect(el.textContent).toContain('Christmas Special Box');
+    expect(el.textContent).toContain('The Brookie');
+    expect(el.textContent).toContain('Classic Nutella Scoopie');
+    expect(el.textContent).toContain('Matilda Cake');
+
+    const oosButton = el.querySelector('.lc-oos-btn') as HTMLButtonElement;
+    expect(oosButton).not.toBeNull();
+    expect(oosButton.disabled).toBe(true);
+    expect(oosButton.textContent).toContain('Sold Out');
+
+    const dateInput = el.querySelector('#lc-date') as HTMLInputElement;
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const expectedIso = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+    expect(dateInput.value).toBe(expectedIso);
+  });
+
+  it('auto-calculates exact total in INR as quantities change', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    // Defaults to 1x Christmas Special Box (₹1,250)
+    expect(el.querySelector('.lc-cart-total')?.textContent?.trim()).toBe('₹1,250');
+
+    const addBrookie = el.querySelector('button[aria-label*="Add The Brookie"]') as HTMLButtonElement;
+    addBrookie.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.lc-cart-total')?.textContent?.trim()).toBe('₹2,100');
+
+    const addMatilda = el.querySelector('button[aria-label*="Add Matilda Cake"]') as HTMLButtonElement;
+    addMatilda.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.lc-cart-total')?.textContent?.trim()).toBe('₹2,780');
+  });
+
+  it('shows exact third-party courier notice right above submit and blocks invalid submissions', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Delivery via third-party courier (Rapido)');
+    expect(el.textContent).toContain('Delivery fees depend on distance (per km)');
+    expect(el.textContent).toContain('SMS with a tracking link upon dispatch');
+
+    (el.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Please enter your full name.');
+    expect(el.textContent).toContain('Please enter your email address');
+    http.expectNone('/api/leads');
+  });
+
+  it('submits the lacreme payload to /api/leads and shows confirmation with UPI & WhatsApp CTA', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const addBrookie = el.querySelector('button[aria-label*="Add The Brookie"]') as HTMLButtonElement;
+    addBrookie.click();
+    fixture.detectChanges();
+
+    fill('#lc-name', 'Riya Sharma');
+    fill('#lc-email', 'riya@example.com');
+    fill('#lc-phone', '+91 98765 43210');
+    fill('#lc-maps', 'https://maps.app.goo.gl/vizagpin123');
+    fill('#lc-flat', 'Flat 302, 3rd Floor, Sea View Apts, MVP Colony');
+    fill('#lc-gift', 'Merry Christmas!');
+
+    (el.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const req = http.expectOne('/api/leads');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toMatchObject({
+      tenantId: 'lacreme',
+      sourcePage: '/lacreme',
+      fields: {
+        full_name: 'Riya Sharma',
+        email: 'riya@example.com',
+        phone: '+91 98765 43210',
+        total_inr: 2100,
+        maps_link: 'https://maps.app.goo.gl/vizagpin123',
+        flat_floor_landmark: 'Flat 302, 3rd Floor, Sea View Apts, MVP Colony',
+        gift_note: 'Merry Christmas!',
+        _hp: ''
+      }
+    });
+    expect(req.request.body.fields.order_id).toMatch(/^LC-\d{8}-\d{4}$/);
+    expect(req.request.body.fields.items).toEqual([
+      'Christmas Special Box × 1 (₹1,250)',
+      'The Brookie × 1 (₹850)'
+    ]);
+
+    req.flush({ leadId: 'lead-lc-1', tenantId: 'lacreme', duplicate: false }, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Slot Reserved');
+    expect(el.textContent).toContain('8978889800');
+    expect(el.textContent).toContain('Mehek Idnani');
+    expect(el.textContent).toContain('5 of 10 baking slots left for tomorrow');
+
+    const waBtn = el.querySelector('.lc-btn-whatsapp') as HTMLAnchorElement;
+    expect(waBtn).not.toBeNull();
+    const href = waBtn.getAttribute('href') ?? '';
+    expect(href.startsWith('https://wa.me/918978889800?text=')).toBe(true);
+    const decoded = decodeURIComponent(href.split('?text=')[1]);
+    expect(decoded).toContain(req.request.body.fields.order_id);
+    expect(decoded).toContain('Riya Sharma');
+    expect(decoded).toContain('Christmas Special Box');
+    expect(decoded).toContain('₹2,100');
+    expect(decoded).toContain('https://maps.app.goo.gl/vizagpin123');
+  });
+});
