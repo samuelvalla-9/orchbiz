@@ -1,6 +1,12 @@
 # Personal-Device Verification Procedure — La Crème Christmas Pre-Order Demo (`LC_Pitch`)
 
 > **Why this procedure is needed:** On the enterprise workstation, Docker Desktop, Maven, outbound SMTP, and Google Sheets OAuth2 are unavailable. All frontend, unit, Playwright E2E/accessibility, catalogue schema, secret-scan, and n8n Code-node logic checks passed there, **but the live Docker Compose stack (`PostgreSQL + lead-api + n8n 3.4.4`), real inbox SMTP delivery, and live Google Sheets row append must be verified on your personal device before the client demo.**
+>
+> **Latest context (`LC_Pitch` @ `b7aaa92`):** Initial personal-device testing caught and fixed four real-world edge cases (commits `973b2fe`, `aa30b77`, `b7aaa92`):
+> - **PowerShell 5.1 UTF-8 encoding:** `Invoke-PutJsonUtf8` in `tools/local-stack.ps1` (and the 14-day trial snippets) now sends raw UTF-8 bytes so `La Crème` (`è`) is preserved cleanly.
+> - **Google Sheets layout & phone safety:** Split `Items & Total` into separate `Items` (Col F) and `Total` (Col G) columns (`A1:J1`, dropdown on `J2:J500`) and prefixed `+` phone numbers with `'` (`'+91...`) so `USER_ENTERED` doesn't parse them as formulas.
+> - **Copy polish:** Simplified confirmation email and form delivery notices (removed em-dashes; consistent `Please ensure your phone number is correct.`).
+> - **Angular CLI prompt:** Added `"analytics": false` to `angular.json`.
 
 ---
 
@@ -163,6 +169,8 @@ Run `.\tools\local-stack.bat smoke` and confirm `smoke-test-tenant` events hit t
 | `inspect` shows `notification=PENDING` or `FAILED` | Verify n8n workflow is **Active**, only one workflow uses `orchbiz/lead-events`, and `X-OrchBiz-Token` matches `LEAD_EVENTS_WEBHOOK_TOKEN` in `.env`. |
 | Email lands in Spam or SMTP rejects `from` | Ensure `CONFIG.tenantOverrides.lacreme.fromAddress` in **Validate and render** matches the exact email account authenticated in your SMTP credential. |
 | Google Sheets node errors on `sheetName` | Confirm the tab name is literally `La Crème Daily Orders` (with `è`, not `e`) and `documentId` is the raw Spreadsheet ID (not the full URL). |
+| Phone number shows `#ERROR!` in Google Sheets | Fixed in `973b2fe`: re-import the latest `notify-business-owner.workflow.json`, which prefixes `+`-leading phones with `'` (`'+91...`) for `USER_ENTERED` mode. |
+| Tenant name `La Crème` shows garbled accent (`è`) | Fixed in `973b2fe`: run `.\tools\local-stack.bat register-lacreme-tenant` (uses raw UTF-8 bytes on PowerShell 5.1). |
 | Google Sheets OAuth2 fails in local n8n | Add `http://localhost:5678/rest/oauth2-credential/callback` to your Google Cloud OAuth Client redirect URIs and add your Gmail as a Test User if the OAuth consent screen is in Testing mode. |
 
 ### Screenshots to Capture Before the Client Call

@@ -65,7 +65,7 @@ Before giving Mehek a public URL for real customers, confirm 4 quick details wit
      - Host: `smtp.gmail.com` · Port: `465` (SSL/TLS) · User: your Gmail · Password: a 16-char **Google App Password** (Google Account → Security → 2-Step Verification → App passwords).
    - **Google Sheets OAuth2** (`GOOGLE_SHEETS_OAUTH2_REF`):
      - Click **Sign in with Google** directly in n8n Cloud (1-click OAuth—no manual Google Cloud Console setup needed on n8n Cloud!).
-4. Create the Google Sheet **`La Crème — Morning Baking Checklist`** with tab **`La Crème Daily Orders`** and the 10 columns + `Payment Status` dropdown (`Pending Screenshot`, `UPI Verified`, `Dispatched`) using `docs/lacreme-demo-runbook.md` Step 2.
+4. Create the Google Sheet **`La Crème — Morning Baking Checklist`** with tab **`La Crème Daily Orders`** and the 10 columns (`Order ID` | `Created At` | `Delivery Date & Slot` | `Customer Name` | `Phone` | `Items` | `Total` | `Gift Note` | `Maps Link & Floor` | `Payment Status`, dropdown on `J2:J500`) using [lacreme-demo-runbook.md](lacreme-demo-runbook.md) Step 2. *(Phone numbers starting with `+` are automatically prefixed with `'` by the n8n workflow so Google Sheets never treats them as formulas.)*
    - **Share the sheet with Mehek's Gmail as `Editor`** (keep **yourself as Owner** during the 14-day trial).
 5. In the imported n8n workflow:
    - Open **Validate and render** → set `CONFIG.tenantOverrides.lacreme.fromAddress` to `La Crème Pre-Orders <your-gmail@gmail.com>`.
@@ -235,3 +235,10 @@ Once Mehek approves paid work, you do **not** need to rebuild anything—you sim
 | **Database & Backups** | Neon Free | PostgreSQL with automated nightly `pg_dump` backups |
 | **Real-Time Slot Persistence** | Client-side daily slot counter | Server-backed per-date slot counter in `lead-api` + live admin toggle for out-of-stock menu items |
 | **Notifications** | Gmail SMTP (customer confirmation) | Dedicated transactional SMTP (Resend / Postmark / Brevo) + instant owner alert copy to Mehek on every new order |
+
+---
+
+## Related Guides
+
+- **Local setup & live demo runbook:** [lacreme-demo-runbook.md](lacreme-demo-runbook.md)
+- **Personal-device end-to-end verification checklist:** [personal-device-lacreme-verification.md](personal-device-lacreme-verification.md)
