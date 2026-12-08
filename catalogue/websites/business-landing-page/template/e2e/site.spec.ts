@@ -155,13 +155,29 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
   await page.getByRole('button', { name: /Add The Brookie/i }).click();
   await expect(page.getByRole('button', { name: /Reserve Baking Slot · ₹2,100/i })).toBeVisible();
 
+  // Exercise Savings Corner coupon, Saved Address Picker, Order Instructions & Expandable Total Bill
+  await page.getByRole('button', { name: /Apply Coupon/i }).click();
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: 'Apply coupon XMAS100' }).click();
+  await expect(page.getByText('XMAS100 applied · You save ₹100')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Reserve Baking Slot · ₹2,000/i })).toBeVisible();
+
+  await page.getByLabel(/Order Instructions/i).fill('Keep gift ribbon separate');
+  await page.getByRole('button', { name: /Saved Delivery Addresses/i }).click();
+  await expectNoAxeViolations(page);
+  await page.locator('#ap-maps').fill('https://maps.app.goo.gl/vizagdemo');
+  await page.locator('#ap-flat').fill('Flat 401, Ocean View, Beach Road');
+  await page.getByRole('button', { name: 'CONFIRM LOCATION' }).click();
+  await expect(page.getByRole('button', { name: /Delivery at Home/i })).toBeVisible();
+
+  await page.getByRole('button', { name: /Total Bill ₹2,000/i }).click();
+  await expect(page.getByText('Coupon (XMAS100)')).toBeVisible();
+
   await page.getByLabel('Full Name').fill('Ananya Rao');
   await page.getByLabel('Email Address').fill('ananya@example.test');
   await page.getByLabel('WhatsApp Phone Number').fill('+91 98765 43210');
-  await page.getByLabel('Google Maps Location Link').fill('https://maps.app.goo.gl/vizagdemo');
-  await page.getByLabel('Flat / Floor / Landmark').fill('Flat 401, Ocean View, Beach Road');
   await page.getByLabel(/Gift Note/i).fill('Merry Christmas!');
-  await page.getByRole('button', { name: /Reserve Baking Slot · ₹2,100/i }).click();
+  await page.getByRole('button', { name: /RESERVE SLOT/i }).click();
 
   await expect(page.getByRole('heading', { name: /Thank you, Ananya Rao!/i })).toBeVisible();
   await expect(page.getByText('0000000000')).toBeVisible();
@@ -173,7 +189,11 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
     fields: {
       full_name: 'Ananya Rao',
       email: 'ananya@example.test',
-      total_inr: 2100
+      coupon_code: 'XMAS100',
+      discount_inr: 100,
+      total_inr: 2000,
+      address_label: 'Home',
+      order_instructions: 'Keep gift ribbon separate'
     }
   });
   await expectNoAxeViolations(page);

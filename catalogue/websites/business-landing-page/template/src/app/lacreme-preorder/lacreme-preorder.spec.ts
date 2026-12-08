@@ -17,6 +17,9 @@ describe('LaCremePreorderComponent', () => {
   let http: HttpTestingController;
 
   beforeEach(async () => {
+    if (typeof window.localStorage?.removeItem === 'function') {
+      window.localStorage.removeItem('lacreme_saved_addresses_v1');
+    }
     window.history.replaceState({}, '', '/lacreme');
     await TestBed.configureTestingModule({
       imports: [LaCremePreorderComponent],
@@ -30,6 +33,9 @@ describe('LaCremePreorderComponent', () => {
 
   afterEach(() => {
     http.verify();
+    if (typeof window.localStorage?.removeItem === 'function') {
+      window.localStorage.removeItem('lacreme_saved_addresses_v1');
+    }
     window.history.replaceState({}, '', '/');
   });
 
@@ -180,5 +186,68 @@ describe('LaCremePreorderComponent', () => {
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Pre-order details are unavailable');
     expect(el.querySelector('button[type="submit"]')).toBeNull();
     http.expectNone('/api/leads');
+  });
+
+  it('applies Savings Corner coupon, saves a delivery address, expands bill details, and submits discounted total + order instructions', () => {
+    loadContact();
+    const el: HTMLElement = fixture.nativeElement;
+
+    // Add The Brookie -> subtotal ₹2,100 (unlocks XMAS100)
+    (el.querySelector('button[aria-label*="Add The Brookie"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    // Open Savings Corner and apply XMAS100 (-₹100 -> ₹2,000)
+    (el.querySelector('.sc-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (el.querySelector('button[aria-label="Apply coupon XMAS100"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('XMAS100 applied');
+    expect(el.querySelector('.lc-cart-total')?.textContent?.trim()).toBe('₹2,000');
+    expect(el.querySelector('.bb-sticky-price')?.textContent?.trim()).toBe('₹2,000');
+
+    // Expand Total Bill breakdown
+    (el.querySelector('.bb-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('#lc-bill-breakdown')?.textContent).toContain('Coupon (XMAS100)');
+    expect(el.querySelector('#lc-bill-breakdown')?.textContent).toContain('₹0');
+
+    // Save a Home delivery address via the Address Picker
+    (el.querySelector('.ap-summary-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    fill('#ap-maps', 'https://maps.app.goo.gl/savedhome');
+    fill('#ap-flat', 'Flat 501, Palm Grove, Beach Road');
+    (el.querySelector('.ap-confirm-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect((el.querySelector('#lc-maps') as HTMLInputElement).value).toBe('https://maps.app.goo.gl/savedhome');
+    expect((el.querySelector('#lc-flat') as HTMLInputElement).value).toBe('Flat 501, Palm Grove, Beach Road');
+    expect(el.querySelector('.ap-summary-btn')?.textContent).toContain('Delivery at Home');
+
+    fill('#lc-instructions', 'Less sweet please');
+    fill('#lc-name', 'Riya Sharma');
+    fill('#lc-email', 'riya@example.com');
+    fill('#lc-phone', '+91 98765 43210');
+
+    // Submit via the sticky bottom bar CTA
+    (el.querySelector('.bb-sticky-cta') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const req = http.expectOne('/api/leads');
+    expect(req.request.body.fields).toMatchObject({
+      subtotal_inr: 2100,
+      coupon_code: 'XMAS100',
+      discount_inr: 100,
+      total_inr: 2000,
+      address_label: 'Home',
+      maps_link: 'https://maps.app.goo.gl/savedhome',
+      flat_floor_landmark: 'Flat 501, Palm Grove, Beach Road',
+      order_instructions: 'Less sweet please'
+    });
+    req.flush({ leadId: 'lead-lc-coupon', tenantId: 'lacreme', duplicate: false }, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Coupon (XMAS100)');
+    expect(el.textContent).toContain('Less sweet please');
   });
 });

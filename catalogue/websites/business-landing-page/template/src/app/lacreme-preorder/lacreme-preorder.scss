@@ -6,6 +6,7 @@
   font: 1rem/1.5 system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
 }
 .lc-page { max-width: 520px; margin: 0 auto; padding-bottom: 2.5rem; }
+.lc-page-has-sticky { padding-bottom: 6.25rem; }
 .lc-hero { background: radial-gradient(circle at top right, #125233, #0b3b24 62%, #072818); color: #fff; border-bottom: 3px solid #d4af37; padding: 1.5rem 1.25rem 1.75rem; text-align: center; }
 .lc-hero-inner, .lc-brand, .lc-main, .lc-menu-list, .lc-form, .lc-field, .lc-radio-text, .lc-summary-list { display: flex; flex-direction: column; }
 .lc-hero-inner, .lc-brand { align-items: center; }
@@ -25,7 +26,14 @@
 .lc-eyebrow, .lc-order-meta dt { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #7a5b0b; letter-spacing: 0.08em; margin: 0 0 0.2rem; }
 h2 { font-size: 1.25rem; color: #0b3b24; }
 .lc-section-note, .lc-item-desc { margin: 0.2rem 0 0.45rem; font-size: 0.84rem; color: #3f4d45; }
-.lc-menu-list, .lc-summary-list { list-style: none; margin: 0; padding: 0; gap: 0.75rem; }
+.lc-menu-list, .lc-summary-list, .lc-cart-list { list-style: none; margin: 0; padding: 0; gap: 0.75rem; display: flex; flex-direction: column; }
+.lc-cart-row { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; padding-bottom: 0.65rem; border-bottom: 1px solid #ece4ce; }
+.lc-cart-name { font-weight: 700; font-size: 0.94rem; color: #0b3b24; }
+.lc-cart-right { display: flex; align-items: center; gap: 0.6rem; flex-shrink: 0; }
+.lc-cart-line-price { min-width: 58px; text-align: right; color: #0b3b24; font-size: 0.94rem; }
+.lc-stepper-sm .lc-step-btn { width: 32px; height: 36px; font-size: 1rem; }
+.lc-instr-field { margin-top: 0.85rem; }
+.lc-discount-line { color: #0f5c35; }
 .lc-menu-item, .lc-cart-bar, .lc-summary-list li, .lc-summary-total, .lc-upi-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .lc-menu-item { padding: 0.9rem; border: 1px solid #e2dac6; border-radius: 12px; background: #faf8f3; }
 .lc-menu-item-selected { border-color: #0b3b24; background: #f2f7f4; }

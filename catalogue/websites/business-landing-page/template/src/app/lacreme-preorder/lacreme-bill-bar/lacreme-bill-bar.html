@@ -1,0 +1,73 @@
+<section class="bb-card" aria-label="Bill summary">
+  <button
+    type="button"
+    class="bb-trigger"
+    [attr.aria-expanded]="expanded()"
+    aria-controls="lc-bill-breakdown"
+    (click)="toggle()"
+  >
+    <span class="bb-left">
+      <span class="bb-icon" aria-hidden="true">🧾</span>
+      <span class="bb-copy">
+        <strong>Total Bill ₹{{ formatInr(totalInr()) }}</strong>
+        <small>
+          ₹0 taxes &amp; gateway charges
+          @if (discountInr() > 0) {
+            · Saved ₹{{ formatInr(discountInr()) }}
+          }
+        </small>
+      </span>
+    </span>
+    <span class="bb-chevron" aria-hidden="true">{{ expanded() ? '−' : '›' }}</span>
+  </button>
+
+  @if (expanded()) {
+    <dl id="lc-bill-breakdown" class="bb-breakdown">
+      <div>
+        <dt>Item Total</dt>
+        <dd>₹{{ formatInr(subtotalInr()) }}</dd>
+      </div>
+      @if (discountInr() > 0) {
+        <div class="bb-savings">
+          <dt>Coupon ({{ couponCode() }})</dt>
+          <dd>−₹{{ formatInr(discountInr()) }}</dd>
+        </div>
+      }
+      <div class="bb-savings">
+        <dt>Platform &amp; Gateway Fees (Direct UPI)</dt>
+        <dd>
+          @if (gatewayFeeSaved() > 0) {
+            <span class="bb-strike">₹{{ formatInr(gatewayFeeSaved()) }}</span>
+          }
+          <strong>₹0</strong>
+        </dd>
+      </div>
+      <div class="bb-total-row">
+        <dt>To Pay</dt>
+        <dd>₹{{ formatInr(totalInr()) }}</dd>
+      </div>
+    </dl>
+  }
+</section>
+
+@if (showStickyBar()) {
+  <div class="bb-sticky" role="region" aria-label="Quick checkout bar">
+    <div class="bb-sticky-inner">
+      <div class="bb-sticky-amount">
+        <span class="bb-sticky-label">To Pay</span>
+        <strong class="bb-sticky-price">₹{{ formatInr(totalInr()) }}</strong>
+        @if (discountInr() > 0) {
+          <span class="bb-sticky-saved">Saved ₹{{ formatInr(discountInr()) }}</span>
+        }
+      </div>
+      <button
+        type="button"
+        class="bb-sticky-cta"
+        [disabled]="isSubmitting()"
+        (click)="reserveClicked.emit()"
+      >
+        {{ isSubmitting() ? 'RESERVING…' : 'RESERVE SLOT ▸' }}
+      </button>
+    </div>
+  </div>
+}

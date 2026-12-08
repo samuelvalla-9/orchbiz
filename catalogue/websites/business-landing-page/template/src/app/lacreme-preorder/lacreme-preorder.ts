@@ -16,6 +16,17 @@ import {
   Validators
 } from '@angular/forms';
 
+import {
+  AddressLabel,
+  LaCremeAddressPickerComponent,
+  SavedDeliveryAddress
+} from './lacreme-address-picker/lacreme-address-picker';
+import { LaCremeBillBarComponent } from './lacreme-bill-bar/lacreme-bill-bar';
+import {
+  BakeryCoupon,
+  LaCremeCouponsComponent
+} from './lacreme-coupons/lacreme-coupons';
+
 export interface BakeryMenuItem {
   id: string;
   name: string;
@@ -45,10 +56,15 @@ export interface ConfirmedOrder {
   fulfilmentType: string;
   deliveryDateLabel: string;
   deliverySlot: string;
+  addressLabel: string;
   mapsLink: string;
   flatFloorLandmark: string;
+  orderInstructions: string;
   giftNote: string;
   items: OrderedLineItem[];
+  subtotalInr: number;
+  couponCode: string;
+  discountInr: number;
   totalInr: number;
   whatsappUrl: string;
 }
@@ -177,11 +193,12 @@ type OrderFieldKey =
   | 'phone'
   | 'mapsLink'
   | 'flatFloorLandmark'
+  | 'orderInstructions'
   | 'giftNote';
 
 @Component({
   selector: 'app-lacreme-preorder',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, LaCremeCouponsComponent, LaCremeAddressPickerComponent, LaCremeBillBarComponent],
   templateUrl: './lacreme-preorder.html',
   styleUrl: './lacreme-preorder.scss'
 })
@@ -209,6 +226,9 @@ export class LaCremePreorderComponent implements OnInit {
   protected readonly isSubmitting = signal(false);
   protected readonly confirmedOrder = signal<ConfirmedOrder | null>(null);
   protected readonly copiedUpi = signal(false);
+  protected readonly appliedCoupon = signal<BakeryCoupon | null>(null);
+  protected readonly billExpanded = signal(false);
+  protected readonly selectedAddressLabel = signal<AddressLabel | ''>('');
 
   private readonly honeypot = viewChild<ElementRef<HTMLInputElement>>('honeypot');
   private readonly confirmationCard = viewChild<ElementRef<HTMLElement>>('confirmationCard');
@@ -222,6 +242,7 @@ export class LaCremePreorderComponent implements OnInit {
     phone: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
     mapsLink: ['', [this.conditionalMapsValidator()]],
     flatFloorLandmark: ['', [this.conditionalAddressValidator()]],
+    orderInstructions: ['', [Validators.maxLength(300)]],
     giftNote: ['', [Validators.maxLength(300)]]
   });
 
@@ -247,8 +268,25 @@ export class LaCremePreorderComponent implements OnInit {
     this.selectedLines().reduce((sum, line) => sum + line.qty, 0)
   );
 
-  protected readonly totalInr = computed(() =>
+  protected readonly subtotalInr = computed(() =>
     this.selectedLines().reduce((sum, line) => sum + line.lineTotal, 0)
+  );
+
+  protected readonly discountInr = computed(() => {
+    const coupon = this.appliedCoupon();
+    const subtotal = this.subtotalInr();
+    if (!coupon || subtotal < coupon.minOrderInr) {
+      return 0;
+    }
+    return Math.min(coupon.discountInr, subtotal);
+  });
+
+  protected readonly totalInr = computed(() =>
+    Math.max(0, this.subtotalInr() - this.discountInr())
+  );
+
+  protected readonly estimatedGatewayFeeSaved = computed(() =>
+    Math.round(this.subtotalInr() * 0.05)
   );
 
   protected readonly selectedDateIso = signal(this.minDateIso);
@@ -333,6 +371,32 @@ export class LaCremePreorderComponent implements OnInit {
       return;
     }
     this.quantitiesMap.update((prev) => ({ ...prev, [item.id]: current - 1 }));
+    const coupon = this.appliedCoupon();
+    if (coupon && this.subtotalInr() < coupon.minOrderInr) {
+      this.appliedCoupon.set(null);
+    }
+  }
+
+  protected onCouponChange(coupon: BakeryCoupon | null): void {
+    this.appliedCoupon.set(coupon);
+  }
+
+  protected onAddressSelected(address: SavedDeliveryAddress): void {
+    this.selectedAddressLabel.set(address.label);
+    this.orderForm.patchValue({
+      mapsLink: address.mapsLink,
+      flatFloorLandmark: address.flatFloorLandmark
+    });
+    this.orderForm.controls.mapsLink.markAsDirty();
+    this.orderForm.controls.flatFloorLandmark.markAsDirty();
+  }
+
+  protected toggleBillDetails(): void {
+    this.billExpanded.update((open) => !open);
+  }
+
+  protected menuItemById(id: string): BakeryMenuItem | undefined {
+    return this.menuItems.find((item) => item.id === id);
   }
 
   protected formatInr(amount: number): string {
@@ -366,6 +430,8 @@ export class LaCremePreorderComponent implements OnInit {
         return 'Paste a valid Google Maps URL starting with https://.';
       case 'flatFloorLandmark':
         return 'Please enter your flat, floor, and nearest landmark.';
+      case 'orderInstructions':
+        return 'Order instructions must be 300 characters or fewer.';
       case 'giftNote':
         return 'Gift note must be 300 characters or fewer.';
       default:
@@ -402,6 +468,9 @@ export class LaCremePreorderComponent implements OnInit {
 
     const raw = this.orderForm.getRawValue();
     const orderId = this.generateOrderId(raw.deliveryDate);
+    const subtotal = this.subtotalInr();
+    const discount = this.discountInr();
+    const couponCode = discount > 0 ? (this.appliedCoupon()?.code ?? '') : '';
     const total = this.totalInr();
     const deliveryDateLabel = this.formatDisplayDate(raw.deliveryDate);
     const deliveryDateSlot = `${deliveryDateLabel} · ${raw.deliverySlot}`;
@@ -410,8 +479,10 @@ export class LaCremePreorderComponent implements OnInit {
     );
     const itemsSummary = itemsList.join(', ');
     const isDelivery = raw.fulfilmentType === 'Third-Party Courier Delivery';
+    const addressLabel = isDelivery ? this.selectedAddressLabel() : '';
     const mapsLink = isDelivery ? raw.mapsLink.trim() : '';
     const flatFloor = isDelivery ? raw.flatFloorLandmark.trim() : 'Self Pick-Up at La Crème, Visakhapatnam';
+    const orderInstructions = raw.orderInstructions.trim();
     const giftNote = raw.giftNote.trim();
 
     const payload = {
@@ -430,9 +501,14 @@ export class LaCremePreorderComponent implements OnInit {
         items: itemsList,
         items_summary: itemsSummary,
         items_json: JSON.stringify(lines),
+        subtotal_inr: subtotal,
+        coupon_code: couponCode,
+        discount_inr: discount,
         total_inr: total,
+        address_label: addressLabel,
         maps_link: mapsLink,
         flat_floor_landmark: flatFloor,
+        order_instructions: orderInstructions,
         gift_note: giftNote,
         _hp: this.honeypot()?.nativeElement.value ?? ''
       }
@@ -442,11 +518,14 @@ export class LaCremePreorderComponent implements OnInit {
       orderId,
       customerName: raw.fullName.trim(),
       itemsSummary,
+      couponCode,
+      discountInr: discount,
       totalInr: total,
       deliveryDateSlot,
       fulfilmentType: raw.fulfilmentType,
       mapsLink,
       flatFloor,
+      orderInstructions,
       giftNote
     }, contact);
 
@@ -466,10 +545,15 @@ export class LaCremePreorderComponent implements OnInit {
           fulfilmentType: raw.fulfilmentType,
           deliveryDateLabel,
           deliverySlot: raw.deliverySlot,
+          addressLabel,
           mapsLink,
           flatFloorLandmark: flatFloor,
+          orderInstructions,
           giftNote,
           items: lines,
+          subtotalInr: subtotal,
+          couponCode,
+          discountInr: discount,
           totalInr: total,
           whatsappUrl
         });
@@ -507,8 +591,11 @@ export class LaCremePreorderComponent implements OnInit {
     this.submitError.set('');
     this.cartError.set('');
     this.copiedUpi.set(false);
+    this.appliedCoupon.set(null);
+    this.billExpanded.set(false);
     this.quantitiesMap.set({ 'christmas-special-box': 1 });
     this.orderForm.patchValue({
+      orderInstructions: '',
       giftNote: ''
     });
     this.orderForm.markAsUntouched();
@@ -522,11 +609,14 @@ export class LaCremePreorderComponent implements OnInit {
     orderId: string;
     customerName: string;
     itemsSummary: string;
+    couponCode: string;
+    discountInr: number;
     totalInr: number;
     deliveryDateSlot: string;
     fulfilmentType: string;
     mapsLink: string;
     flatFloor: string;
+    orderInstructions: string;
     giftNote: string;
   }, contact: LaCremeContact): string {
     const lines = [
@@ -535,12 +625,18 @@ export class LaCremePreorderComponent implements OnInit {
       `Order ID: ${params.orderId}`,
       `Name: ${params.customerName}`,
       `Items: ${params.itemsSummary}`,
+      params.couponCode && params.discountInr > 0
+        ? `Coupon: ${params.couponCode} (-₹${this.formatInr(params.discountInr)})`
+        : '',
       `Total: ₹${this.formatInr(params.totalInr)}`,
       `Date & Slot: ${params.deliveryDateSlot}`,
       params.fulfilmentType === 'Third-Party Courier Delivery'
         ? `Maps Link: ${params.mapsLink}${params.flatFloor ? ` (${params.flatFloor})` : ''}`
         : 'Fulfilment: Self Pick-Up / Arrange Own Delivery'
-    ];
+    ].filter((line, idx) => line !== '' || idx === 1);
+    if (params.orderInstructions) {
+      lines.push(`Instructions: ${params.orderInstructions}`);
+    }
     if (params.giftNote) {
       lines.push(`Gift Note: ${params.giftNote}`);
     }

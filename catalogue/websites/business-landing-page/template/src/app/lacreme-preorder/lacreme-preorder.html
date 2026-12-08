@@ -1,5 +1,5 @@
 @if (contactConfig(); as contact) {
-<div class="lc-page">
+<div class="lc-page" [class.lc-page-has-sticky]="!confirmedOrder() && selectedLines().length > 0">
   <header class="lc-hero">
     <div class="lc-hero-inner">
       <p class="lc-pill">24/7 Christmas Pre-Orders · Direct UPI · Zero Gateway Fees</p>
@@ -66,6 +66,12 @@
               }
             </dd>
           </div>
+          @if (order.orderInstructions) {
+            <div>
+              <dt>Order Instructions</dt>
+              <dd>{{ order.orderInstructions }}</dd>
+            </div>
+          }
           @if (order.giftNote) {
             <div>
               <dt>Gift Note</dt>
@@ -83,9 +89,15 @@
                 <strong>₹{{ formatInr(line.lineTotal) }}</strong>
               </li>
             }
+            @if (order.discountInr > 0) {
+              <li class="lc-discount-line">
+                <span>Coupon ({{ order.couponCode }})</span>
+                <strong>−₹{{ formatInr(order.discountInr) }}</strong>
+              </li>
+            }
           </ul>
           <div class="lc-summary-total">
-            <span>Exact Menu Total (₹0 gateway fee)</span>
+            <span>Exact Payable Total (₹0 gateway fee)</span>
             <strong>₹{{ formatInr(order.totalInr) }}</strong>
           </div>
         </div>
@@ -218,12 +230,80 @@
               <span class="lc-cart-count">
                 {{ totalItemsCount() }} {{ totalItemsCount() === 1 ? 'item' : 'items' }} selected
               </span>
-              <span class="lc-cart-sub">Exact menu price · ₹0 extra platform fees</span>
+              <span class="lc-cart-sub">
+                @if (discountInr() > 0) {
+                  Coupon {{ appliedCoupon()?.code }} applied (−₹{{ formatInr(discountInr()) }})
+                } @else {
+                  Exact menu price · ₹0 extra platform fees
+                }
+              </span>
             </div>
             <strong class="lc-cart-total">₹{{ formatInr(totalInr()) }}</strong>
           </div>
         }
       </section>
+
+      @if (selectedLines().length > 0) {
+        <section class="lc-card" aria-labelledby="cart-items-heading">
+          <p class="lc-eyebrow" id="cart-items-heading">Cart Items</p>
+          <ul class="lc-cart-list">
+            @for (line of selectedLines(); track line.id) {
+              <li class="lc-cart-row">
+                <span class="lc-cart-name">{{ line.name }}</span>
+                <div class="lc-cart-right">
+                  @if (menuItemById(line.id); as menuItem) {
+                    <div class="lc-stepper lc-stepper-sm" role="group" [attr.aria-label]="'Cart quantity for ' + line.name">
+                      <button
+                        type="button"
+                        class="lc-step-btn"
+                        (click)="decrement(menuItem)"
+                        [attr.aria-label]="'Remove one ' + line.name + ' from cart'"
+                      >
+                        −
+                      </button>
+                      <span class="lc-step-qty">{{ line.qty }}</span>
+                      <button
+                        type="button"
+                        class="lc-step-btn"
+                        [disabled]="line.qty >= menuItem.maxQty"
+                        (click)="increment(menuItem)"
+                        [attr.aria-label]="'Add one more ' + line.name + ' to cart'"
+                      >
+                        +
+                      </button>
+                    </div>
+                  }
+                  <strong class="lc-cart-line-price">₹{{ formatInr(line.lineTotal) }}</strong>
+                </div>
+              </li>
+            }
+          </ul>
+
+          <div class="lc-field lc-instr-field">
+            <label for="lc-instructions">Order Instructions <span class="lc-optional">(Optional)</span></label>
+            <textarea
+              id="lc-instructions"
+              name="orderInstructions"
+              rows="2"
+              maxlength="300"
+              [formControl]="orderForm.controls.orderInstructions"
+              placeholder="Add any order instructions here (e.g., less sweet, cutlery, packing preference)"
+              [class.is-invalid]="!!controlError('orderInstructions')"
+              [attr.aria-invalid]="controlError('orderInstructions') ? 'true' : 'false'"
+              [attr.aria-describedby]="controlError('orderInstructions') ? 'lc-instr-err' : null"
+            ></textarea>
+            @if (controlError('orderInstructions'); as err) {
+              <p id="lc-instr-err" class="lc-field-error">Error: {{ err }}</p>
+            }
+          </div>
+        </section>
+
+        <app-lacreme-coupons
+          [subtotalInr]="subtotalInr()"
+          [appliedCoupon]="appliedCoupon()"
+          (couponChange)="onCouponChange($event)"
+        />
+      }
 
       <section class="lc-card" aria-labelledby="details-heading">
         <div class="lc-section-head">
@@ -372,6 +452,12 @@
           </div>
 
           @if (isDeliverySelected()) {
+            <app-lacreme-address-picker
+              [currentMapsLink]="orderForm.controls.mapsLink.value"
+              [currentFlatFloor]="orderForm.controls.flatFloorLandmark.value"
+              (addressSelected)="onAddressSelected($event)"
+            />
+
             <div class="lc-field">
               <label for="lc-maps">Google Maps Location Link <span aria-hidden="true">*</span></label>
               <span id="lc-maps-hint" class="lc-hint">
@@ -481,6 +567,19 @@
           </p>
         </form>
       </section>
+
+      @if (selectedLines().length > 0) {
+        <app-lacreme-bill-bar
+          [subtotalInr]="subtotalInr()"
+          [discountInr]="discountInr()"
+          [couponCode]="appliedCoupon()?.code ?? ''"
+          [totalInr]="totalInr()"
+          [gatewayFeeSaved]="estimatedGatewayFeeSaved()"
+          [isSubmitting]="isSubmitting()"
+          [showStickyBar]="true"
+          (reserveClicked)="submitOrder()"
+        />
+      }
     }
   </main>
 
@@ -490,13 +589,13 @@
   </footer>
 </div>
 } @else if (contactConfigError()) {
-  <div class="lc-page">
+  <div class="lc-page" [class.lc-page-has-sticky]="!confirmedOrder() && selectedLines().length > 0">
     <main class="lc-main">
       <p class="lc-error-banner" role="alert">{{ contactConfigError() }}</p>
     </main>
   </div>
 } @else {
-  <div class="lc-page">
+  <div class="lc-page" [class.lc-page-has-sticky]="!confirmedOrder() && selectedLines().length > 0">
     <main class="lc-main">
       <p role="status">Loading pre-order details…</p>
     </main>
