@@ -44,7 +44,7 @@ node tools/workflow-tests/code-nodes.test.js
 
 `lead-api-smoke.ps1` runs against a running lead API (local, Docker Compose or staging, never production). It checks health, admin auth, CSL-01..04, the honeypot, the classification/draft write-back endpoints and, unless `-SkipNotification` is set, that the `lead.created` event reaches the webhook (`notificationStatus` = `SENT`). It uses the `smoke-test-tenant` tenant. Exit codes follow the CLI: `0`, `1`, `2`. Save its output in `clients/<slug>/qa/evidence/` when you use it as QA evidence.
 
-`code-nodes.test.js` uses only Node built-ins (no npm). It runs the JavaScript inside the n8n Code nodes of `classify-enquiry` and `draft-follow-up` with mocked n8n globals and checks CLE-01/02/03 and DFU-01/02/03.
+`code-nodes.test.js` uses only Node built-ins (no npm). It runs the JavaScript inside the n8n Code nodes of `classify-enquiry`, `draft-follow-up`, and `notify-business-owner` with mocked n8n globals and checks CLE-01/02/03, DFU-01/02/03, generic `dry-run` gating, and the `lacreme` live branded HTML email + 10-column Google Sheets payload.
 
 ## Local Docker Compose helper (`local-stack.bat` / `local-stack.ps1`)
 
@@ -58,8 +58,9 @@ For Docker-capable Windows workstations, `tools\local-stack.bat` wraps `tools\lo
 .\tools\local-stack.bat enable-classify      # add classify-enquiry webhook to .env and recreate lead-api
 .\tools\local-stack.bat disable-classify     # revert .env to lead-events webhook only and recreate lead-api
 .\tools\local-stack.bat verify-persistence   # restart stack, check persisted leads, and test pg_dump
-.\tools\local-stack.bat register-demo-tenant # upsert example-learning-studio for browser-to-Compose checks
-.\tools\local-stack.bat inspect              # show latest smoke/demo leads and stored follow-up drafts
+.\tools\local-stack.bat register-demo-tenant    # upsert example-learning-studio for browser-to-Compose checks
+.\tools\local-stack.bat register-lacreme-tenant # upsert lacreme (UTF-8 payload, dedupeWindowHours=0) for /lacreme demo
+.\tools\local-stack.bat inspect                 # show latest smoke/demo/lacreme leads and stored follow-up drafts
 .\tools\local-stack.bat test-java            # auto-select JDK 17+, run lead-api tests, workflow tests + scan-secrets
 .\tools\local-stack.bat status               # print tool versions, Compose status, health, and webhook targets
 .\tools\local-stack.bat stop                 # stop containers while preserving PostgreSQL and n8n volumes
