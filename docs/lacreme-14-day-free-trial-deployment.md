@@ -31,8 +31,8 @@ Every layer uses legitimate free tiers (no paid plans required for 14 days) and 
 
 Before giving the owner a public URL for real customers, complete the full checklist in **[lacreme-14-day-trial-prerequisites.md](lacreme-14-day-trial-prerequisites.md)** (menu item photos, logo, final menu & prices, daily order caps, lead times, payment/WhatsApp/Gmail details, and ready-to-send WhatsApp request message). Update default menu & caps in `catalogue/websites/business-landing-page/template/src/app/lacreme-preorder/lacreme-kitchen.store.ts` (or live via **Owner Kitchen Controls** at `/lacreme/kitchen`), delivery slots in `lacreme-preorder.ts`, and contact details in the ignored `contact.json` file described in the [setup and demo guide](lacreme-setup-and-demo-guide.md):
 
-1. **Menu item photos & final menu items, descriptions & exact ₹ prices** (`DEFAULT_MENU_ITEMS`).
-2. **Daily baking slot cap & time windows** (`DEFAULT_DAILY_SLOT_CAP`, `DELIVERY_SLOTS`).
+1. **Menu item photos & final menu items, descriptions, exact ₹ prices & per-item daily batch caps** (`DEFAULT_MENU_ITEMS` with `dailyCap` per item).
+2. **Delivery/pick-up time windows** (`DELIVERY_SLOTS`).
 3. **UPI number & payee name** and **WhatsApp number**, configured in the ignored contact file.
 4. **The owner's Gmail address** (to share the `"La Crème Daily Orders"` Google Sheet as Editor).
 

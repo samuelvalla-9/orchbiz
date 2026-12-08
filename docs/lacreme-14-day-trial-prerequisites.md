@@ -35,13 +35,13 @@ Confirm the exact list of items to launch on Day 1 (remember: the owner can also
 
 ---
 
-## 3. Daily Kitchen Capacity, Lead Time & Delivery Windows
+## 3. Per-Item Daily Kitchen Caps, Lead Time & Delivery Windows
 
-These settings protect the kitchen from accepting more orders than it can freshly bake:
+These settings protect the kitchen from accepting more batches of any item than it can freshly bake:
 
-- [ ] **Default Daily Pre-Order Cap** (e.g., `10` orders/day — configurable anytime via **Owner Kitchen Controls**, with per-date overrides and a hard stop once remaining slots reach `0`)
-- [ ] **Special Peak-Day Caps** (e.g., different limits for Dec 23, Dec 24, Dec 25, or New Year's Eve)
-- [ ] **Blackout / Closed Dates** (any days the kitchen is closed — can be marked `0` slots / "Mark Date Full")
+- [ ] **Per-Item Daily Batch Caps** (e.g., `6` Christmas Special Boxes/day, `8` Brookies/day, `6` Matilda Cakes/day, `5` Red Velvet Cookie Tins/day — each item has its own customizable default daily cap and per-date override in **Owner Kitchen Controls**; once an item hits `0` remaining for a date, it automatically flips to **Sold Out** for that date without blocking other available items)
+- [ ] **Special Peak-Day Per-Item Caps** (e.g., higher or lower batch counts for specific items on Dec 23, Dec 24, Dec 25, or New Year's Eve)
+- [ ] **Blackout / Closed Dates** (any days the kitchen is closed — can be closed in one tap via **Mark Whole Date Full**)
 - [ ] **Minimum Lead Time / Cut-Off Hour** (default: earliest selectable date is **tomorrow**; confirm if next-day orders must be placed before a specific cut-off like 9:00 PM or if 24/7 next-day pre-orders are fine)
 - [ ] **Exact Time Slots** (currently `11:00 AM – 1:00 PM`, `2:00 PM – 4:00 PM`, `4:00 PM – 6:00 PM`, `6:00 PM – 8:30 PM` — confirm or revise)
 - [ ] **Whether Self Pick-Up Is Allowed** — if yes, confirm the exact pick-up area/landmark text to display (without exposing a private apartment number publicly before payment if preferred; e.g., *"Exact pick-up pin shared on WhatsApp after payment"*)
@@ -110,7 +110,7 @@ Copy, customize the greeting, and send this directly to the owner:
 >
 > 1. **Menu Photos:** 1 clear photo per item (please send as WhatsApp *Document* or a Google Drive link, no text/watermarks on photos) + your logo file if you'd like it on the header.
 > 2. **Final Menu & Prices:** Exact item names, short 1-line descriptions / tin weight, exact ₹ prices, which items are eggless/veg, and which items should be live on Day 1.
-> 3. **Daily Order Limit & Slots:** Maximum pre-orders your kitchen wants to accept per day (plus any higher/lower limits for Christmas Eve/Day or closed dates), and your preferred delivery/pick-up time slots.
+> 3. **Per-Item Daily Limits & Slots:** Maximum quantity/tins your kitchen wants to accept **per item per day** (e.g., 6 Christmas Boxes, 8 Brookies, 6 Matilda Cakes — plus any different limits for Christmas Eve/Day or closed dates), and your preferred delivery/pick-up time slots.
 > 4. **Payment & Contact Details:** Exact UPI number + payee name, WhatsApp number for order screenshots, your Gmail ID (for the Morning Baking Checklist Google Sheet), and pick-up instructions (if self pick-up is allowed).
 > 5. **Optional:** FSSAI number or any nut/dairy/allergen note you'd like in the footer.
 >
