@@ -2,7 +2,15 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { LaCremePreorderComponent } from './lacreme-preorder';
+import { LACREME_CONTACT_CONFIG_PATH, LaCremePreorderComponent } from './lacreme-preorder';
+
+const demoContact = {
+  ownerName: 'Demo Baker',
+  greetingName: 'Baker',
+  upiNumber: '0000000000',
+  upiPayee: 'Example Payee',
+  whatsappNumber: '910000000000'
+};
 
 describe('LaCremePreorderComponent', () => {
   let fixture: ComponentFixture<LaCremePreorderComponent>;
@@ -33,10 +41,16 @@ describe('LaCremePreorderComponent', () => {
     fixture.detectChanges();
   }
 
+  function loadContact(): void {
+    http.expectOne(LACREME_CONTACT_CONFIG_PATH).flush(demoContact);
+    fixture.detectChanges();
+  }
+
   it('renders La Crème menu items, daily slots remaining, disabled out-of-stock item, and defaults date to tomorrow', () => {
+    loadContact();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('La Crème');
-    expect(el.textContent).toContain('By Mehek L Idnani');
+    expect(el.textContent).toContain('By Demo Baker');
     expect(el.textContent).toContain('6 of 10 baking slots left for tomorrow');
     expect(el.textContent).toContain('Christmas Special Box');
     expect(el.textContent).toContain('The Brookie');
@@ -56,6 +70,7 @@ describe('LaCremePreorderComponent', () => {
   });
 
   it('auto-calculates exact total in INR as quantities change', () => {
+    loadContact();
     const el: HTMLElement = fixture.nativeElement;
     // Defaults to 1x Christmas Special Box (₹1,250)
     expect(el.querySelector('.lc-cart-total')?.textContent?.trim()).toBe('₹1,250');
@@ -72,6 +87,7 @@ describe('LaCremePreorderComponent', () => {
   });
 
   it('shows exact third-party courier notice right above submit and blocks invalid submissions', () => {
+    loadContact();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('Delivery via third-party courier (Rapido)');
     expect(el.textContent).toContain('Delivery fees depend on distance (per km)');
@@ -86,6 +102,7 @@ describe('LaCremePreorderComponent', () => {
   });
 
   it('submits the lacreme payload to /api/leads and shows confirmation with UPI & WhatsApp CTA', () => {
+    loadContact();
     const el: HTMLElement = fixture.nativeElement;
     const addBrookie = el.querySelector('button[aria-label*="Add The Brookie"]') as HTMLButtonElement;
     addBrookie.click();
@@ -127,19 +144,41 @@ describe('LaCremePreorderComponent', () => {
     fixture.detectChanges();
 
     expect(el.textContent).toContain('Slot Reserved');
-    expect(el.textContent).toContain('8978889800');
-    expect(el.textContent).toContain('Mehek Idnani');
+    expect(el.textContent).toContain(demoContact.upiNumber);
+    expect(el.textContent).toContain(demoContact.upiPayee);
     expect(el.textContent).toContain('5 of 10 baking slots left for tomorrow');
 
     const waBtn = el.querySelector('.lc-btn-whatsapp') as HTMLAnchorElement;
     expect(waBtn).not.toBeNull();
     const href = waBtn.getAttribute('href') ?? '';
-    expect(href.startsWith('https://wa.me/918978889800?text=')).toBe(true);
+    expect(href.startsWith(`https://wa.me/${demoContact.whatsappNumber}?text=`)).toBe(true);
     const decoded = decodeURIComponent(href.split('?text=')[1]);
+    expect(decoded).toContain('Hi Baker!');
     expect(decoded).toContain(req.request.body.fields.order_id);
     expect(decoded).toContain('Riya Sharma');
     expect(decoded).toContain('Christmas Special Box');
     expect(decoded).toContain('₹2,100');
     expect(decoded).toContain('https://maps.app.goo.gl/vizagpin123');
+  });
+
+  it('does not accept orders when the contact file is missing', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Loading pre-order details');
+    http.expectOne(LACREME_CONTACT_CONFIG_PATH).flush('Not found', { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Pre-order details are unavailable');
+    expect(el.querySelector('button[type="submit"]')).toBeNull();
+    http.expectNone('/api/leads');
+  });
+
+  it('does not accept orders when contact details are invalid', () => {
+    http.expectOne(LACREME_CONTACT_CONFIG_PATH).flush({ ...demoContact, whatsappNumber: 'not-a-number' });
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Pre-order details are unavailable');
+    expect(el.querySelector('button[type="submit"]')).toBeNull();
+    http.expectNone('/api/leads');
   });
 });

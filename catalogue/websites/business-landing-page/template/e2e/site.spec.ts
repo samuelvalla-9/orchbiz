@@ -129,6 +129,14 @@ test('has no axe WCAG 2.1 A/AA violations across all three fictional demos', asy
 
 test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe violations and submits end-to-end', async ({ page }) => {
   let submittedPayload: Record<string, unknown> | undefined;
+  await page.route('**/assets/demos/lacreme/contact.json', (route) =>
+    route.fulfill({ json: {
+      ownerName: 'Demo Baker',
+      greetingName: 'Baker',
+      upiNumber: '0000000000',
+      upiPayee: 'Example Payee',
+      whatsappNumber: '910000000000'
+    } }));
   await page.route('**/api/leads', async (route) => {
     submittedPayload = route.request().postDataJSON() as Record<string, unknown>;
     await route.fulfill({ status: 201, json: { leadId: 'lacreme-demo-lead', tenantId: 'lacreme', duplicate: false } });
@@ -156,9 +164,9 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
   await page.getByRole('button', { name: /Reserve Baking Slot · ₹2,100/i }).click();
 
   await expect(page.getByRole('heading', { name: /Thank you, Ananya Rao!/i })).toBeVisible();
-  await expect(page.getByText('8978889800')).toBeVisible();
+  await expect(page.getByText('0000000000')).toBeVisible();
   const waLink = page.getByRole('link', { name: /Send Payment Screenshot on WhatsApp/i });
-  await expect(waLink).toHaveAttribute('href', /^https:\/\/wa\.me\/918978889800\?text=/);
+  await expect(waLink).toHaveAttribute('href', /^https:\/\/wa\.me\/910000000000\?text=/);
   expect(submittedPayload).toMatchObject({
     tenantId: 'lacreme',
     sourcePage: '/lacreme',

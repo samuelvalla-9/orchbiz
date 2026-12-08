@@ -1,3 +1,4 @@
+@if (contactConfig(); as contact) {
 <div class="lc-page">
   <header class="lc-hero">
     <div class="lc-hero-inner">
@@ -5,7 +6,7 @@
 
       <div class="lc-brand">
         <span class="lc-script">La Crème</span>
-        <span class="lc-byline">By Mehek L Idnani · Visakhapatnam</span>
+        <span class="lc-byline">By {{ contact.ownerName }} · Visakhapatnam</span>
       </div>
 
       <h1 class="lc-title">Christmas Special &amp; Signature Pre-Orders</h1>
@@ -96,8 +97,8 @@
           </p>
           <div class="lc-upi-row">
             <div>
-              <span class="lc-upi-number">{{ upiNumber }}</span>
-              <span class="lc-upi-payee">{{ upiPayee }}</span>
+              <span class="lc-upi-number">{{ contact.upiNumber }}</span>
+              <span class="lc-upi-payee">{{ contact.upiPayee }}</span>
             </div>
             <button type="button" class="lc-copy-btn" (click)="copyUpiNumber()">
               {{ copiedUpi() ? 'Copied!' : 'Copy Number' }}
@@ -476,7 +477,7 @@
 
           <p class="lc-upi-footnote">
             No online gateway fee. After reserving, transfer exact total via UPI to
-            <strong>{{ upiNumber }}</strong> ({{ upiPayee }}) and share your screenshot on WhatsApp.
+            <strong>{{ contact.upiNumber }}</strong> ({{ contact.upiPayee }}) and share your screenshot on WhatsApp.
           </p>
         </form>
       </section>
@@ -484,7 +485,20 @@
   </main>
 
   <footer class="lc-footer">
-    <p><strong>La Crème</strong> by Mehek L Idnani · Visakhapatnam</p>
+    <p><strong>La Crème</strong> by {{ contact.ownerName }} · Visakhapatnam</p>
     <p class="lc-footer-sub">Christmas Pre-Order Desk · Powered by OrchBiz</p>
   </footer>
 </div>
+} @else if (contactConfigError()) {
+  <div class="lc-page">
+    <main class="lc-main">
+      <p class="lc-error-banner" role="alert">{{ contactConfigError() }}</p>
+    </main>
+  </div>
+} @else {
+  <div class="lc-page">
+    <main class="lc-main">
+      <p role="status">Loading pre-order details…</p>
+    </main>
+  </div>
+}

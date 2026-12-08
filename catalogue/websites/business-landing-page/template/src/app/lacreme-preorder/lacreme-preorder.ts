@@ -53,15 +53,35 @@ export interface ConfirmedOrder {
   whatsappUrl: string;
 }
 
+export interface LaCremeContact {
+  ownerName: string;
+  greetingName: string;
+  upiNumber: string;
+  upiPayee: string;
+  whatsappNumber: string;
+}
+
 export const LACREME_TENANT_ID = 'lacreme';
-export const LACREME_UPI_NUMBER = '8978889800';
-export const LACREME_UPI_PAYEE = 'Mehek Idnani';
-export const LACREME_WHATSAPP_NUMBER = '918978889800';
+export const LACREME_CONTACT_CONFIG_PATH = 'assets/demos/lacreme/contact.json';
 export const LACREME_DAILY_SLOT_CAPACITY = 10;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\+?[0-9()\s-]{10,18}$/;
 const MAPS_URL_PATTERN = /^https?:\/\/.+/i;
+
+function isLaCremeContact(value: unknown): value is LaCremeContact {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const contact = value as Record<string, unknown>;
+  const nonBlank = (field: unknown): field is string =>
+    typeof field === 'string' && field.trim().length > 0;
+  return nonBlank(contact['ownerName']) &&
+    nonBlank(contact['greetingName']) &&
+    nonBlank(contact['upiPayee']) &&
+    typeof contact['upiNumber'] === 'string' && /^\d{10}$/.test(contact['upiNumber']) &&
+    typeof contact['whatsappNumber'] === 'string' && /^[1-9]\d{6,14}$/.test(contact['whatsappNumber']);
+}
 
 const INITIAL_MENU: readonly BakeryMenuItem[] = [
   {
@@ -173,9 +193,9 @@ export class LaCremePreorderComponent implements OnInit {
   protected readonly menuItems: readonly BakeryMenuItem[] = INITIAL_MENU;
   protected readonly deliverySlots: readonly string[] = DELIVERY_SLOTS;
   protected readonly fulfilmentOptions = FULFILMENT_OPTIONS;
-  protected readonly upiNumber = LACREME_UPI_NUMBER;
-  protected readonly upiPayee = LACREME_UPI_PAYEE;
   protected readonly slotCapacity = LACREME_DAILY_SLOT_CAPACITY;
+  protected readonly contactConfig = signal<LaCremeContact | null>(null);
+  protected readonly contactConfigError = signal('');
 
   protected readonly minDateIso = this.formatIsoDate(this.offsetDays(1));
   protected readonly maxDateIso = this.formatIsoDate(this.offsetDays(30));
@@ -254,8 +274,26 @@ export class LaCremePreorderComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    document.title = 'La Crème by Mehek L Idnani · Christmas Pre-Order';
     this.setThemeMeta('#0B3B24');
+    this.http.get<unknown>(LACREME_CONTACT_CONFIG_PATH).subscribe({
+      next: (config) => {
+        if (!isLaCremeContact(config)) {
+          this.contactConfigError.set('Pre-order details are unavailable. Please contact the bakery.');
+          return;
+        }
+        const contact = {
+          ...config,
+          ownerName: config.ownerName.trim(),
+          greetingName: config.greetingName.trim(),
+          upiPayee: config.upiPayee.trim()
+        };
+        this.contactConfig.set(contact);
+        document.title = `La Crème by ${contact.ownerName} · Christmas Pre-Order`;
+      },
+      error: () => {
+        this.contactConfigError.set('Pre-order details are unavailable. Please contact the bakery.');
+      }
+    });
 
     this.orderForm.controls.deliveryDate.valueChanges.subscribe((val) => {
       if (val) {
@@ -339,6 +377,11 @@ export class LaCremePreorderComponent implements OnInit {
     if (this.isSubmitting()) {
       return;
     }
+    const contact = this.contactConfig();
+    if (!contact) {
+      this.submitError.set('Pre-order details are unavailable. Please contact the bakery.');
+      return;
+    }
 
     const lines = this.selectedLines();
     if (lines.length === 0) {
@@ -405,7 +448,7 @@ export class LaCremePreorderComponent implements OnInit {
       mapsLink,
       flatFloor,
       giftNote
-    });
+    }, contact);
 
     this.http.post<{ leadId?: string; duplicate?: boolean }>('/api/leads', payload).subscribe({
       next: (res) => {
@@ -444,8 +487,13 @@ export class LaCremePreorderComponent implements OnInit {
   }
 
   protected copyUpiNumber(): void {
+    const contact = this.contactConfig();
+    if (!contact) {
+      this.submitError.set('Pre-order details are unavailable. Please contact the bakery.');
+      return;
+    }
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(this.upiNumber).then(() => {
+      navigator.clipboard.writeText(contact.upiNumber).then(() => {
         this.copiedUpi.set(true);
         setTimeout(() => this.copiedUpi.set(false), 2500);
       }).catch(() => {
@@ -480,9 +528,9 @@ export class LaCremePreorderComponent implements OnInit {
     mapsLink: string;
     flatFloor: string;
     giftNote: string;
-  }): string {
+  }, contact: LaCremeContact): string {
     const lines = [
-      'Hi Mehek! I just reserved a La Crème pre-order and am sharing my UPI payment screenshot.',
+      `Hi ${contact.greetingName}! I just reserved a La Crème pre-order and am sharing my UPI payment screenshot.`,
       '',
       `Order ID: ${params.orderId}`,
       `Name: ${params.customerName}`,
@@ -496,7 +544,7 @@ export class LaCremePreorderComponent implements OnInit {
     if (params.giftNote) {
       lines.push(`Gift Note: ${params.giftNote}`);
     }
-    return `https://wa.me/${LACREME_WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+    return `https://wa.me/${contact.whatsappNumber}?text=${encodeURIComponent(lines.join('\n'))}`;
   }
 
   private conditionalMapsValidator() {
