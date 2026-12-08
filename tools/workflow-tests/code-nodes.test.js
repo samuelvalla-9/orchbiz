@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
+const { configureWorkflow } = require('../prepare-lacreme-demo');
 const root = process.argv[2] || path.resolve(__dirname, '..', '..');
 const load = d => JSON.parse(fs.readFileSync(path.join(root, 'catalogue', 'automations', d, d + '.workflow.json'), 'utf8'));
 const node = (wf, name) => wf.nodes.find(n => n.name === name).parameters.jsCode;
@@ -118,7 +119,7 @@ const laCremeEvent = {
   eventId: 'e-lc-1',
   occurredAt: '2026-12-07T17:15:00Z',
   tenantId: 'lacreme',
-  tenantName: 'La Crème by Mehek L Idnani',
+  tenantName: 'La Crème by Demo Baker',
   leadId: 'lead-lc-001',
   lead: {
     sourcePage: '/lacreme',
@@ -145,7 +146,21 @@ const laCremeEvent = {
     }
   }
 };
-nboOut = runAll(node(nbo, 'Validate and render'), [{ body: laCremeEvent }], nboSd);
+const demoContact = {
+  ownerName: 'Demo Baker',
+  greetingName: 'Baker',
+  upiNumber: '0000000000',
+  upiPayee: 'Example Payee',
+  whatsappNumber: '910000000000'
+};
+const missingContactState = {};
+assert.throws(() => runAll(node(nbo, 'Validate and render'), [{ body: laCremeEvent }], missingContactState),
+  /contact details are missing or invalid/);
+assert.deepStrictEqual(missingContactState.eventIds, []);
+assert.throws(() => configureWorkflow(nbo, { ...demoContact, upiNumber: 'invalid' }), /10-digit upiNumber/);
+assert.throws(() => configureWorkflow(nbo, { ...demoContact, whatsappNumber: 'invalid' }), /whatsappNumber/);
+const configuredNbo = configureWorkflow(nbo, demoContact);
+nboOut = runAll(node(configuredNbo, 'Validate and render'), [{ body: laCremeEvent }], nboSd);
 const lcMsg = nboOut[0].json;
 assert.strictEqual(lcMsg.action, 'send');
 assert.strictEqual(lcMsg.mode, 'live');
@@ -155,8 +170,9 @@ assert.ok(lcMsg.subject.includes('LC-20261208-4821'));
 assert.ok(lcMsg.subject.includes('₹2,100'));
 assert.ok(lcMsg.html.includes('#0B3B24'));
 assert.ok(lcMsg.html.includes('#D4AF37'));
-assert.ok(lcMsg.html.includes('8978889800'));
-assert.ok(lcMsg.html.includes('Mehek Idnani'));
+assert.ok(lcMsg.html.includes(demoContact.upiNumber));
+assert.ok(lcMsg.html.includes(demoContact.upiPayee));
+assert.ok(lcMsg.html.includes('By Demo Baker'));
 assert.ok(lcMsg.html.includes('Riya &lt;Sharma&gt;'));
 assert.ok(!lcMsg.html.includes('Riya <Sharma>'));
 assert.ok(lcMsg.html.includes('third-party courier apps'));
@@ -167,8 +183,9 @@ assert.ok(!lcMsg.html.includes('—') && !lcMsg.html.includes('&mdash;'));
 assert.ok(!lcMsg.html.includes('already pre-filled'));
 assert.ok(!lcMsg.text.includes('—'));
 assert.ok(lcMsg.text.includes('is correct.'));
-assert.ok(lcMsg.whatsappUrl.startsWith('https://wa.me/918978889800?text='));
+assert.ok(lcMsg.whatsappUrl.startsWith(`https://wa.me/${demoContact.whatsappNumber}?text=`));
 const waDecoded = decodeURIComponent(lcMsg.whatsappUrl.split('?text=')[1]);
+assert.ok(waDecoded.includes('Hi Baker!'));
 assert.ok(waDecoded.includes('LC-20261208-4821'));
 assert.ok(waDecoded.includes('Riya <Sharma>'));
 assert.ok(waDecoded.includes('Christmas Special Box'));
@@ -194,8 +211,13 @@ assert.strictEqual(lcMsg.sheetRow['Payment Status'], 'Pending Screenshot');
 assert.ok(lcMsg.sheetRow['Maps Link & Floor'].includes('https://maps.app.goo.gl/vizagdemo'));
 
 // Duplicate eventId ignored cleanly
-nboOut = runAll(node(nbo, 'Validate and render'), [{ body: laCremeEvent }], nboSd);
+nboOut = runAll(node(configuredNbo, 'Validate and render'), [{ body: laCremeEvent }], nboSd);
 assert.strictEqual(nboOut[0].json.action, 'duplicate-ignored');
 assert.strictEqual(nboOut[0].json.appendToSheet, false);
+
+const escapedNbo = configureWorkflow(nbo, { ...demoContact, ownerName: 'Demo $& <Baker>' });
+const escapedMsg = runAll(node(escapedNbo, 'Validate and render'), [{ body: laCremeEvent }], {})[0].json;
+assert.ok(escapedMsg.html.includes('Demo $&amp; &lt;Baker&gt;'));
+assert.ok(!escapedMsg.html.includes('Demo $& <Baker>'));
 
 console.log('PASS workflow code-node checks (CLE-01/02/03, DFU-01/02/03, NBO La Crème live email + sheet row)');

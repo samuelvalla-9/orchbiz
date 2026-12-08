@@ -47,7 +47,7 @@
   "knownLimitations": [
     "Blueprint implements email (dry-run/staging by default, with per-tenant live HTML + optional Google Sheets append override for lacreme); WhatsApp Cloud API, Telegram and Slack channels are not built yet.",
     "NBO-03 fallback is partial: email and Google Sheets failures are caught (`continueRegularOutput`) and logged, but there is no second notification channel yet.",
-    "Mode, staging recipient, and per-tenant overrides are constants in the 'Validate and render' node; edit sender address and Google Sheet ID after import.",
+    "La Crème's live override requires an ignored contact configuration and a generated workflow import; edit sender address and Google Sheet ID after import.",
     "WhatsApp Cloud API requires a client-owned Meta Business account and approved template; per-message fees apply."
   ],
   "rollbackApproach": "Set mode=dry-run or deactivate the workflow in n8n; alerts remain visible in the lead dashboard."
