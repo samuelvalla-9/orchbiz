@@ -8,20 +8,28 @@ export interface BakeryMenuItem {
   badge: string;
   inStock: boolean;
   visible: boolean;
+  dailyCap: number;
   maxQty: number;
   stockNote?: string;
   imageUrl?: string;
 }
 
 export interface KitchenState {
-  defaultDailyCap: number;
-  dateCaps: Record<string, number>;
-  bookedCounts: Record<string, number>;
+  dateItemCaps: Record<string, Record<string, number>>;
+  bookedByDateItem: Record<string, Record<string, number>>;
   menuItems: BakeryMenuItem[];
 }
 
-const KITCHEN_STORAGE_KEY = 'lacreme_kitchen_state_v1';
-export const DEFAULT_DAILY_SLOT_CAP = 10;
+const KITCHEN_STORAGE_KEY = 'lacreme_kitchen_state_v2';
+
+const DEFAULT_TOMORROW_BOOKED: Readonly<Record<string, number>> = {
+  'christmas-special-box': 3,
+  'the-brookie': 2,
+  'classic-nutella-scoopie': 1,
+  'matilda-cake': 1,
+  'red-velvet-cookie-tin': 0,
+  'kinder-bueno-tub': 0
+};
 
 export const DEFAULT_MENU_ITEMS: readonly BakeryMenuItem[] = [
   {
@@ -33,8 +41,8 @@ export const DEFAULT_MENU_ITEMS: readonly BakeryMenuItem[] = [
     badge: 'Christmas Special',
     inStock: true,
     visible: true,
-    maxQty: 4,
-    stockNote: 'Only 3 tins left for tomorrow'
+    dailyCap: 6,
+    maxQty: 4
   },
   {
     id: 'the-brookie',
@@ -45,6 +53,7 @@ export const DEFAULT_MENU_ITEMS: readonly BakeryMenuItem[] = [
     badge: 'Bestseller',
     inStock: true,
     visible: true,
+    dailyCap: 8,
     maxQty: 5
   },
   {
@@ -56,6 +65,7 @@ export const DEFAULT_MENU_ITEMS: readonly BakeryMenuItem[] = [
     badge: 'Popular',
     inStock: true,
     visible: true,
+    dailyCap: 6,
     maxQty: 5
   },
   {
@@ -67,6 +77,7 @@ export const DEFAULT_MENU_ITEMS: readonly BakeryMenuItem[] = [
     badge: 'Fan Favourite',
     inStock: true,
     visible: true,
+    dailyCap: 6,
     maxQty: 5
   },
   {
@@ -78,6 +89,7 @@ export const DEFAULT_MENU_ITEMS: readonly BakeryMenuItem[] = [
     badge: 'Signature',
     inStock: true,
     visible: true,
+    dailyCap: 5,
     maxQty: 4
   },
   {
@@ -89,6 +101,7 @@ export const DEFAULT_MENU_ITEMS: readonly BakeryMenuItem[] = [
     badge: 'Out of Stock',
     inStock: false,
     visible: true,
+    dailyCap: 0,
     maxQty: 0,
     stockNote: 'Sold out for tomorrow’s bake'
   }
@@ -104,6 +117,10 @@ function defaultTomorrowIso(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function clampCap(value: number): number {
+  return Math.max(0, Math.min(200, Math.floor(Number(value) || 0)));
+}
+
 @Injectable({ providedIn: 'root' })
 export class LaCremeKitchenStore {
   private readonly tomorrowIso = defaultTomorrowIso();
@@ -111,71 +128,189 @@ export class LaCremeKitchenStore {
 
   readonly state = this.stateSignal.asReadonly();
 
-  capForDate(dateIso: string): number {
-    const s = this.stateSignal();
-    const override = s.dateCaps[dateIso];
-    if (typeof override === 'number' && Number.isFinite(override) && override >= 0) {
-      return Math.floor(override);
-    }
-    return s.defaultDailyCap;
-  }
-
-  bookedForDate(dateIso: string): number {
-    const s = this.stateSignal();
-    if (Object.prototype.hasOwnProperty.call(s.bookedCounts, dateIso)) {
-      return Math.max(0, Math.floor(s.bookedCounts[dateIso]));
-    }
-    if (dateIso === this.tomorrowIso) {
-      return 4;
-    }
-    if (dateIso.endsWith('-12-24') || dateIso.endsWith('-12-25')) {
-      return 7;
-    }
-    return 2;
-  }
-
-  remainingForDate(dateIso: string): number {
-    return Math.max(0, this.capForDate(dateIso) - this.bookedForDate(dateIso));
-  }
-
   visibleMenuItems(): BakeryMenuItem[] {
     return this.stateSignal().menuItems.filter((item) => item.visible);
   }
 
-  recordBooking(dateIso: string): void {
-    const currentBooked = this.bookedForDate(dateIso);
-    this.updateState((prev) => ({
-      ...prev,
-      bookedCounts: { ...prev.bookedCounts, [dateIso]: currentBooked + 1 }
-    }));
+  hasItemDateOverride(dateIso: string, itemId: string): boolean {
+    const dayMap = this.stateSignal().dateItemCaps[dateIso];
+    return Boolean(dayMap && Object.prototype.hasOwnProperty.call(dayMap, itemId));
   }
 
-  setDefaultDailyCap(cap: number): void {
-    const clamped = Math.max(0, Math.min(200, Math.floor(Number(cap) || 0)));
-    this.updateState((prev) => ({ ...prev, defaultDailyCap: clamped }));
+  itemCapForDate(dateIso: string, itemId: string): number {
+    const s = this.stateSignal();
+    const item = s.menuItems.find((m) => m.id === itemId);
+    if (!item || !item.inStock) {
+      return 0;
+    }
+    const dayMap = s.dateItemCaps[dateIso];
+    if (dayMap && Object.prototype.hasOwnProperty.call(dayMap, itemId)) {
+      const override = dayMap[itemId];
+      if (typeof override === 'number' && Number.isFinite(override) && override >= 0) {
+        return Math.floor(override);
+      }
+    }
+    return Math.max(0, Math.floor(item.dailyCap));
   }
 
-  setDateCap(dateIso: string, cap: number): void {
-    const clamped = Math.max(0, Math.min(200, Math.floor(Number(cap) || 0)));
-    this.updateState((prev) => ({
-      ...prev,
-      dateCaps: { ...prev.dateCaps, [dateIso]: clamped }
-    }));
+  itemBookedForDate(dateIso: string, itemId: string): number {
+    const s = this.stateSignal();
+    const dayMap = s.bookedByDateItem[dateIso];
+    if (dayMap && Object.prototype.hasOwnProperty.call(dayMap, itemId)) {
+      return Math.max(0, Math.floor(dayMap[itemId]));
+    }
+    if (dateIso === this.tomorrowIso) {
+      return DEFAULT_TOMORROW_BOOKED[itemId] ?? 0;
+    }
+    return 0;
   }
 
-  clearDateCap(dateIso: string): void {
+  itemRemainingForDate(dateIso: string, itemId: string): number {
+    const cap = this.itemCapForDate(dateIso, itemId);
+    if (cap <= 0) {
+      return 0;
+    }
+    return Math.max(0, cap - this.itemBookedForDate(dateIso, itemId));
+  }
+
+  totalCapForDate(dateIso: string): number {
+    return this.visibleMenuItems().reduce(
+      (sum, item) => sum + this.itemCapForDate(dateIso, item.id),
+      0
+    );
+  }
+
+  totalBookedForDate(dateIso: string): number {
+    return this.visibleMenuItems().reduce(
+      (sum, item) => sum + Math.min(this.itemCapForDate(dateIso, item.id), this.itemBookedForDate(dateIso, item.id)),
+      0
+    );
+  }
+
+  totalRemainingForDate(dateIso: string): number {
+    return this.visibleMenuItems().reduce(
+      (sum, item) => sum + this.itemRemainingForDate(dateIso, item.id),
+      0
+    );
+  }
+
+  availableItemsCountForDate(dateIso: string): number {
+    return this.visibleMenuItems().filter(
+      (item) => this.itemRemainingForDate(dateIso, item.id) > 0
+    ).length;
+  }
+
+  recordOrderBookings(dateIso: string, lines: ReadonlyArray<{ id: string; qty: number }>): void {
+    if (!dateIso || lines.length === 0) {
+      return;
+    }
     this.updateState((prev) => {
-      const next = { ...prev.dateCaps };
-      delete next[dateIso];
-      return { ...prev, dateCaps: next };
+      const nextDay: Record<string, number> = { ...(prev.bookedByDateItem[dateIso] ?? {}) };
+      for (const line of lines) {
+        const current = this.itemBookedForDate(dateIso, line.id);
+        nextDay[line.id] = current + Math.max(0, Math.floor(line.qty));
+      }
+      return {
+        ...prev,
+        bookedByDateItem: {
+          ...prev.bookedByDateItem,
+          [dateIso]: nextDay
+        }
+      };
     });
   }
 
-  resetBookingsForDate(dateIso: string): void {
+  setItemDefaultCap(itemId: string, cap: number): void {
+    const clean = clampCap(cap);
     this.updateState((prev) => ({
       ...prev,
-      bookedCounts: { ...prev.bookedCounts, [dateIso]: 0 }
+      menuItems: prev.menuItems.map((item) => {
+        if (item.id !== itemId) return item;
+        return {
+          ...item,
+          dailyCap: clean,
+          inStock: clean > 0 ? true : item.inStock,
+          maxQty: clean > 0 ? Math.max(1, item.maxQty || 4) : item.maxQty
+        };
+      })
     }));
+  }
+
+  setItemDateCap(dateIso: string, itemId: string, cap: number): void {
+    const clean = clampCap(cap);
+    this.updateState((prev) => ({
+      ...prev,
+      dateItemCaps: {
+        ...prev.dateItemCaps,
+        [dateIso]: {
+          ...(prev.dateItemCaps[dateIso] ?? {}),
+          [itemId]: clean
+        }
+      }
+    }));
+  }
+
+  clearItemDateCap(dateIso: string, itemId: string): void {
+    this.updateState((prev) => {
+      const existing = prev.dateItemCaps[dateIso];
+      if (!existing) return prev;
+      const nextDay = { ...existing };
+      delete nextDay[itemId];
+      const nextCaps = { ...prev.dateItemCaps };
+      if (Object.keys(nextDay).length === 0) {
+        delete nextCaps[dateIso];
+      } else {
+        nextCaps[dateIso] = nextDay;
+      }
+      return { ...prev, dateItemCaps: nextCaps };
+    });
+  }
+
+  markItemDateFull(dateIso: string, itemId: string): void {
+    const booked = this.itemBookedForDate(dateIso, itemId);
+    this.setItemDateCap(dateIso, itemId, booked);
+  }
+
+  markDateClosed(dateIso: string): void {
+    const items = this.stateSignal().menuItems;
+    this.updateState((prev) => {
+      const nextDay: Record<string, number> = { ...(prev.dateItemCaps[dateIso] ?? {}) };
+      for (const item of items) {
+        nextDay[item.id] = this.itemBookedForDate(dateIso, item.id);
+      }
+      return {
+        ...prev,
+        dateItemCaps: {
+          ...prev.dateItemCaps,
+          [dateIso]: nextDay
+        }
+      };
+    });
+  }
+
+  resetDateBookings(dateIso: string): void {
+    const items = this.stateSignal().menuItems;
+    this.updateState((prev) => {
+      const nextDay: Record<string, number> = {};
+      for (const item of items) {
+        nextDay[item.id] = 0;
+      }
+      return {
+        ...prev,
+        bookedByDateItem: {
+          ...prev.bookedByDateItem,
+          [dateIso]: nextDay
+        }
+      };
+    });
+  }
+
+  clearDateOverrides(dateIso: string): void {
+    this.updateState((prev) => {
+      const nextCaps = { ...prev.dateItemCaps };
+      delete nextCaps[dateIso];
+      return { ...prev, dateItemCaps: nextCaps };
+    });
   }
 
   toggleItemVisible(itemId: string): void {
@@ -196,9 +331,18 @@ export class LaCremeKitchenStore {
         return {
           ...item,
           inStock: nextStock,
+          dailyCap: nextStock ? Math.max(1, item.dailyCap || 6) : item.dailyCap,
           maxQty: nextStock ? Math.max(1, item.maxQty || 4) : 0,
-          badge: nextStock && item.badge === 'Out of Stock' ? 'Available' : !nextStock ? 'Out of Stock' : item.badge,
-          stockNote: nextStock && item.stockNote?.toLowerCase().includes('sold out') ? undefined : item.stockNote
+          badge:
+            nextStock && item.badge === 'Out of Stock'
+              ? 'Available'
+              : !nextStock
+                ? 'Out of Stock'
+                : item.badge,
+          stockNote:
+            nextStock && item.stockNote?.toLowerCase().includes('sold out')
+              ? undefined
+              : item.stockNote
         };
       })
     }));
@@ -218,14 +362,17 @@ export class LaCremeKitchenStore {
     name: string;
     description: string;
     priceInr: number;
+    dailyCap: number;
     badge: string;
     stockNote?: string;
     imageUrl?: string;
   }): void {
-    const slug = draft.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'custom-bake';
+    const slug =
+      draft.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'custom-bake';
+    const cleanCap = Math.max(1, clampCap(draft.dailyCap || 6));
     const item: BakeryMenuItem = {
       id: `${slug}-${Date.now().toString(36)}`,
       name: draft.name.trim(),
@@ -234,7 +381,8 @@ export class LaCremeKitchenStore {
       badge: draft.badge.trim() || 'Special',
       inStock: true,
       visible: true,
-      maxQty: 4,
+      dailyCap: cleanCap,
+      maxQty: Math.min(5, cleanCap),
       stockNote: draft.stockNote?.trim() || undefined,
       imageUrl: this.safeImageUrl(draft.imageUrl)
     };
@@ -253,9 +401,8 @@ export class LaCremeKitchenStore {
 
   resetDefaults(): void {
     const fresh: KitchenState = {
-      defaultDailyCap: DEFAULT_DAILY_SLOT_CAP,
-      dateCaps: {},
-      bookedCounts: {},
+      dateItemCaps: {},
+      bookedByDateItem: {},
       menuItems: cloneDefaultItems()
     };
     this.stateSignal.set(fresh);
@@ -282,11 +429,30 @@ export class LaCremeKitchenStore {
     this.persistState(next);
   }
 
+  private sanitizeNestedRecord(raw: unknown): Record<string, Record<string, number>> {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return {};
+    }
+    const result: Record<string, Record<string, number>> = {};
+    for (const [dateKey, dayVal] of Object.entries(raw as Record<string, unknown>)) {
+      if (!dayVal || typeof dayVal !== 'object' || Array.isArray(dayVal)) {
+        continue;
+      }
+      const cleanDay: Record<string, number> = {};
+      for (const [itemKey, count] of Object.entries(dayVal as Record<string, unknown>)) {
+        if (typeof count === 'number' && Number.isFinite(count) && count >= 0) {
+          cleanDay[itemKey] = Math.floor(count);
+        }
+      }
+      result[dateKey] = cleanDay;
+    }
+    return result;
+  }
+
   private loadInitialState(): KitchenState {
     const fallback: KitchenState = {
-      defaultDailyCap: DEFAULT_DAILY_SLOT_CAP,
-      dateCaps: {},
-      bookedCounts: {},
+      dateItemCaps: {},
+      bookedByDateItem: {},
       menuItems: cloneDefaultItems()
     };
     try {
@@ -296,27 +462,35 @@ export class LaCremeKitchenStore {
       const raw = window.localStorage.getItem(KITCHEN_STORAGE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw) as Partial<KitchenState>;
-      const items = Array.isArray(parsed.menuItems) && parsed.menuItems.length > 0
-        ? parsed.menuItems.map((m) => ({
-            id: String(m.id ?? ''),
-            name: String(m.name ?? ''),
-            description: String(m.description ?? ''),
-            priceInr: Number(m.priceInr) > 0 ? Math.round(Number(m.priceInr)) : 500,
-            badge: String(m.badge ?? 'Available'),
-            inStock: Boolean(m.inStock),
-            visible: m.visible !== false,
-            maxQty: Number(m.maxQty) >= 0 ? Math.floor(Number(m.maxQty)) : 4,
-            stockNote: typeof m.stockNote === 'string' && m.stockNote.trim() ? m.stockNote.trim() : undefined,
-            imageUrl: this.safeImageUrl(m.imageUrl)
-          })).filter((m) => m.id && m.name)
-        : cloneDefaultItems();
+      const items =
+        Array.isArray(parsed.menuItems) && parsed.menuItems.length > 0
+          ? parsed.menuItems
+              .map((m) => ({
+                id: String(m.id ?? ''),
+                name: String(m.name ?? ''),
+                description: String(m.description ?? ''),
+                priceInr: Number(m.priceInr) > 0 ? Math.round(Number(m.priceInr)) : 500,
+                badge: String(m.badge ?? 'Available'),
+                inStock: Boolean(m.inStock),
+                visible: m.visible !== false,
+                dailyCap:
+                  typeof m.dailyCap === 'number' && m.dailyCap >= 0
+                    ? Math.floor(m.dailyCap)
+                    : m.inStock
+                      ? 6
+                      : 0,
+                maxQty: Number(m.maxQty) >= 0 ? Math.floor(Number(m.maxQty)) : 4,
+                stockNote:
+                  typeof m.stockNote === 'string' && m.stockNote.trim()
+                    ? m.stockNote.trim()
+                    : undefined,
+                imageUrl: this.safeImageUrl(m.imageUrl)
+              }))
+              .filter((m) => m.id && m.name)
+          : cloneDefaultItems();
       return {
-        defaultDailyCap:
-          typeof parsed.defaultDailyCap === 'number' && parsed.defaultDailyCap >= 0
-            ? Math.floor(parsed.defaultDailyCap)
-            : DEFAULT_DAILY_SLOT_CAP,
-        dateCaps: parsed.dateCaps && typeof parsed.dateCaps === 'object' ? { ...parsed.dateCaps } : {},
-        bookedCounts: parsed.bookedCounts && typeof parsed.bookedCounts === 'object' ? { ...parsed.bookedCounts } : {},
+        dateItemCaps: this.sanitizeNestedRecord(parsed.dateItemCaps),
+        bookedByDateItem: this.sanitizeNestedRecord(parsed.bookedByDateItem),
         menuItems: items.length > 0 ? items : cloneDefaultItems()
       };
     } catch {

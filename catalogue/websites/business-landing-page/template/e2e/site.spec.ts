@@ -146,21 +146,22 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
   await page.goto('/lacreme');
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Christmas Special');
-  await expect(page.getByText('6 of 10 baking slots left for tomorrow')).toBeVisible();
+  await expect(page.getByText('24 bakes left across 5 items for tomorrow')).toBeVisible();
+  await expect(page.getByText('6 of 8 left for tomorrow')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sold Out' })).toBeDisabled();
   await expect(page.getByText('Savings Corner')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBeLessThanOrEqual(390);
   await expectNoAxeViolations(page);
 
-  // Exercise Owner Kitchen Controls (daily cap + item visibility) with zero axe violations
+  // Exercise Owner Kitchen Controls (per-item daily cap + date override) with zero axe violations
   await page.getByRole('button', { name: 'Owner Kitchen Controls' }).click();
-  await expect(page.getByRole('heading', { name: /Daily Order Cap/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Per-Item Daily Caps & Pre-Order Menu' })).toBeVisible();
   await expectNoAxeViolations(page);
-  await page.getByRole('button', { name: '+1 Cap' }).click();
-  await expect(page.getByText('7 slots left')).toBeVisible();
+  await page.getByRole('button', { name: 'Increase default daily cap for The Brookie' }).click();
   await page.getByRole('button', { name: '← View Customer Page' }).click();
-  await expect(page.getByText('7 of 11 baking slots left for tomorrow')).toBeVisible();
+  await expect(page.getByText('7 of 9 left for tomorrow')).toBeVisible();
+  await expect(page.getByText('25 bakes left across 5 items for tomorrow')).toBeVisible();
 
   await page.getByRole('button', { name: /Add The Brookie/i }).click();
   await expect(page.getByRole('button', { name: /Reserve Baking Slot · ₹2,100/i })).toBeVisible();

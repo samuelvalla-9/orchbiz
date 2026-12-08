@@ -20,7 +20,7 @@ describe('LaCremePreorderComponent', () => {
   beforeEach(async () => {
     if (typeof window.localStorage?.removeItem === 'function') {
       window.localStorage.removeItem('lacreme_saved_addresses_v1');
-      window.localStorage.removeItem('lacreme_kitchen_state_v1');
+      window.localStorage.removeItem('lacreme_kitchen_state_v2');
     }
     window.history.replaceState({}, '', '/lacreme');
     await TestBed.configureTestingModule({
@@ -38,7 +38,7 @@ describe('LaCremePreorderComponent', () => {
     http.verify();
     if (typeof window.localStorage?.removeItem === 'function') {
       window.localStorage.removeItem('lacreme_saved_addresses_v1');
-      window.localStorage.removeItem('lacreme_kitchen_state_v1');
+      window.localStorage.removeItem('lacreme_kitchen_state_v2');
     }
     window.history.replaceState({}, '', '/');
   });
@@ -61,7 +61,9 @@ describe('LaCremePreorderComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('La Crème');
     expect(el.textContent).toContain('By Demo Baker');
-    expect(el.textContent).toContain('6 of 10 baking slots left for tomorrow');
+    expect(el.textContent).toContain('24 bakes left across 5 items for tomorrow');
+    expect(el.textContent).toContain('3 of 6 left for tomorrow');
+    expect(el.textContent).toContain('6 of 8 left for tomorrow');
     expect(el.textContent).toContain('Christmas Special Box');
     expect(el.textContent).toContain('The Brookie');
     expect(el.textContent).toContain('Classic Nutella Scoopie');
@@ -156,7 +158,7 @@ describe('LaCremePreorderComponent', () => {
     expect(el.textContent).toContain('Slot Reserved');
     expect(el.textContent).toContain(demoContact.upiNumber);
     expect(el.textContent).toContain(demoContact.upiPayee);
-    expect(el.textContent).toContain('5 of 10 baking slots left for tomorrow');
+    expect(el.textContent).toContain('22 bakes left across 5 items for tomorrow');
 
     const waBtn = el.querySelector('.lc-btn-whatsapp') as HTMLAnchorElement;
     expect(waBtn).not.toBeNull();
@@ -250,14 +252,28 @@ describe('LaCremePreorderComponent', () => {
     expect(el.textContent).toContain('Less sweet please');
   });
 
-  it('lets the owner hide/toggle menu items and hard-cap daily pre-order slots in Kitchen Controls', () => {
+  it('lets the owner customize per-item daily caps, cap individual items or whole dates, and hide menu items', () => {
     loadContact();
     const el: HTMLElement = fixture.nativeElement;
 
     // Open Owner Kitchen Controls
     (el.querySelector('.lc-kitchen-link') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(el.textContent).toContain('Daily Order Cap & Pre-Order Menu');
+    expect(el.textContent).toContain('Per-Item Daily Caps & Pre-Order Menu');
+
+    // Increase The Brookie default daily cap by +1 (8 -> 9 -> 7 left for tomorrow)
+    const incBrookieCap = el.querySelector(
+      'button[aria-label="Increase default daily cap for The Brookie"]'
+    ) as HTMLButtonElement;
+    incBrookieCap.click();
+    fixture.detectChanges();
+
+    // Cap Matilda Cake full for tomorrow without affecting other items
+    const capMatildaFull = el.querySelector(
+      'button[aria-label^="Cap Full for Matilda Cake"]'
+    ) as HTMLButtonElement;
+    capMatildaFull.click();
+    fixture.detectChanges();
 
     // Hide the first item (Christmas Special Box) from the pre-order menu
     const hideButtons = Array.from(el.querySelectorAll('.kc-item button')).filter(
@@ -266,31 +282,38 @@ describe('LaCremePreorderComponent', () => {
     hideButtons[0].click();
     fixture.detectChanges();
 
-    // Mark tomorrow's date full so the kitchen does not accept excess orders
-    const markFullBtn = el.querySelector('.kc-chip-warn') as HTMLButtonElement;
-    markFullBtn.click();
-    fixture.detectChanges();
-    expect(el.textContent).toContain('SLOTS FULL');
-
-    // Return to Customer Page
+    // Return to Customer Page and verify per-item cap updates independently
     (el.querySelector('.kc-back-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    // Hidden item is no longer listed on the customer menu
     expect(el.textContent).not.toContain('Christmas Special Box');
-    expect(el.textContent).toContain('The Brookie');
+    expect(el.textContent).toContain('7 of 9 left for tomorrow'); // The Brookie updated cap
+    expect(el.textContent).toContain('Sold out for tomorrow'); // Matilda Cake capped for date
+    // Still other items available so checkout is NOT closed yet
+    expect((el.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(false);
 
-    // Banner and submit button enforce the daily cap hard-stop
+    // Now reopen Kitchen Controls and mark the entire date closed
+    (el.querySelector('.lc-kitchen-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const markDateFullBtn = Array.from(el.querySelectorAll('button')).find(
+      (btn) => btn.textContent?.includes('Mark Whole Date Full')
+    ) as HTMLButtonElement;
+    markDateFullBtn.click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('ALL SOLD OUT');
+
+    // Return to Customer Page: banner and submit button enforce full-date hard stop
+    (el.querySelector('.kc-back-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
     expect(el.textContent).toContain('Slots Full:');
     const submitBtn = el.querySelector('button[type="submit"]') as HTMLButtonElement;
     expect(submitBtn.disabled).toBe(true);
     expect(submitBtn.textContent).toContain('Slots Full for Selected Date');
 
-    // Even if submit is attempted via form event, no POST /api/leads is sent
     const form = el.querySelector('form') as HTMLFormElement;
     form.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
-    expect(el.textContent).toContain('All pre-order slots for this date are full');
+    expect(el.textContent).toContain('All items are sold out for this date');
     http.expectNone('/api/leads');
   });
 });

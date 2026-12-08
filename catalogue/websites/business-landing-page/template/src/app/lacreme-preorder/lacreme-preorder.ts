@@ -25,7 +25,6 @@ import { LaCremeBillBarComponent } from './lacreme-bill-bar/lacreme-bill-bar';
 import { LaCremeKitchenControlsComponent } from './lacreme-kitchen-controls/lacreme-kitchen-controls';
 import {
   BakeryMenuItem,
-  DEFAULT_DAILY_SLOT_CAP,
   LaCremeKitchenStore
 } from './lacreme-kitchen.store';
 
@@ -68,7 +67,6 @@ export interface LaCremeContact {
 
 export const LACREME_TENANT_ID = 'lacreme';
 export const LACREME_CONTACT_CONFIG_PATH = 'assets/demos/lacreme/contact.json';
-export const LACREME_DAILY_SLOT_CAPACITY = DEFAULT_DAILY_SLOT_CAP;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\+?[0-9()\s-]{10,18}$/;
@@ -177,9 +175,12 @@ export class LaCremePreorderComponent implements OnInit {
 
   protected readonly selectedLines = computed<OrderedLineItem[]>(() => {
     const qtyMap = this.quantitiesMap();
+    const dateIso = this.selectedDateIso() || this.minDateIso;
     const lines: OrderedLineItem[] = [];
     for (const item of this.menuItems()) {
-      const qty = item.inStock ? (qtyMap[item.id] ?? 0) : 0;
+      const rem = this.kitchenStore.itemRemainingForDate(dateIso, item.id);
+      const maxAllowed = item.inStock && rem > 0 ? Math.min(item.maxQty > 0 ? item.maxQty : rem, rem) : 0;
+      const qty = Math.min(qtyMap[item.id] ?? 0, maxAllowed);
       if (qty > 0) {
         lines.push({
           id: item.id,
@@ -207,15 +208,15 @@ export class LaCremePreorderComponent implements OnInit {
 
   protected readonly selectedDateIso = signal(this.minDateIso);
 
-  protected readonly slotCapacity = computed(() =>
-    this.kitchenStore.capForDate(this.selectedDateIso() || this.minDateIso)
+  protected readonly totalRemainingForDate = computed(() =>
+    this.kitchenStore.totalRemainingForDate(this.selectedDateIso() || this.minDateIso)
   );
 
-  protected readonly slotsRemaining = computed(() =>
-    this.kitchenStore.remainingForDate(this.selectedDateIso() || this.minDateIso)
+  protected readonly availableItemsCount = computed(() =>
+    this.kitchenStore.availableItemsCountForDate(this.selectedDateIso() || this.minDateIso)
   );
 
-  protected readonly isDateFull = computed(() => this.slotsRemaining() <= 0);
+  protected readonly isDateFull = computed(() => this.totalRemainingForDate() <= 0);
 
   protected readonly selectedDateLabel = computed(() => {
     const iso = this.selectedDateIso() || this.minDateIso;
@@ -268,16 +269,50 @@ export class LaCremePreorderComponent implements OnInit {
     return this.orderForm.controls.fulfilmentType.value === 'Third-Party Courier Delivery';
   }
 
+  protected itemCap(item: BakeryMenuItem): number {
+    return this.kitchenStore.itemCapForDate(this.selectedDateIso() || this.minDateIso, item.id);
+  }
+
+  protected itemRemaining(item: BakeryMenuItem): number {
+    return this.kitchenStore.itemRemainingForDate(this.selectedDateIso() || this.minDateIso, item.id);
+  }
+
+  protected itemMaxSelectable(item: BakeryMenuItem): number {
+    const rem = this.itemRemaining(item);
+    if (!item.inStock || rem <= 0) {
+      return 0;
+    }
+    return Math.min(item.maxQty > 0 ? item.maxQty : rem, rem);
+  }
+
+  protected isItemAvailable(item: BakeryMenuItem): boolean {
+    return item.inStock && this.itemRemaining(item) > 0;
+  }
+
+  protected itemStockLabel(item: BakeryMenuItem): string {
+    if (!item.inStock) {
+      return item.stockNote ?? 'Sold out';
+    }
+    const rem = this.itemRemaining(item);
+    const cap = this.itemCap(item);
+    if (rem <= 0) {
+      return `Sold out for ${this.slotsBannerDateText()}`;
+    }
+    const base = `${rem} of ${cap} left for ${this.slotsBannerDateText()}`;
+    return item.stockNote ? `${base} · ${item.stockNote}` : base;
+  }
+
   protected quantityFor(itemId: string): number {
-    return this.quantitiesMap()[itemId] ?? 0;
+    return this.selectedLines().find((line) => line.id === itemId)?.qty ?? 0;
   }
 
   protected increment(item: BakeryMenuItem): void {
-    if (!item.inStock) {
+    const max = this.itemMaxSelectable(item);
+    if (max <= 0) {
       return;
     }
     const current = this.quantityFor(item.id);
-    if (current >= item.maxQty) {
+    if (current >= max) {
       return;
     }
     this.quantitiesMap.update((prev) => ({ ...prev, [item.id]: current + 1 }));
@@ -367,7 +402,7 @@ export class LaCremePreorderComponent implements OnInit {
     }
 
     if (this.isDateFull()) {
-      this.submitError.set('All pre-order slots for this date are full. Please choose another date.');
+      this.submitError.set('All items are sold out for this date. Please choose another date.');
       this.focusElement('#lc-date');
       return;
     }
@@ -377,6 +412,15 @@ export class LaCremePreorderComponent implements OnInit {
       this.cartError.set('Please select at least one bake from the menu above to reserve a slot.');
       this.focusElement('#menu-heading');
       return;
+    }
+
+    const targetDate = this.orderForm.controls.deliveryDate.value || this.minDateIso;
+    for (const line of lines) {
+      if (line.qty > this.kitchenStore.itemRemainingForDate(targetDate, line.id)) {
+        this.cartError.set(`Only ${this.kitchenStore.itemRemainingForDate(targetDate, line.id)} left for ${line.name} on the selected date.`);
+        this.focusElement('#menu-heading');
+        return;
+      }
     }
 
     if (this.orderForm.invalid) {
@@ -447,7 +491,7 @@ export class LaCremePreorderComponent implements OnInit {
     this.http.post<{ leadId?: string; duplicate?: boolean }>('/api/leads', payload).subscribe({
       next: (res) => {
         this.isSubmitting.set(false);
-        this.kitchenStore.recordBooking(raw.deliveryDate);
+        this.kitchenStore.recordOrderBookings(raw.deliveryDate, lines);
         this.confirmedOrder.set({
           orderId,
           leadId: res.leadId ?? orderId,
@@ -500,7 +544,7 @@ export class LaCremePreorderComponent implements OnInit {
     this.submitError.set('');
     this.cartError.set('');
     this.copiedUpi.set(false);
-    const firstAvailable = this.menuItems().find((item) => item.inStock);
+    const firstAvailable = this.menuItems().find((item) => this.isItemAvailable(item));
     this.quantitiesMap.set(firstAvailable ? { [firstAvailable.id]: 1 } : {});
     this.orderForm.patchValue({
       orderInstructions: '',

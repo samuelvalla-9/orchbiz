@@ -20,12 +20,12 @@
         @if (isDateFull()) {
           <span>
             <strong>Slots Full:</strong>
-            All {{ slotCapacity() }} baking slots for {{ slotsBannerDateText() }} are booked — please choose another date.
+            All items are sold out for {{ slotsBannerDateText() }} — please choose another date.
           </span>
         } @else {
           <span>
-            <strong>Daily Slots Remaining:</strong>
-            {{ slotsRemaining() }} of {{ slotCapacity() }} baking slots left for {{ slotsBannerDateText() }}
+            <strong>Live Daily Stock:</strong>
+            {{ totalRemainingForDate() }} bakes left across {{ availableItemsCount() }} {{ availableItemsCount() === 1 ? 'item' : 'items' }} for {{ slotsBannerDateText() }}
           </span>
         }
       </div>
@@ -166,67 +166,67 @@
               <li
                 class="lc-menu-item"
                 [class.lc-menu-item-selected]="quantityFor(item.id) > 0"
-                [class.lc-menu-item-oos]="!item.inStock"
+                [class.lc-menu-item-oos]="!isItemAvailable(item)"
               >
                 @if (item.imageUrl; as img) {
                   <img class="lc-item-thumb" [src]="img" [alt]="item.name" loading="lazy" />
                 }
                 <div class="lc-menu-info">
-                <div class="lc-menu-badges">
-                  <span class="lc-veg-mark" role="img" aria-label="Vegetarian" title="Vegetarian">
-                    <span class="lc-veg-dot" aria-hidden="true"></span>
-                  </span>
-                  <span class="lc-badge" [class.lc-badge-oos]="!item.inStock" [class.lc-badge-festive]="item.id === 'christmas-special-box'">
-                    {{ item.badge }}
-                  </span>
+                  <div class="lc-menu-badges">
+                    <span class="lc-veg-mark" role="img" aria-label="Vegetarian" title="Vegetarian">
+                      <span class="lc-veg-dot" aria-hidden="true"></span>
+                    </span>
+                    <span class="lc-badge" [class.lc-badge-oos]="!isItemAvailable(item)" [class.lc-badge-festive]="item.id === 'christmas-special-box' && isItemAvailable(item)">
+                      {{ isItemAvailable(item) ? item.badge : 'Sold Out' }}
+                    </span>
+                  </div>
+                  <h3 class="lc-item-name">{{ item.name }}</h3>
+                  <p class="lc-item-desc">{{ item.description }}</p>
+                  <div class="lc-item-meta">
+                    <span class="lc-item-price">₹{{ formatInr(item.priceInr) }}</span>
+                    <span class="lc-stock-note" [class.lc-stock-oos]="!isItemAvailable(item)">
+                      {{ itemStockLabel(item) }}
+                    </span>
+                  </div>
                 </div>
-                <h3 class="lc-item-name">{{ item.name }}</h3>
-                <p class="lc-item-desc">{{ item.description }}</p>
-                <div class="lc-item-meta">
-                  <span class="lc-item-price">₹{{ formatInr(item.priceInr) }}</span>
-                  @if (item.stockNote) {
-                    <span class="lc-stock-note" [class.lc-stock-oos]="!item.inStock">{{ item.stockNote }}</span>
+
+                <div class="lc-menu-control">
+                  @if (!isItemAvailable(item)) {
+                    <button type="button" class="lc-oos-btn" disabled aria-disabled="true">
+                      Sold Out
+                    </button>
+                  } @else if (quantityFor(item.id) === 0) {
+                    <button
+                      type="button"
+                      class="lc-add-btn"
+                      (click)="increment(item)"
+                      [attr.aria-label]="'Add ' + item.name + ' (₹' + formatInr(item.priceInr) + ')'"
+                    >
+                      + Add
+                    </button>
+                  } @else {
+                    <div class="lc-stepper" role="group" [attr.aria-label]="'Quantity for ' + item.name">
+                      <button
+                        type="button"
+                        class="lc-step-btn"
+                        (click)="decrement(item)"
+                        [attr.aria-label]="'Decrease quantity for ' + item.name"
+                      >
+                        −
+                      </button>
+                      <span class="lc-step-qty" aria-live="polite">{{ quantityFor(item.id) }}</span>
+                      <button
+                        type="button"
+                        class="lc-step-btn"
+                        [disabled]="quantityFor(item.id) >= itemMaxSelectable(item)"
+                        (click)="increment(item)"
+                        [attr.aria-label]="'Increase quantity for ' + item.name"
+                      >
+                        +
+                      </button>
+                    </div>
                   }
                 </div>
-              </div>
-
-              <div class="lc-menu-control">
-                @if (!item.inStock) {
-                  <button type="button" class="lc-oos-btn" disabled aria-disabled="true">
-                    Sold Out
-                  </button>
-                } @else if (quantityFor(item.id) === 0) {
-                  <button
-                    type="button"
-                    class="lc-add-btn"
-                    (click)="increment(item)"
-                    [attr.aria-label]="'Add ' + item.name + ' (₹' + formatInr(item.priceInr) + ')'"
-                  >
-                    + Add
-                  </button>
-                } @else {
-                  <div class="lc-stepper" role="group" [attr.aria-label]="'Quantity for ' + item.name">
-                    <button
-                      type="button"
-                      class="lc-step-btn"
-                      (click)="decrement(item)"
-                      [attr.aria-label]="'Decrease quantity for ' + item.name"
-                    >
-                      −
-                    </button>
-                    <span class="lc-step-qty" aria-live="polite">{{ quantityFor(item.id) }}</span>
-                    <button
-                      type="button"
-                      class="lc-step-btn"
-                      [disabled]="quantityFor(item.id) >= item.maxQty"
-                      (click)="increment(item)"
-                      [attr.aria-label]="'Increase quantity for ' + item.name"
-                    >
-                      +
-                    </button>
-                  </div>
-                }
-              </div>
               </li>
             }
           </ul>
@@ -273,7 +273,7 @@
                       <button
                         type="button"
                         class="lc-step-btn"
-                        [disabled]="line.qty >= menuItem.maxQty"
+                        [disabled]="line.qty >= itemMaxSelectable(menuItem)"
                         (click)="increment(menuItem)"
                         [attr.aria-label]="'Add one more ' + line.name + ' to cart'"
                       >
