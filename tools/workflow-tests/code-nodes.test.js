@@ -162,6 +162,11 @@ assert.ok(!lcMsg.html.includes('Riya <Sharma>'));
 assert.ok(lcMsg.html.includes('third-party courier apps'));
 assert.ok(lcMsg.html.includes('per km'));
 assert.ok(lcMsg.html.includes('tracking link upon dispatch'));
+assert.ok(lcMsg.html.includes('is correct.'));
+assert.ok(!lcMsg.html.includes('—') && !lcMsg.html.includes('&mdash;'));
+assert.ok(!lcMsg.html.includes('already pre-filled'));
+assert.ok(!lcMsg.text.includes('—'));
+assert.ok(lcMsg.text.includes('is correct.'));
 assert.ok(lcMsg.whatsappUrl.startsWith('https://wa.me/918978889800?text='));
 const waDecoded = decodeURIComponent(lcMsg.whatsappUrl.split('?text=')[1]);
 assert.ok(waDecoded.includes('LC-20261208-4821'));
@@ -175,14 +180,17 @@ assert.deepStrictEqual(Object.keys(lcMsg.sheetRow), [
   'Delivery Date & Slot',
   'Customer Name',
   'Phone',
-  'Items & Total',
+  'Items',
+  'Total',
   'Gift Note',
   'Maps Link & Floor',
   'Payment Status'
 ]);
 assert.strictEqual(lcMsg.sheetRow['Order ID'], 'LC-20261208-4821');
+assert.strictEqual(lcMsg.sheetRow['Phone'], "'+91 98765 43210");
+assert.strictEqual(lcMsg.sheetRow['Items'], 'Christmas Special Box × 1 (₹1,250), The Brookie × 1 (₹850)');
+assert.strictEqual(lcMsg.sheetRow['Total'], '₹2,100');
 assert.strictEqual(lcMsg.sheetRow['Payment Status'], 'Pending Screenshot');
-assert.ok(lcMsg.sheetRow['Items & Total'].includes('₹2,100'));
 assert.ok(lcMsg.sheetRow['Maps Link & Floor'].includes('https://maps.app.goo.gl/vizagdemo'));
 
 // Duplicate eventId ignored cleanly

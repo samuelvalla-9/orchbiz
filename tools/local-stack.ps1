@@ -473,19 +473,31 @@ function Invoke-VerifyPersistence {
     }
 }
 
+function Invoke-PutJsonUtf8 {
+    param(
+        [string]$Uri,
+        [hashtable]$Headers,
+        [hashtable]$Payload
+    )
+    # Windows PowerShell 5.1 encodes string bodies as Windows-1252 even with charset=utf-8; pass raw UTF-8 bytes.
+    $json = $Payload | ConvertTo-Json -Depth 6
+    $bodyBytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+    return Invoke-RestMethod -Method Put -Uri $Uri -Headers $Headers -ContentType 'application/json; charset=utf-8' -Body $bodyBytes -TimeoutSec 15
+}
+
 function Invoke-RegisterDemoTenant {
     $envMap = Assert-EnvReady
     Write-Section 'Register Fictional Demo Tenant (example-learning-studio)'
     $headers = @{ Authorization = ("Bearer {0}" -f $envMap['ORCHBIZ_ADMIN_TOKEN']) }
-    $body = @{
+    $payload = @{
         displayName       = 'Example Learning Studio'
         requiredFields    = @('full_name', 'email', 'course_interest')
         dedupeWindowHours = 24
         active            = $true
-    } | ConvertTo-Json
+    }
     $uri = ($BaseUrl.TrimEnd('/')) + '/api/admin/tenants/example-learning-studio'
-    $res = Invoke-RestMethod -Method Put -Uri $uri -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 15
-    Write-Host ("Registered tenant: {0} ({1})" -f $res.tenantId, $res.displayName) -ForegroundColor Green
+    $res = Invoke-PutJsonUtf8 -Uri $uri -Headers $headers -Payload $payload
+    Write-Host ("Registered tenant: {0} ({1})" -f $res.id, $res.displayName) -ForegroundColor Green
     Write-Host ''
     Write-Host 'Next (optional Step 7 Angular preview in a second terminal):' -ForegroundColor Cyan
     Write-Host '  Set-Location .\catalogue\websites\business-landing-page\template'
@@ -498,7 +510,7 @@ function Invoke-RegisterLaCremeTenant {
     $envMap = Assert-EnvReady
     Write-Section 'Register La Crème Pre-Order Demo Tenant (lacreme)'
     $headers = @{ Authorization = ("Bearer {0}" -f $envMap['ORCHBIZ_ADMIN_TOKEN']) }
-    $body = @{
+    $payload = @{
         displayName       = 'La Crème by Mehek L Idnani'
         requiredFields    = @('full_name', 'email', 'phone', 'items_summary', 'total_inr', 'delivery_date', 'delivery_slot')
         emailField        = 'email'
@@ -506,9 +518,9 @@ function Invoke-RegisterLaCremeTenant {
         dedupeWindowHours = 0
         active            = $true
         allowedIntents    = @('christmas-preorder', 'custom-order', 'delivery-question', 'other')
-    } | ConvertTo-Json
+    }
     $uri = ($BaseUrl.TrimEnd('/')) + '/api/admin/tenants/lacreme'
-    $res = Invoke-RestMethod -Method Put -Uri $uri -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 15
+    $res = Invoke-PutJsonUtf8 -Uri $uri -Headers $headers -Payload $payload
     Write-Host ("Registered tenant: {0} ({1})" -f $res.id, $res.displayName) -ForegroundColor Green
     Write-Host 'dedupeWindowHours=0 so repeat demo orders trigger fresh emails & Google Sheet rows.' -ForegroundColor DarkGray
     Write-Host ''

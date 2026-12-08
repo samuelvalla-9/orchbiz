@@ -79,9 +79,9 @@ Make sure Docker Desktop (Linux containers) is running, then run:
 
 1. Create a new Google Sheet named **La Crème — Morning Baking Checklist**.
 2. Rename the first tab to **`La Crème Daily Orders`** (exact spelling including accent `è`).
-3. Populate Row 1 headers (`A1:I1`) either by importing `docs/lacreme-daily-orders-template.csv` or pasting:
-   `Order ID` | `Created At` | `Delivery Date & Slot` | `Customer Name` | `Phone` | `Items & Total` | `Gift Note` | `Maps Link & Floor` | `Payment Status`
-4. Add Data Validation dropdown on `I2:I500` with options:
+3. Populate Row 1 headers (`A1:J1`) either by importing `docs/lacreme-daily-orders-template.csv` or pasting:
+   `Order ID` | `Created At` | `Delivery Date & Slot` | `Customer Name` | `Phone` | `Items` | `Total` | `Gift Note` | `Maps Link & Floor` | `Payment Status`
+4. Add Data Validation dropdown on `J2:J500` with options:
    - `Pending Screenshot`
    - `UPI Verified`
    - `Dispatched`
@@ -111,7 +111,7 @@ Make sure Docker Desktop (Linux containers) is running, then run:
      - *Note:* In Google Cloud Console → OAuth Client Authorized Redirect URIs, ensure `http://localhost:5678/rest/oauth2-credential/callback` is whitelisted and the **Google Sheets API** (and Google Drive API, if browsing sheets) is enabled.
 6. Update two operator values inside the imported workflow:
    - Open **Validate and render** → change `CONFIG.tenantOverrides.lacreme.fromAddress` from `orchbiz-staging@example.com` to your verified SMTP sender address (e.g., `La Crème Pre-Orders <your-address@gmail.com>`).
-   - Open **Append to La Crème Daily Orders** → replace `REPLACE_WITH_GOOGLE_SHEET_ID` with the `<SPREADSHEET_ID>` from Step 4, and confirm the Sheet Name resolves to `La Crème Daily Orders` with all 9 mapped columns.
+   - Open **Append to La Crème Daily Orders** → replace `REPLACE_WITH_GOOGLE_SHEET_ID` with the `<SPREADSHEET_ID>` from Step 4, and confirm the Sheet Name resolves to `La Crème Daily Orders` with all 10 mapped columns.
 7. Click **Save** and switch the workflow **Active / Published**.
 
 ---
@@ -142,7 +142,7 @@ Open **<http://localhost:4200/lacreme>** in Chrome (press `F12` → Toggle Devic
    - [ ] **Lead API & Outbox:** Wait ~6 seconds, then run `.\tools\local-stack.bat inspect` → confirms `Tenant lacreme: 1 total lead(s)` with `notification=SENT`.
    - [ ] **n8n Executions:** Open `http://localhost:5678` → Executions → latest run is green **Success**, with both `Email confirmation (SMTP)` and `Append to La Crème Daily Orders` executed.
    - [ ] **Real Inbox Email (Gmail Desktop + Mobile):** Arrives within seconds with `#0B3B24` & `#D4AF37` header, Order ID, itemized summary, `₹2,100`, UPI `8978889800` (`Mehek Idnani`), 3-point delivery notice, and clicking **Send Payment Screenshot on WhatsApp →** opens `wa.me/918978889800` with the Order ID, Name, Items, Total, Date/Slot, and Maps link pre-filled.
-   - [ ] **Google Sheet Row:** New row appears in `La Crème Daily Orders` with all 9 columns filled cleanly and Column I (`Payment Status`) set to `Pending Screenshot` as an active dropdown.
+   - [ ] **Google Sheet Row:** New row appears in `La Crème Daily Orders` with all 10 columns filled cleanly and Column J (`Payment Status`) set to `Pending Screenshot` as an active dropdown.
 
 ### Test Run B — Repeat Order Check (`dedupeWindowHours = 0`) & Self Pick-Up
 1. Click **Place Another Pre-Order**, switch Order Type to **Self Pick-Up / Own Delivery** (confirm Maps Link & Flat/Floor inputs hide cleanly), select `Matilda Cake (₹680)`, and submit with the **same email and phone** as Test Run A.

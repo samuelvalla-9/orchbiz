@@ -65,7 +65,7 @@ Before giving Mehek a public URL for real customers, confirm 4 quick details wit
      - Host: `smtp.gmail.com` · Port: `465` (SSL/TLS) · User: your Gmail · Password: a 16-char **Google App Password** (Google Account → Security → 2-Step Verification → App passwords).
    - **Google Sheets OAuth2** (`GOOGLE_SHEETS_OAUTH2_REF`):
      - Click **Sign in with Google** directly in n8n Cloud (1-click OAuth—no manual Google Cloud Console setup needed on n8n Cloud!).
-4. Create the Google Sheet **`La Crème — Morning Baking Checklist`** with tab **`La Crème Daily Orders`** and the 9 columns + `Payment Status` dropdown (`Pending Screenshot`, `UPI Verified`, `Dispatched`) using `docs/lacreme-demo-runbook.md` Step 2.
+4. Create the Google Sheet **`La Crème — Morning Baking Checklist`** with tab **`La Crème Daily Orders`** and the 10 columns + `Payment Status` dropdown (`Pending Screenshot`, `UPI Verified`, `Dispatched`) using `docs/lacreme-demo-runbook.md` Step 2.
    - **Share the sheet with Mehek's Gmail as `Editor`** (keep **yourself as Owner** during the 14-day trial).
 5. In the imported n8n workflow:
    - Open **Validate and render** → set `CONFIG.tenantOverrides.lacreme.fromAddress` to `La Crème Pre-Orders <your-gmail@gmail.com>`.

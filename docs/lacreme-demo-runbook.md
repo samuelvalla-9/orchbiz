@@ -28,14 +28,14 @@ Verify the tenant is registered:
 
 1. Create a new Google Sheet named **La Crème — Morning Baking Checklist**.
 2. Rename the first tab to exactly: **`La Crème Daily Orders`**.
-3. Paste the header row in **Row 1** (`A1:I1`) — or import `docs/lacreme-daily-orders-template.csv`:
+3. Paste the header row in **Row 1** (`A1:J1`) — or import `docs/lacreme-daily-orders-template.csv`:
 
-   | A | B | C | D | E | F | G | H | I |
-   |---|---|---|---|---|---|---|---|---|
-   | `Order ID` | `Created At` | `Delivery Date & Slot` | `Customer Name` | `Phone` | `Items & Total` | `Gift Note` | `Maps Link & Floor` | `Payment Status` |
+   | A | B | C | D | E | F | G | H | I | J |
+   |---|---|---|---|---|---|---|---|---|---|
+   | `Order ID` | `Created At` | `Delivery Date & Slot` | `Customer Name` | `Phone` | `Items` | `Total` | `Gift Note` | `Maps Link & Floor` | `Payment Status` |
 
-4. **Add the Payment Status dropdown (`I2:I500`)**:
-   - Select column `I2:I500` → **Insert → Dropdown** (or **Data → Data validation → Add rule**).
+4. **Add the Payment Status dropdown (`J2:J500`)**:
+   - Select column `J2:J500` → **Insert → Dropdown** (or **Data → Data validation → Add rule**).
    - Choose **Dropdown** with options:
      - `Pending Screenshot` (amber/gold pill)
      - `UPI Verified` (forest green pill)
@@ -49,7 +49,7 @@ Verify the tenant is registered:
      const sheet = ss.getSheetByName('La Crème Daily Orders') || ss.getActiveSheet().setName('La Crème Daily Orders');
      const headers = [
        'Order ID', 'Created At', 'Delivery Date & Slot', 'Customer Name',
-       'Phone', 'Items & Total', 'Gift Note', 'Maps Link & Floor', 'Payment Status'
+       'Phone', 'Items', 'Total', 'Gift Note', 'Maps Link & Floor', 'Payment Status'
      ];
      sheet.getRange(1, 1, 1, headers.length).setValues([headers])
        .setBackground('#0B3B24').setFontColor('#D4AF37').setFontWeight('bold');
@@ -57,7 +57,7 @@ Verify the tenant is registered:
      const rule = SpreadsheetApp.newDataValidation()
        .requireValueInList(['Pending Screenshot', 'UPI Verified', 'Dispatched'], true)
        .setAllowInvalid(false).build();
-     sheet.getRange('I2:I500').setDataValidation(rule);
+     sheet.getRange('J2:J500').setDataValidation(rule);
      sheet.autoResizeColumns(1, headers.length);
    }
    ```
@@ -105,4 +105,4 @@ Open **<http://localhost:4200/lacreme>** (or toggle Chrome DevTools mobile view 
 4. Click **Reserve Baking Slot · ₹…**:
    - **On-page confirmation** renders immediately with unique `Order ID`, UPI `8978889800` (`Mehek Idnani`), Copy button, and pre-filled One-Tap WhatsApp CTA (`https://wa.me/918978889800?text=...`).
    - **Within ~5–10 seconds**, the dark green & gold branded confirmation email lands in your inbox with the Order ID, itemized total, UPI instructions, One-Tap WhatsApp button, and 3-point delivery notice.
-   - **In Google Sheets**, a new row appears in `La Crème Daily Orders` with all 9 columns populated and `Payment Status` set to `Pending Screenshot`.
+   - **In Google Sheets**, a new row appears in `La Crème Daily Orders` with all 10 columns populated and `Payment Status` set to `Pending Screenshot`.
