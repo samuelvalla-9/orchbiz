@@ -60,6 +60,7 @@ describe('LaCremePreorderComponent', () => {
     loadContact();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('La Crème');
+    expect(el.textContent).toContain('After-Hours & Next-Day Pre-Orders');
     expect(el.textContent).toContain('By Demo Baker');
     expect(el.textContent).toContain('24 bakes left across 5 items for tomorrow');
     expect(el.textContent).toContain('3 of 6 left for tomorrow');
