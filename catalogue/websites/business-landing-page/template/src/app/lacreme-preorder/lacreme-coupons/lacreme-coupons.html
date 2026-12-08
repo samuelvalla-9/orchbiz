@@ -1,0 +1,80 @@
+<section class="sc-card" aria-labelledby="savings-heading">
+  <p class="sc-eyebrow" id="savings-heading">Savings Corner</p>
+
+  @if (appliedCoupon(); as active) {
+    <div class="sc-applied-row" role="status">
+      <div class="sc-applied-left">
+        <span class="sc-tag-icon" aria-hidden="true">🏷</span>
+        <div>
+          <strong class="sc-applied-title">
+            {{ active.code }} applied · You save ₹{{ formatInr(activeDiscount()) }}
+          </strong>
+          <span class="sc-applied-sub">Plus ₹0 gateway fee on direct UPI</span>
+        </div>
+      </div>
+      <button type="button" class="sc-remove-btn" (click)="removeCoupon()">Remove</button>
+    </div>
+  } @else {
+    <button
+      type="button"
+      class="sc-trigger"
+      [attr.aria-expanded]="drawerOpen()"
+      aria-controls="lc-coupon-panel"
+      (click)="toggleDrawer()"
+    >
+      <span class="sc-trigger-left">
+        <span class="sc-tag-icon" aria-hidden="true">🏷</span>
+        <span class="sc-trigger-copy">
+          <strong>Apply Coupon</strong>
+          <small>View all coupons ({{ coupons.length }} available) ›</small>
+        </span>
+      </span>
+      <span class="sc-chevron" aria-hidden="true">{{ drawerOpen() ? '−' : '›' }}</span>
+    </button>
+  }
+
+  @if (drawerOpen()) {
+    <div id="lc-coupon-panel" class="sc-panel">
+      <div class="sc-input-row">
+        <label class="visually-hidden" for="lc-coupon-code">Enter coupon code</label>
+        <input
+          id="lc-coupon-code"
+          name="couponCode"
+          type="text"
+          [value]="codeInput()"
+          (input)="onCodeInput($event)"
+          placeholder="Enter code (e.g. XMAS100)"
+          autocorrect="off"
+          autocapitalize="characters"
+          spellcheck="false"
+        />
+        <button type="button" class="sc-apply-btn" (click)="applyTypedCode()">Apply</button>
+      </div>
+
+      @if (codeError()) {
+        <p class="sc-error" role="alert">{{ codeError() }}</p>
+      }
+
+      <ul class="sc-list">
+        @for (coupon of coupons; track coupon.code) {
+          <li class="sc-item" [class.sc-item-locked]="!isEligible(coupon)">
+            <div class="sc-item-info">
+              <span class="sc-code-pill">{{ coupon.code }}</span>
+              <strong class="sc-item-title">{{ coupon.title }}</strong>
+              <span class="sc-item-desc">{{ coupon.description }}</span>
+            </div>
+            <button
+              type="button"
+              class="sc-pick-btn"
+              [disabled]="!isEligible(coupon)"
+              (click)="selectCoupon(coupon)"
+              [attr.aria-label]="'Apply coupon ' + coupon.code"
+            >
+              {{ isEligible(coupon) ? 'Apply' : 'Add ₹' + formatInr(coupon.minOrderInr - subtotalInr()) }}
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</section>
