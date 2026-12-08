@@ -65,4 +65,4 @@ For a **fast-track, low-token website prototype** you can tweak and upgrade to p
 - [Agent handoffs and approval gates](docs/agent-workflow.md)
 - [Setup, trial run and capability matrix](docs/orchbiz-setup-and-trial-run-guide.md)
 - [Manual test runbook](docs/manual-test-runbook.md)
-- [La Crème Christmas pre-order setup & demo guide](docs/lacreme-setup-and-demo-guide.md) · [14-day trial prerequisites](docs/lacreme-14-day-trial-prerequisites.md) · [14-day free production trial guide](docs/lacreme-14-day-free-trial-deployment.md)
+- [La Crème Christmas pre-order setup & demo guide](docs/lacreme-setup-and-demo-guide.md) · [Client pitch & discovery playbook](docs/lacreme-client-pitch-and-discovery-playbook.md) · [14-day trial prerequisites](docs/lacreme-14-day-trial-prerequisites.md) · [14-day free production trial guide](docs/lacreme-14-day-free-trial-deployment.md)
