@@ -220,4 +220,34 @@ const escapedMsg = runAll(node(escapedNbo, 'Validate and render'), [{ body: laCr
 assert.ok(escapedMsg.html.includes('Demo $&amp; &lt;Baker&gt;'));
 assert.ok(!escapedMsg.html.includes('Demo $& <Baker>'));
 
+// Coupon discount, order instructions, and saved address label
+const couponEvent = {
+  ...laCremeEvent,
+  eventId: 'e-lc-coupon',
+  lead: {
+    ...laCremeEvent.lead,
+    fields: {
+      ...laCremeEvent.lead.fields,
+      subtotal_inr: 2100,
+      coupon_code: 'XMAS100',
+      discount_inr: 100,
+      total_inr: 2000,
+      address_label: 'Home',
+      order_instructions: 'Less sweet, keep ribbon separate'
+    }
+  }
+};
+const couponMsg = runAll(node(configuredNbo, 'Validate and render'), [{ body: couponEvent }], {})[0].json;
+assert.ok(couponMsg.subject.includes('₹2,000'));
+assert.ok(couponMsg.html.includes('Coupon (XMAS100)'));
+assert.ok(couponMsg.html.includes('-₹100'));
+assert.ok(couponMsg.html.includes('Less sweet, keep ribbon separate'));
+assert.ok(couponMsg.html.includes('[Home] Flat 302'));
+assert.strictEqual(couponMsg.sheetRow['Total'], '₹2,000');
+assert.ok(couponMsg.sheetRow['Gift Note'].includes('Instructions: Less sweet, keep ribbon separate'));
+assert.ok(couponMsg.sheetRow['Maps Link & Floor'].includes('[Home] Flat 302'));
+const couponWaDecoded = decodeURIComponent(couponMsg.whatsappUrl.split('?text=')[1]);
+assert.ok(couponWaDecoded.includes('Coupon: XMAS100 (-₹100)'));
+assert.ok(couponWaDecoded.includes('Instructions: Less sweet, keep ribbon separate'));
+
 console.log('PASS workflow code-node checks (CLE-01/02/03, DFU-01/02/03, NBO La Crème live email + sheet row)');
