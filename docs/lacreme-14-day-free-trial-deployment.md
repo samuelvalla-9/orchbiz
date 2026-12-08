@@ -1,8 +1,11 @@
 # La Crème — 14-Day Free Production Trial Deployment Guide (₹0 / \$0 Cost)
 
-This guide shows how to deploy a **real, public, 24/7 mobile-friendly production site** for La Crème by Mehek L Idnani for a **14-day free proof-of-value trial at ₹0 / \$0 hosting cost**, while keeping full control of the infrastructure until paid work is agreed.
+This guide shows how to deploy a **real, public, 24/7 mobile-friendly production site** for La Crème for a **14-day free proof-of-value trial at ₹0 / \$0 hosting cost**, while keeping full control of the infrastructure until paid work is agreed.
 
-> **Goal:** Let Mehek put a real link in her Instagram bio / Stories for 14 days, receive real after-hours Christmas pre-orders, real branded confirmation emails, and real rows in her Morning Baking Checklist Google Sheet—with **zero hosting spend** during the trial and **zero code rewrite** when upgrading to a paid production setup.
+> **Goal:** Let the owner put a real link in the business's Instagram bio / Stories for 14 days, receive real after-hours Christmas pre-orders, real branded confirmation emails, and real rows in the Morning Baking Checklist Google Sheet—with **zero hosting spend** during the trial and **zero code rewrite** when upgrading to a paid production setup.
+
+> Production deployment still requires Gate 2 approval and explicit operator execution. This
+> guide does not authorize deployment or live external messages.
 
 ---
 
@@ -18,20 +21,22 @@ Every layer uses legitimate free tiers (no paid plans required for 14 days) and 
 | **Keep-Warm Ping** *(optional)* | **UptimeRobot (Free)** or **cron-job.org** | **\$0** | Pings `/actuator/health` every 10 min so Render Free doesn't cold-start for after-hours customers |
 | **Workflow Engine** | **n8n Cloud (14-Day Free Trial)** | **\$0** | Runs `notify-business-owner.workflow.json` 24/7 over HTTPS with zero local laptop dependency |
 | **Transactional Email** | **Gmail SMTP (App Password)** | **\$0** | Sends up to 500 branded HTML confirmation emails/day |
-| **Morning Baking Sheet** | **Google Sheets** | **\$0** | Live `"La Crème Daily Orders"` checklist shared with Mehek as Editor |
+| **Morning Baking Sheet** | **Google Sheets** | **\$0** | Live `"La Crème Daily Orders"` checklist shared with the owner as Editor |
 
 > **Why not run from your laptop with a tunnel?** Customers browse Instagram at 11:30 PM–1:00 AM. If your laptop sleeps, orders fail. The cloud stack above stays online 24/7 for all 14 days at **\$0**.
 
 ---
 
-## 2. Pre-Launch Alignment With Mehek (10 Minutes Before Deploying)
+## 2. Pre-Launch Alignment With the Owner (10 Minutes Before Deploying)
 
-Before giving Mehek a public URL for real customers, confirm 4 quick details with her (and update `catalogue/websites/business-landing-page/template/src/app/lacreme-preorder/lacreme-preorder.ts` if anything changed):
+Before giving the owner a public URL for real customers, confirm four details (update the menu
+and slots in `catalogue/websites/business-landing-page/template/src/app/lacreme-preorder/lacreme-preorder.ts`
+and contact details in the ignored file described in the [demo runbook](lacreme-demo-runbook.md)):
 
 1. **Final Christmas menu items, descriptions & exact ₹ prices** (`INITIAL_MENU`).
 2. **Daily baking slot cap & time windows** (`LACREME_DAILY_SLOT_CAPACITY`, `DELIVERY_SLOTS`).
-3. **UPI number & payee name** (`8978889800` · `Mehek Idnani`) and **WhatsApp number** (`918978889800`).
-4. **Mehek's Gmail address** (to share the `"La Crème Daily Orders"` Google Sheet as Editor).
+3. **UPI number & payee name** and **WhatsApp number**, configured in the ignored contact file.
+4. **The owner's Gmail address** (to share the `"La Crème Daily Orders"` Google Sheet as Editor).
 
 ---
 
@@ -56,7 +61,7 @@ Before giving Mehek a public URL for real customers, confirm 4 quick details wit
 ### Step B — Start 14-Day Free Trial on n8n Cloud & Activate Workflow
 
 1. Sign up at **<https://n8n.io>** → **Start 14-day free trial** (matches your exact 14-day client trial window).
-2. Import **`catalogue/automations/notify-business-owner/notify-business-owner.workflow.json`**.
+2. Prepare the ignored contact file and workflow using the [demo runbook](lacreme-demo-runbook.md), then import **`.lacreme-demo\notify-business-owner.configured.workflow.json`**.
 3. Create & bind the 3 credentials inside n8n Cloud:
    - **Header Auth** (`LEAD_EVENTS_WEBHOOK_HEADER_REF`):
      - Name: `X-OrchBiz-Token`
@@ -66,7 +71,7 @@ Before giving Mehek a public URL for real customers, confirm 4 quick details wit
    - **Google Sheets OAuth2** (`GOOGLE_SHEETS_OAUTH2_REF`):
      - Click **Sign in with Google** directly in n8n Cloud (1-click OAuth—no manual Google Cloud Console setup needed on n8n Cloud!).
 4. Create the Google Sheet **`La Crème — Morning Baking Checklist`** with tab **`La Crème Daily Orders`** and the 10 columns (`Order ID` | `Created At` | `Delivery Date & Slot` | `Customer Name` | `Phone` | `Items` | `Total` | `Gift Note` | `Maps Link & Floor` | `Payment Status`, dropdown on `J2:J500`) using [lacreme-demo-runbook.md](lacreme-demo-runbook.md) Step 2. *(Phone numbers starting with `+` are automatically prefixed with `'` by the n8n workflow so Google Sheets never treats them as formulas.)*
-   - **Share the sheet with Mehek's Gmail as `Editor`** (keep **yourself as Owner** during the 14-day trial).
+   - **Share the sheet with the owner's Gmail as `Editor`** (keep **yourself as Owner** during the 14-day trial).
 5. In the imported n8n workflow:
    - Open **Validate and render** → set `CONFIG.tenantOverrides.lacreme.fromAddress` to `La Crème Pre-Orders <your-gmail@gmail.com>`.
    - Open **Append to La Crème Daily Orders** → paste your Google **Spreadsheet ID**.
@@ -108,8 +113,9 @@ Before giving Mehek a public URL for real customers, confirm 4 quick details wit
    ```powershell
    $adminToken = '<your-ORCHBIZ_ADMIN_TOKEN>'
    $apiBase = 'https://<your-service>.onrender.com'
+   $contact = Get-Content 'catalogue\websites\business-landing-page\template\public\assets\demos\lacreme\contact.json' -Raw -Encoding UTF8 | ConvertFrom-Json
    $json = @{
-     displayName       = 'La Crème by Mehek L Idnani'
+     displayName       = 'La Crème by ' + $contact.ownerName
      requiredFields    = @('full_name', 'email', 'phone', 'items_summary', 'total_inr', 'delivery_date', 'delivery_slot')
      emailField        = 'email'
      phoneField        = 'phone'
@@ -132,7 +138,7 @@ Before giving Mehek a public URL for real customers, confirm 4 quick details wit
 
 ### Step D — Deploy Frontend on Vercel (Free) With Clean URL & API Proxy
 
-Using Vercel's rewrite rules keeps `/api/leads` **same-origin** (zero CORS issues, zero Angular code edits) and redirects `/` straight to `/lacreme` so Mehek gets a short, clean link for Instagram.
+Using Vercel's rewrite rules keeps `/api/leads` **same-origin** (zero CORS issues, zero Angular code edits) and redirects `/` straight to `/lacreme` so the owner gets a short, clean link for Instagram.
 
 1. Create a temporary deployment folder or commit `vercel.json` inside `catalogue/websites/business-landing-page/template/vercel.json`:
 
@@ -155,24 +161,26 @@ Using Vercel's rewrite rules keeps `/api/leads` **same-origin** (zero CORS issue
    - **Branch:** `LC_Pitch` (or `main`)
    - **Root Directory:** `catalogue/websites/business-landing-page/template`
    - **Framework Preset:** `Angular`
-   - **Build Command:** `npm run build`
+   - Set the project environment variable `LACREME_CONTACT_JSON` to the complete contents of the ignored `contact.json`. The site serves these details publicly, so do not include passwords or API credentials.
+   - **Build Command:** `node -e "const fs=require('fs');const config=JSON.parse(process.env.LACREME_CONTACT_JSON);fs.mkdirSync('public/assets/demos/lacreme',{recursive:true});fs.writeFileSync('public/assets/demos/lacreme/contact.json',JSON.stringify(config))" && npm run build`
    - **Output Directory:** `dist/orchbiz-website-template/browser`
+   - A build from Git alone does not include the ignored contact file; the environment variable and build step above are required for `/lacreme`.
 3. Deploy and set your Project Name to something clean like `lacreme-preorder` → gives you:
    **`https://lacreme-preorder.vercel.app`**
 4. Go back to Render → update `ORCHBIZ_ALLOWED_ORIGINS` to `https://lacreme-preorder.vercel.app` (no trailing slash) and redeploy if changed.
 
 ---
 
-### Step E — Live Production Smoke Test (Before Handing Link to Mehek)
+### Step E — Live Production Smoke Test (Before Handing the Link to the Owner)
 
 Open **`https://lacreme-preorder.vercel.app`** on **your actual phone (mobile data / Wi-Fi)**:
 1. Confirm it redirects cleanly to `/lacreme` with HTTPS padlock, dark green & gold branding, and zero zoom/overflow.
 2. Submit 1 real test pre-order using **your own email**:
-   - [ ] Confirmation card loads with Order ID, UPI `8978889800`, Copy button, and WhatsApp CTA.
+   - [ ] Confirmation card loads with Order ID, the configured UPI details, Copy button, and WhatsApp CTA.
    - [ ] Branded confirmation email arrives in your phone's Gmail app within ~10 seconds.
    - [ ] Tapping **Send Payment Screenshot on WhatsApp →** opens WhatsApp cleanly on mobile with all fields pre-filled.
    - [ ] Row appears in `"La Crème Daily Orders"` Google Sheet with `Pending Screenshot` dropdown.
-3. Delete your test row from the Google Sheet so Mehek starts with a clean sheet, then send her:
+3. Delete your test row from the Google Sheet so the owner starts with a clean sheet, then send:
    - Her live pre-order link: `https://lacreme-preorder.vercel.app`
    - Her Morning Baking Checklist Google Sheet link
    - A 2-line caption she can drop in her Instagram Story/bio: *"Pre-order our Christmas Special Box & Bestsellers 24/7 (even after 10:30 PM!) · Exact menu prices · Zero checkout fees → [link]"*
@@ -207,8 +215,9 @@ Because you retain ownership of the infrastructure, pausing on Day 14 takes 10 s
 
 1. **Disable submissions on `lacreme`** (keeps existing data intact; visitors see a clean paused notice):
    ```powershell
+   $contact = Get-Content 'catalogue\websites\business-landing-page\template\public\assets\demos\lacreme\contact.json' -Raw -Encoding UTF8 | ConvertFrom-Json
    $json = @{
-     displayName = 'La Crème by Mehek L Idnani'
+     displayName = 'La Crème by ' + $contact.ownerName
      active      = $false
    } | ConvertTo-Json -Depth 6
    $bodyBytes = [System.Text.Encoding]::UTF8.GetBytes($json)
@@ -226,7 +235,7 @@ Because you retain ownership of the infrastructure, pausing on Day 14 takes 10 s
 
 ## 5. Production-Grade Upgrade Path (Once Paid!)
 
-Once Mehek approves paid work, you do **not** need to rebuild anything—you simply move the exact same codebase onto dedicated production hosting (~₹500–₹800/month total infra cost, covered by your monthly retainer):
+Once the owner approves paid work, you do **not** need to rebuild anything—you simply move the exact same codebase onto dedicated production hosting (~₹500–₹800/month total infra cost, covered by your monthly retainer):
 
 | Component | 14-Day Free Trial | Paid Production Grade |
 |---|---|---|
@@ -234,7 +243,7 @@ Once Mehek approves paid work, you do **not** need to rebuild anything—you sim
 | **Backend & n8n** | Render Free + n8n Cloud 14-day trial | Single dedicated VPS (e.g., Hetzner/DigitalOcean/Hostinger ~\$5/mo) running OrchBiz's existing `docker-compose.yml` (PostgreSQL + `lead-api` + self-hosted n8n + Caddy/Nginx HTTPS) |
 | **Database & Backups** | Neon Free | PostgreSQL with automated nightly `pg_dump` backups |
 | **Real-Time Slot Persistence** | Client-side daily slot counter | Server-backed per-date slot counter in `lead-api` + live admin toggle for out-of-stock menu items |
-| **Notifications** | Gmail SMTP (customer confirmation) | Dedicated transactional SMTP (Resend / Postmark / Brevo) + instant owner alert copy to Mehek on every new order |
+| **Notifications** | Gmail SMTP (customer confirmation) | Dedicated transactional SMTP (Resend / Postmark / Brevo) + instant owner alert copy on every new order |
 
 ---
 

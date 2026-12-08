@@ -46,6 +46,11 @@ node tools/workflow-tests/code-nodes.test.js
 
 `code-nodes.test.js` uses only Node built-ins (no npm). It runs the JavaScript inside the n8n Code nodes of `classify-enquiry`, `draft-follow-up`, and `notify-business-owner` with mocked n8n globals and checks CLE-01/02/03, DFU-01/02/03, generic `dry-run` gating, and the `lacreme` live branded HTML email + 10-column Google Sheets payload.
 
+For the La Crème pitch, `node tools\prepare-lacreme-demo.js` generates an ignored n8n workflow
+from the ignored contact file used by the website. It retains live mode and never activates the
+workflow or sends messages. See the [demo runbook](../docs/lacreme-demo-runbook.md) for the
+one-time setup and re-import instructions.
+
 ## Local Docker Compose helper (`local-stack.bat` / `local-stack.ps1`)
 
 For Docker-capable Windows workstations, `tools\local-stack.bat` wraps `tools\local-stack.ps1` to automate local stack setup and verification without manually editing `.env` or pasting tokens:
