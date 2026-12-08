@@ -108,7 +108,7 @@ Before giving Mehek a public URL for real customers, confirm 4 quick details wit
    ```powershell
    $adminToken = '<your-ORCHBIZ_ADMIN_TOKEN>'
    $apiBase = 'https://<your-service>.onrender.com'
-   $body = @{
+   $json = @{
      displayName       = 'La Crème by Mehek L Idnani'
      requiredFields    = @('full_name', 'email', 'phone', 'items_summary', 'total_inr', 'delivery_date', 'delivery_slot')
      emailField        = 'email'
@@ -116,13 +116,14 @@ Before giving Mehek a public URL for real customers, confirm 4 quick details wit
      dedupeWindowHours = 0
      active            = $true
      allowedIntents    = @('christmas-preorder', 'custom-order', 'delivery-question', 'other')
-   } | ConvertTo-Json
+   } | ConvertTo-Json -Depth 6
+   $bodyBytes = [System.Text.Encoding]::UTF8.GetBytes($json)
 
    Invoke-RestMethod -Method Put `
      -Uri "$apiBase/api/admin/tenants/lacreme" `
      -Headers @{ Authorization = "Bearer $adminToken" } `
-     -ContentType 'application/json' `
-     -Body $body
+     -ContentType 'application/json; charset=utf-8' `
+     -Body $bodyBytes
    ```
 
 6. *(Recommended for smooth late-night orders)* Add a free monitor on **<https://cron-job.org>** or **<https://uptimerobot.com>** to `GET https://<your-service>.onrender.com/actuator/health` every **10 minutes** so Render Free stays warm and responds in <1 second instead of cold-starting for 30–40 seconds.
@@ -206,15 +207,17 @@ Because you retain ownership of the infrastructure, pausing on Day 14 takes 10 s
 
 1. **Disable submissions on `lacreme`** (keeps existing data intact; visitors see a clean paused notice):
    ```powershell
-   $body = @{
+   $json = @{
      displayName = 'La Crème by Mehek L Idnani'
      active      = $false
-   } | ConvertTo-Json
+   } | ConvertTo-Json -Depth 6
+   $bodyBytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+
    Invoke-RestMethod -Method Put `
      -Uri "https://<your-service>.onrender.com/api/admin/tenants/lacreme" `
      -Headers @{ Authorization = "Bearer <your-ORCHBIZ_ADMIN_TOKEN>" } `
-     -ContentType 'application/json' `
-     -Body $body
+     -ContentType 'application/json; charset=utf-8' `
+     -Body $bodyBytes
    ```
 2. **Deactivate** the workflow in n8n Cloud (before the 14-day trial expires so there are zero billing surprises).
 3. *(Optional)* Pause/delete the Render Free service and Vercel deployment; export a CSV copy of her Google Sheet as a goodwill gesture.
