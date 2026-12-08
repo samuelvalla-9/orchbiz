@@ -1,0 +1,117 @@
+# La Crème — 14-Day Free Trial Pre-Deployment Prerequisites
+
+Complete this checklist **before** deploying the 14-day free production trial described in [lacreme-14-day-free-trial-deployment.md](lacreme-14-day-free-trial-deployment.md). Collecting every item upfront avoids mid-trial edits, broken images, wrong prices, or unconfirmed delivery policies.
+
+> **Privacy & Repo Hygiene:** Keep real owner names, phone numbers, UPI IDs, and Gmail addresses **out of Git**. Store business contact/UPI values only in the git-ignored local `contact.json` file (created from `tools/lacreme-demo.config.example.json`) and private deployment environment variables.
+
+---
+
+## 1. Visual & Brand Assets Needed From the Owner
+
+| Asset | Required? | Recommended Spec | Notes |
+|---|---|---|---|
+| **Menu Item Photos** (1 photo per active pre-order item) | **Strongly Recommended** | Square (`1:1`) or `4:3`, **≥ 800 × 800 px**, JPG/WebP, < 500 KB each, bright natural lighting, **no watermarks / no text overlays** | Placed under `catalogue/websites/business-landing-page/template/public/assets/demos/lacreme/images/<item-slug>.jpg` and wired into `imageUrl` in `lacreme-kitchen.store.ts` (or added live via Owner Kitchen Controls). |
+| **Bakery Logo / Crest** | Optional | Transparent PNG or SVG (gold/cream on transparent background) | Used in the hero header and confirmation email if preferred over the typographic script wordmark. |
+| **Festive / Packaging Photo** | Optional | Landscape (`16:9` or `4:3`, ≥ 1200 px wide) | Optional banner or social preview (`og:image`) when the link is shared on Instagram Stories or WhatsApp. |
+
+**Photo Tips to Share With the Owner:**
+- Send photos as **"Document" on WhatsApp** (or via Google Drive folder) so WhatsApp does not compress them into blurry thumbnails.
+- Label each file with the menu item name (e.g., `brookie.jpg`, `matilda-cake.jpg`, `christmas-box.jpg`).
+- Let us know which items are **100% eggless / vegetarian** (or if any item contains egg, nuts, dairy, or alcohol/rum in plum cake) so badges and allergen notes are accurate.
+
+---
+
+## 2. Final Pre-Order Menu & Pricing
+
+Confirm the exact list of items to launch on Day 1 (remember: the owner can also **show/hide items, mark items Sold Out, edit prices, or add seasonal items** anytime via **Owner Kitchen Controls** at `/lacreme/kitchen` or the footer button):
+
+- [ ] **Exact Item Names** (as customers know them on Instagram)
+- [ ] **Short 1-Line Descriptions & Weight / Tin Size** (e.g., *"350g gold tin"*, *"Serves 4–6"*)
+- [ ] **Exact Menu Prices in ₹** (confirm whether prices are final / tax-inclusive — remember there is ₹0 payment gateway markup)
+- [ ] **Badges / Tags** (e.g., *Christmas Special*, *Bestseller*, *Signature*, *Eggless*)
+- [ ] **Per-Order Max Quantity** per item (e.g., max 4 tins per customer)
+- [ ] **Initial Availability** (which items are **Live**, **Sold Out**, or **Hidden** for Day 1)
+- [ ] **Order Instructions & Gift Note Policy** — confirm whether handwritten gift cards and special instructions (e.g., *"less sweet"*, *"cutlery"*) are offered free or with any note
+
+---
+
+## 3. Daily Kitchen Capacity, Lead Time & Delivery Windows
+
+These settings protect the kitchen from accepting more orders than it can freshly bake:
+
+- [ ] **Default Daily Pre-Order Cap** (e.g., `10` orders/day — configurable anytime via **Owner Kitchen Controls**, with per-date overrides and a hard stop once remaining slots reach `0`)
+- [ ] **Special Peak-Day Caps** (e.g., different limits for Dec 23, Dec 24, Dec 25, or New Year's Eve)
+- [ ] **Blackout / Closed Dates** (any days the kitchen is closed — can be marked `0` slots / "Mark Date Full")
+- [ ] **Minimum Lead Time / Cut-Off Hour** (default: earliest selectable date is **tomorrow**; confirm if next-day orders must be placed before a specific cut-off like 9:00 PM or if 24/7 next-day pre-orders are fine)
+- [ ] **Exact Time Slots** (currently `11:00 AM – 1:00 PM`, `2:00 PM – 4:00 PM`, `4:00 PM – 6:00 PM`, `6:00 PM – 8:30 PM` — confirm or revise)
+- [ ] **Whether Self Pick-Up Is Allowed** — if yes, confirm the exact pick-up area/landmark text to display (without exposing a private apartment number publicly before payment if preferred; e.g., *"Exact pick-up pin shared on WhatsApp after payment"*)
+
+---
+
+## 4. Payment, WhatsApp, Email & Delivery Policy Confirmation
+
+Collect these values and enter them **only** in the git-ignored `contact.json` and private n8n/Render configs:
+
+- [ ] **Display Owner / Brand Name** (`ownerName`, e.g., brand byline shown on site & email)
+- [ ] **WhatsApp Greeting Name** (`greetingName`, used in `"Hi <name>!"` pre-filled WhatsApp message)
+- [ ] **UPI Number (10 digits) & Verified UPI Payee Name** (`upiNumber`, `upiPayee`) — test a ₹1 transfer to confirm the exact bank payee name shown in GPay/PhonePe/Paytm
+- [ ] **WhatsApp Business / Order Number** (`whatsappNumber`, digits only with country code `91...`) — test `https://wa.me/<number>` from mobile
+- [ ] **Owner Gmail Address** — used to share the **`"La Crème Daily Orders"`** Google Sheet with `Editor` access
+- [ ] **Sender Name & Reply-To Email** for customer confirmation emails (e.g., `La Crème Pre-Orders <sender@gmail.com>`)
+- [ ] **Third-Party Courier Notice Wording** — confirm the Rapido / third-party courier disclaimer matches the bakery's real dispatch policy (charges paid directly to rider, tracking SMS sent on dispatch)
+- [ ] **Optional Compliance / Allergen Footnote** — FSSAI registration number (if the owner wants it in the footer) and allergen notice (*"Baked in a kitchen that handles nuts, dairy, and gluten"*)
+
+---
+
+## 5. Why SMS / Phone OTP Verification Is Not Included
+
+We evaluated adding phone OTP verification at ₹0 cost before the 14-day trial:
+
+- **SMS OTP in India is not free:** Sending transactional SMS to Indian mobile numbers requires paid **TRAI DLT entity/header/template registration** plus per-SMS gateway charges (and Firebase's free Spark plan no longer includes free SMS OTP for India).
+- **Email OTP adds unnecessary friction on Instagram mobile:** Customers arriving from an Instagram Story/bio inside Instagram's in-app browser frequently lose page state when switching to Gmail to copy a code, hurting conversion—and email OTP still does not verify their WhatsApp number.
+- **Built-in zero-cost spam & order protection already in place:**
+  1. **Direct UPI + WhatsApp screenshot confirmation** acts as a natural human verification gate—the kitchen only bakes orders whose payment status is flipped to `Paid` in the Google Sheet.
+  2. **Lead API honeypot (`_hp`)** silently drops automated bot submissions.
+  3. **Per-IP rate limiting** (`30 req/min` default) prevents form flooding.
+
+If the bakery scales post-trial and wants automated SMS OTP or WhatsApp Business API confirmation, it can be added as a paid add-on once DLT/WhatsApp Cloud API billing is approved.
+
+---
+
+## 6. Owner Walkthrough & 14-Day Trial Alignment
+
+Before sharing the public link in Instagram bio / Stories, align on:
+
+- [ ] **Trial Start & End Dates** (exact 14-day calendar window matching the n8n Cloud 14-day free trial)
+- [ ] **Morning Baking Checklist Routine** — confirm the owner knows how to open the Google Sheet on mobile, verify incoming UPI screenshots on WhatsApp, and flip column `J` (`Payment Status`) from `Pending UPI` → `Paid` / `Confirmed`
+- [ ] **Kitchen Controls Scope During Trial** — note that during the zero-cost frontend trial, Kitchen Controls (`/lacreme/kitchen`) saves changes in the browser (`localStorage`) for instant demo & single-device control; if the owner needs multi-device live syncing of caps/menu across all customer phones, confirm whether operator-assisted config updates or a backend Kitchen Settings endpoint should be included in the paid upgrade
+- [ ] **Trial Success Criteria & Day-12 Check-In** — agree on what "success" looks like (e.g., after-hours orders captured, hours saved vs. manual WhatsApp DMs, ₹0 gateway fees saved) and schedule a 15-minute Day-12 review before the 14-day free n8n trial expires
+- [ ] **Gate 2 Operator Approval** — verify all automated checks pass and operator approves production deployment (see [lacreme-14-day-free-trial-deployment.md](lacreme-14-day-free-trial-deployment.md))
+
+---
+
+## 7. Operator Technical Readiness Checklist (Before Going Live)
+
+- [ ] `contact.json` populated locally (git-ignored) and `node tools\prepare-lacreme-demo.js --force` run cleanly
+- [ ] Neon PostgreSQL project created (Singapore region) + JDBC URL ready
+- [ ] n8n Cloud 14-day free trial created + `notify-business-owner.configured.workflow.json` imported & Active + Gmail App Password SMTP + Google Sheets OAuth connected
+- [ ] Google Sheet `"La Crème Daily Orders"` created (10 columns + `Payment Status` dropdown on `J2:J500`) and shared with owner Gmail as `Editor`
+- [ ] Render Free Web Service running `platform/lead-api` + `/actuator/health` returning `UP` + `lacreme` tenant registered + UptimeRobot 10-min keep-warm ping enabled
+- [ ] Vercel Hobby deployment live over HTTPS with `vercel.json` proxy to Render and `/` → `/lacreme` redirect
+- [ ] **End-to-End Smoke Test on a Real Phone:** submit 1 test order from a phone over mobile data, verify (1) branded confirmation email arrives in Inbox (not Spam), (2) Google Sheet row populates cleanly with all 10 columns, (3) WhatsApp pre-filled link opens correctly, and (4) test row is deleted before handing the URL to the owner
+
+---
+
+## 8. Ready-to-Send WhatsApp Message to Request Prerequisites From the Owner
+
+Copy, customize the greeting, and send this directly to the owner:
+
+> Hi! Before we launch your 14-day free La Crème pre-order site, could you please share these details so we can load everything cleanly?
+>
+> 1. **Menu Photos:** 1 clear photo per item (please send as WhatsApp *Document* or a Google Drive link, no text/watermarks on photos) + your logo file if you'd like it on the header.
+> 2. **Final Menu & Prices:** Exact item names, short 1-line descriptions / tin weight, exact ₹ prices, which items are eggless/veg, and which items should be live on Day 1.
+> 3. **Daily Order Limit & Slots:** Maximum pre-orders your kitchen wants to accept per day (plus any higher/lower limits for Christmas Eve/Day or closed dates), and your preferred delivery/pick-up time slots.
+> 4. **Payment & Contact Details:** Exact UPI number + payee name, WhatsApp number for order screenshots, your Gmail ID (for the Morning Baking Checklist Google Sheet), and pick-up instructions (if self pick-up is allowed).
+> 5. **Optional:** FSSAI number or any nut/dairy/allergen note you'd like in the footer.
+>
+> Once you share these, we'll set everything up, run a quick test order together, and send your live Instagram bio link!

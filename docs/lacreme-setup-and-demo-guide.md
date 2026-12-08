@@ -201,4 +201,6 @@ Run `.\tools\local-stack.bat smoke` and confirm `smoke-test-tenant` hits `Dry-ru
 
 ## Next Step — Going Live for a 14-Day Free Trial
 
-Once the client approves a 14-day pilot, follow the zero-cost cloud hosting blueprint in **[lacreme-14-day-free-trial-deployment.md](lacreme-14-day-free-trial-deployment.md)** (Neon Free + Render Free + n8n Cloud 14-day trial + Vercel Hobby).
+Once the client approves a 14-day pilot:
+1. Collect all required photos, menu items, daily caps, and contact details using **[lacreme-14-day-trial-prerequisites.md](lacreme-14-day-trial-prerequisites.md)**.
+2. Follow the zero-cost cloud hosting blueprint in **[lacreme-14-day-free-trial-deployment.md](lacreme-14-day-free-trial-deployment.md)** (Neon Free + Render Free + n8n Cloud 14-day trial + Vercel Hobby).
