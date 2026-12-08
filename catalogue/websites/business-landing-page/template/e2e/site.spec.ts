@@ -148,20 +148,24 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Christmas Special');
   await expect(page.getByText('6 of 10 baking slots left for tomorrow')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sold Out' })).toBeDisabled();
+  await expect(page.getByText('Savings Corner')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBeLessThanOrEqual(390);
   await expectNoAxeViolations(page);
 
+  // Exercise Owner Kitchen Controls (daily cap + item visibility) with zero axe violations
+  await page.getByRole('button', { name: 'Owner Kitchen Controls' }).click();
+  await expect(page.getByRole('heading', { name: /Daily Order Cap/i })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: '+1 Cap' }).click();
+  await expect(page.getByText('7 slots left')).toBeVisible();
+  await page.getByRole('button', { name: '← View Customer Page' }).click();
+  await expect(page.getByText('7 of 11 baking slots left for tomorrow')).toBeVisible();
+
   await page.getByRole('button', { name: /Add The Brookie/i }).click();
   await expect(page.getByRole('button', { name: /Reserve Baking Slot · ₹2,100/i })).toBeVisible();
 
-  // Exercise Savings Corner coupon, Saved Address Picker, Order Instructions & Expandable Total Bill
-  await page.getByRole('button', { name: /Apply Coupon/i }).click();
-  await expectNoAxeViolations(page);
-  await page.getByRole('button', { name: 'Apply coupon XMAS100' }).click();
-  await expect(page.getByText('XMAS100 applied · You save ₹100')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Reserve Baking Slot · ₹2,000/i })).toBeVisible();
-
+  // Exercise Saved Address Picker, Order Instructions & Expandable Total Bill
   await page.getByLabel(/Order Instructions/i).fill('Keep gift ribbon separate');
   await page.getByRole('button', { name: /Saved Delivery Addresses/i }).click();
   await expectNoAxeViolations(page);
@@ -170,8 +174,8 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
   await page.getByRole('button', { name: 'CONFIRM LOCATION' }).click();
   await expect(page.getByRole('button', { name: /Delivery at Home/i })).toBeVisible();
 
-  await page.getByRole('button', { name: /Total Bill ₹2,000/i }).click();
-  await expect(page.getByText('Coupon (XMAS100)')).toBeVisible();
+  await page.getByRole('button', { name: /Total Bill ₹2,100/i }).click();
+  await expect(page.getByText('Item Total')).toBeVisible();
 
   await page.getByLabel('Full Name').fill('Ananya Rao');
   await page.getByLabel('Email Address').fill('ananya@example.test');
@@ -189,9 +193,7 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
     fields: {
       full_name: 'Ananya Rao',
       email: 'ananya@example.test',
-      coupon_code: 'XMAS100',
-      discount_inr: 100,
-      total_inr: 2000,
+      total_inr: 2100,
       address_label: 'Home',
       order_instructions: 'Keep gift ribbon separate'
     }

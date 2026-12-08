@@ -6,12 +6,10 @@ import { Component, input, output, signal } from '@angular/core';
   styleUrl: './lacreme-bill-bar.scss'
 })
 export class LaCremeBillBarComponent {
-  readonly subtotalInr = input.required<number>();
-  readonly discountInr = input(0);
-  readonly couponCode = input('');
   readonly totalInr = input.required<number>();
   readonly gatewayFeeSaved = input(0);
   readonly isSubmitting = input(false);
+  readonly slotsFull = input(false);
   readonly showStickyBar = input(true);
   readonly reserveClicked = output<void>();
 

@@ -10,12 +10,7 @@
       <span class="bb-icon" aria-hidden="true">🧾</span>
       <span class="bb-copy">
         <strong>Total Bill ₹{{ formatInr(totalInr()) }}</strong>
-        <small>
-          ₹0 taxes &amp; gateway charges
-          @if (discountInr() > 0) {
-            · Saved ₹{{ formatInr(discountInr()) }}
-          }
-        </small>
+        <small>Exact menu price · ₹0 taxes &amp; gateway charges</small>
       </span>
     </span>
     <span class="bb-chevron" aria-hidden="true">{{ expanded() ? '−' : '›' }}</span>
@@ -25,14 +20,8 @@
     <dl id="lc-bill-breakdown" class="bb-breakdown">
       <div>
         <dt>Item Total</dt>
-        <dd>₹{{ formatInr(subtotalInr()) }}</dd>
+        <dd>₹{{ formatInr(totalInr()) }}</dd>
       </div>
-      @if (discountInr() > 0) {
-        <div class="bb-savings">
-          <dt>Coupon ({{ couponCode() }})</dt>
-          <dd>−₹{{ formatInr(discountInr()) }}</dd>
-        </div>
-      }
       <div class="bb-savings">
         <dt>Platform &amp; Gateway Fees (Direct UPI)</dt>
         <dd>
@@ -56,17 +45,21 @@
       <div class="bb-sticky-amount">
         <span class="bb-sticky-label">To Pay</span>
         <strong class="bb-sticky-price">₹{{ formatInr(totalInr()) }}</strong>
-        @if (discountInr() > 0) {
-          <span class="bb-sticky-saved">Saved ₹{{ formatInr(discountInr()) }}</span>
-        }
+        <span class="bb-sticky-saved">₹0 gateway fee</span>
       </div>
       <button
         type="button"
         class="bb-sticky-cta"
-        [disabled]="isSubmitting()"
+        [disabled]="isSubmitting() || slotsFull()"
         (click)="reserveClicked.emit()"
       >
-        {{ isSubmitting() ? 'RESERVING…' : 'RESERVE SLOT ▸' }}
+        @if (slotsFull()) {
+          SLOTS FULL
+        } @else if (isSubmitting()) {
+          RESERVING…
+        } @else {
+          RESERVE SLOT ▸
+        }
       </button>
     </div>
   </div>

@@ -22,22 +22,14 @@ import {
   SavedDeliveryAddress
 } from './lacreme-address-picker/lacreme-address-picker';
 import { LaCremeBillBarComponent } from './lacreme-bill-bar/lacreme-bill-bar';
+import { LaCremeKitchenControlsComponent } from './lacreme-kitchen-controls/lacreme-kitchen-controls';
 import {
-  BakeryCoupon,
-  LaCremeCouponsComponent
-} from './lacreme-coupons/lacreme-coupons';
+  BakeryMenuItem,
+  DEFAULT_DAILY_SLOT_CAP,
+  LaCremeKitchenStore
+} from './lacreme-kitchen.store';
 
-export interface BakeryMenuItem {
-  id: string;
-  name: string;
-  description: string;
-  priceInr: number;
-  badge: string;
-  tag?: string;
-  inStock: boolean;
-  maxQty: number;
-  stockNote?: string;
-}
+export type { BakeryMenuItem } from './lacreme-kitchen.store';
 
 export interface OrderedLineItem {
   id: string;
@@ -62,9 +54,6 @@ export interface ConfirmedOrder {
   orderInstructions: string;
   giftNote: string;
   items: OrderedLineItem[];
-  subtotalInr: number;
-  couponCode: string;
-  discountInr: number;
   totalInr: number;
   whatsappUrl: string;
 }
@@ -79,7 +68,7 @@ export interface LaCremeContact {
 
 export const LACREME_TENANT_ID = 'lacreme';
 export const LACREME_CONTACT_CONFIG_PATH = 'assets/demos/lacreme/contact.json';
-export const LACREME_DAILY_SLOT_CAPACITY = 10;
+export const LACREME_DAILY_SLOT_CAPACITY = DEFAULT_DAILY_SLOT_CAP;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\+?[0-9()\s-]{10,18}$/;
@@ -98,71 +87,6 @@ function isLaCremeContact(value: unknown): value is LaCremeContact {
     typeof contact['upiNumber'] === 'string' && /^\d{10}$/.test(contact['upiNumber']) &&
     typeof contact['whatsappNumber'] === 'string' && /^[1-9]\d{6,14}$/.test(contact['whatsappNumber']);
 }
-
-const INITIAL_MENU: readonly BakeryMenuItem[] = [
-  {
-    id: 'christmas-special-box',
-    name: 'Christmas Special Box',
-    description:
-      'Limited festive gold tin with spiced plum cake squares, chocolate-dipped shortbread & signature brownie bites.',
-    priceInr: 1250,
-    badge: 'Christmas Special',
-    inStock: true,
-    maxQty: 4,
-    stockNote: 'Only 3 tins left for tomorrow'
-  },
-  {
-    id: 'the-brookie',
-    name: 'The Brookie',
-    description:
-      'The perfect fusion of a fudgy Belgian brownie and a gooey chocolate-chip cookie, baked in our gold tin.',
-    priceInr: 850,
-    badge: 'Bestseller',
-    inStock: true,
-    maxQty: 5
-  },
-  {
-    id: 'classic-nutella-scoopie',
-    name: 'Classic Nutella Scoopie',
-    description:
-      'Warm chocolate-chip cookie tub generously stuffed with molten Nutella — crafted for effortless scooping.',
-    priceInr: 850,
-    badge: 'Popular',
-    inStock: true,
-    maxQty: 5
-  },
-  {
-    id: 'matilda-cake',
-    name: 'Matilda Cake',
-    description:
-      'Decadent triple-layer Belgian dark chocolate fudge cake drenched in glossy silk ganache.',
-    priceInr: 680,
-    badge: 'Fan Favourite',
-    inStock: true,
-    maxQty: 5
-  },
-  {
-    id: 'red-velvet-cookie-tin',
-    name: 'Red Velvet Cookie Tin',
-    description:
-      'A velvety cocoa cookie baked with a luscious cream-cheese centre in a keepsake gift tin.',
-    priceInr: 850,
-    badge: 'Signature',
-    inStock: true,
-    maxQty: 4
-  },
-  {
-    id: 'kinder-bueno-tub',
-    name: 'Kinder Bueno Tub',
-    description:
-      'Hazelnut-praline cookie skillet topped with crispy Kinder Bueno chunks and roasted hazelnut drizzle.',
-    priceInr: 999,
-    badge: 'Out of Stock',
-    inStock: false,
-    maxQty: 0,
-    stockNote: 'Sold out for tomorrow’s bake'
-  }
-];
 
 export const DELIVERY_SLOTS: readonly string[] = [
   '11:00 AM – 1:00 PM',
@@ -198,7 +122,12 @@ type OrderFieldKey =
 
 @Component({
   selector: 'app-lacreme-preorder',
-  imports: [ReactiveFormsModule, LaCremeCouponsComponent, LaCremeAddressPickerComponent, LaCremeBillBarComponent],
+  imports: [
+    ReactiveFormsModule,
+    LaCremeAddressPickerComponent,
+    LaCremeBillBarComponent,
+    LaCremeKitchenControlsComponent
+  ],
   templateUrl: './lacreme-preorder.html',
   styleUrl: './lacreme-preorder.scss'
 })
@@ -206,11 +135,13 @@ export class LaCremePreorderComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder);
   private readonly hostRef: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly kitchenStore = inject(LaCremeKitchenStore);
 
-  protected readonly menuItems: readonly BakeryMenuItem[] = INITIAL_MENU;
+  protected readonly menuItems = computed<readonly BakeryMenuItem[]>(() =>
+    this.kitchenStore.visibleMenuItems()
+  );
   protected readonly deliverySlots: readonly string[] = DELIVERY_SLOTS;
   protected readonly fulfilmentOptions = FULFILMENT_OPTIONS;
-  protected readonly slotCapacity = LACREME_DAILY_SLOT_CAPACITY;
   protected readonly contactConfig = signal<LaCremeContact | null>(null);
   protected readonly contactConfigError = signal('');
 
@@ -220,15 +151,13 @@ export class LaCremePreorderComponent implements OnInit {
   private readonly quantitiesMap = signal<Record<string, number>>({
     'christmas-special-box': 1
   });
-  private readonly bookedCountByDate = signal<Record<string, number>>({});
   protected readonly cartError = signal('');
   protected readonly submitError = signal('');
   protected readonly isSubmitting = signal(false);
   protected readonly confirmedOrder = signal<ConfirmedOrder | null>(null);
   protected readonly copiedUpi = signal(false);
-  protected readonly appliedCoupon = signal<BakeryCoupon | null>(null);
-  protected readonly billExpanded = signal(false);
   protected readonly selectedAddressLabel = signal<AddressLabel | ''>('');
+  protected readonly kitchenControlsOpen = signal(this.detectKitchenRoute());
 
   private readonly honeypot = viewChild<ElementRef<HTMLInputElement>>('honeypot');
   private readonly confirmationCard = viewChild<ElementRef<HTMLElement>>('confirmationCard');
@@ -249,7 +178,7 @@ export class LaCremePreorderComponent implements OnInit {
   protected readonly selectedLines = computed<OrderedLineItem[]>(() => {
     const qtyMap = this.quantitiesMap();
     const lines: OrderedLineItem[] = [];
-    for (const item of this.menuItems) {
+    for (const item of this.menuItems()) {
       const qty = item.inStock ? (qtyMap[item.id] ?? 0) : 0;
       if (qty > 0) {
         lines.push({
@@ -268,35 +197,25 @@ export class LaCremePreorderComponent implements OnInit {
     this.selectedLines().reduce((sum, line) => sum + line.qty, 0)
   );
 
-  protected readonly subtotalInr = computed(() =>
+  protected readonly totalInr = computed(() =>
     this.selectedLines().reduce((sum, line) => sum + line.lineTotal, 0)
   );
 
-  protected readonly discountInr = computed(() => {
-    const coupon = this.appliedCoupon();
-    const subtotal = this.subtotalInr();
-    if (!coupon || subtotal < coupon.minOrderInr) {
-      return 0;
-    }
-    return Math.min(coupon.discountInr, subtotal);
-  });
-
-  protected readonly totalInr = computed(() =>
-    Math.max(0, this.subtotalInr() - this.discountInr())
-  );
-
   protected readonly estimatedGatewayFeeSaved = computed(() =>
-    Math.round(this.subtotalInr() * 0.05)
+    Math.round(this.totalInr() * 0.05)
   );
 
   protected readonly selectedDateIso = signal(this.minDateIso);
 
-  protected readonly slotsRemaining = computed(() => {
-    const date = this.selectedDateIso() || this.minDateIso;
-    const baseRemaining = this.baseSlotsForDate(date);
-    const localBooked = this.bookedCountByDate()[date] ?? 0;
-    return Math.max(1, baseRemaining - localBooked);
-  });
+  protected readonly slotCapacity = computed(() =>
+    this.kitchenStore.capForDate(this.selectedDateIso() || this.minDateIso)
+  );
+
+  protected readonly slotsRemaining = computed(() =>
+    this.kitchenStore.remainingForDate(this.selectedDateIso() || this.minDateIso)
+  );
+
+  protected readonly isDateFull = computed(() => this.slotsRemaining() <= 0);
 
   protected readonly selectedDateLabel = computed(() => {
     const iso = this.selectedDateIso() || this.minDateIso;
@@ -371,14 +290,16 @@ export class LaCremePreorderComponent implements OnInit {
       return;
     }
     this.quantitiesMap.update((prev) => ({ ...prev, [item.id]: current - 1 }));
-    const coupon = this.appliedCoupon();
-    if (coupon && this.subtotalInr() < coupon.minOrderInr) {
-      this.appliedCoupon.set(null);
-    }
   }
 
-  protected onCouponChange(coupon: BakeryCoupon | null): void {
-    this.appliedCoupon.set(coupon);
+  protected openKitchenControls(): void {
+    this.kitchenControlsOpen.set(true);
+    this.submitError.set('');
+  }
+
+  protected closeKitchenControls(): void {
+    this.kitchenControlsOpen.set(false);
+    this.submitError.set('');
   }
 
   protected onAddressSelected(address: SavedDeliveryAddress): void {
@@ -391,12 +312,8 @@ export class LaCremePreorderComponent implements OnInit {
     this.orderForm.controls.flatFloorLandmark.markAsDirty();
   }
 
-  protected toggleBillDetails(): void {
-    this.billExpanded.update((open) => !open);
-  }
-
   protected menuItemById(id: string): BakeryMenuItem | undefined {
-    return this.menuItems.find((item) => item.id === id);
+    return this.menuItems().find((item) => item.id === id);
   }
 
   protected formatInr(amount: number): string {
@@ -449,6 +366,12 @@ export class LaCremePreorderComponent implements OnInit {
       return;
     }
 
+    if (this.isDateFull()) {
+      this.submitError.set('All pre-order slots for this date are full. Please choose another date.');
+      this.focusElement('#lc-date');
+      return;
+    }
+
     const lines = this.selectedLines();
     if (lines.length === 0) {
       this.cartError.set('Please select at least one bake from the menu above to reserve a slot.');
@@ -468,9 +391,6 @@ export class LaCremePreorderComponent implements OnInit {
 
     const raw = this.orderForm.getRawValue();
     const orderId = this.generateOrderId(raw.deliveryDate);
-    const subtotal = this.subtotalInr();
-    const discount = this.discountInr();
-    const couponCode = discount > 0 ? (this.appliedCoupon()?.code ?? '') : '';
     const total = this.totalInr();
     const deliveryDateLabel = this.formatDisplayDate(raw.deliveryDate);
     const deliveryDateSlot = `${deliveryDateLabel} · ${raw.deliverySlot}`;
@@ -501,9 +421,6 @@ export class LaCremePreorderComponent implements OnInit {
         items: itemsList,
         items_summary: itemsSummary,
         items_json: JSON.stringify(lines),
-        subtotal_inr: subtotal,
-        coupon_code: couponCode,
-        discount_inr: discount,
         total_inr: total,
         address_label: addressLabel,
         maps_link: mapsLink,
@@ -518,8 +435,6 @@ export class LaCremePreorderComponent implements OnInit {
       orderId,
       customerName: raw.fullName.trim(),
       itemsSummary,
-      couponCode,
-      discountInr: discount,
       totalInr: total,
       deliveryDateSlot,
       fulfilmentType: raw.fulfilmentType,
@@ -532,10 +447,7 @@ export class LaCremePreorderComponent implements OnInit {
     this.http.post<{ leadId?: string; duplicate?: boolean }>('/api/leads', payload).subscribe({
       next: (res) => {
         this.isSubmitting.set(false);
-        this.bookedCountByDate.update((prev) => ({
-          ...prev,
-          [raw.deliveryDate]: (prev[raw.deliveryDate] ?? 0) + 1
-        }));
+        this.kitchenStore.recordBooking(raw.deliveryDate);
         this.confirmedOrder.set({
           orderId,
           leadId: res.leadId ?? orderId,
@@ -551,9 +463,6 @@ export class LaCremePreorderComponent implements OnInit {
           orderInstructions,
           giftNote,
           items: lines,
-          subtotalInr: subtotal,
-          couponCode,
-          discountInr: discount,
           totalInr: total,
           whatsappUrl
         });
@@ -591,9 +500,8 @@ export class LaCremePreorderComponent implements OnInit {
     this.submitError.set('');
     this.cartError.set('');
     this.copiedUpi.set(false);
-    this.appliedCoupon.set(null);
-    this.billExpanded.set(false);
-    this.quantitiesMap.set({ 'christmas-special-box': 1 });
+    const firstAvailable = this.menuItems().find((item) => item.inStock);
+    this.quantitiesMap.set(firstAvailable ? { [firstAvailable.id]: 1 } : {});
     this.orderForm.patchValue({
       orderInstructions: '',
       giftNote: ''
@@ -609,8 +517,6 @@ export class LaCremePreorderComponent implements OnInit {
     orderId: string;
     customerName: string;
     itemsSummary: string;
-    couponCode: string;
-    discountInr: number;
     totalInr: number;
     deliveryDateSlot: string;
     fulfilmentType: string;
@@ -625,15 +531,12 @@ export class LaCremePreorderComponent implements OnInit {
       `Order ID: ${params.orderId}`,
       `Name: ${params.customerName}`,
       `Items: ${params.itemsSummary}`,
-      params.couponCode && params.discountInr > 0
-        ? `Coupon: ${params.couponCode} (-₹${this.formatInr(params.discountInr)})`
-        : '',
       `Total: ₹${this.formatInr(params.totalInr)}`,
       `Date & Slot: ${params.deliveryDateSlot}`,
       params.fulfilmentType === 'Third-Party Courier Delivery'
         ? `Maps Link: ${params.mapsLink}${params.flatFloor ? ` (${params.flatFloor})` : ''}`
         : 'Fulfilment: Self Pick-Up / Arrange Own Delivery'
-    ].filter((line, idx) => line !== '' || idx === 1);
+    ];
     if (params.orderInstructions) {
       lines.push(`Instructions: ${params.orderInstructions}`);
     }
@@ -672,14 +575,16 @@ export class LaCremePreorderComponent implements OnInit {
     return `LC-${compactDate}-${suffix}`;
   }
 
-  private baseSlotsForDate(dateIso: string): number {
-    if (dateIso === this.minDateIso) {
-      return 6;
+  private detectKitchenRoute(): boolean {
+    try {
+      const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+      if (path.endsWith('/lacreme/kitchen')) {
+        return true;
+      }
+      return new URLSearchParams(window.location.search).get('kitchen') === '1';
+    } catch {
+      return false;
     }
-    if (dateIso.endsWith('-12-24') || dateIso.endsWith('-12-25')) {
-      return 3;
-    }
-    return 8;
   }
 
   private offsetDays(days: number): Date {

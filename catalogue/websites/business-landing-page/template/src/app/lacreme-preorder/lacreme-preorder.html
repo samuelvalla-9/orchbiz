@@ -1,5 +1,5 @@
 @if (contactConfig(); as contact) {
-<div class="lc-page" [class.lc-page-has-sticky]="!confirmedOrder() && selectedLines().length > 0">
+<div class="lc-page" [class.lc-page-has-sticky]="!kitchenControlsOpen() && !confirmedOrder() && selectedLines().length > 0">
   <header class="lc-hero">
     <div class="lc-hero-inner">
       <p class="lc-pill">24/7 Christmas Pre-Orders · Direct UPI · Zero Gateway Fees</p>
@@ -15,18 +15,27 @@
         directly via UPI with zero checkout markups.
       </p>
 
-      <div class="lc-slot-banner" role="status" aria-live="polite">
+      <div class="lc-slot-banner" [class.lc-slot-banner-full]="isDateFull()" role="status" aria-live="polite">
         <span class="lc-slot-dot" aria-hidden="true"></span>
-        <span>
-          <strong>Daily Slots Remaining:</strong>
-          {{ slotsRemaining() }} of {{ slotCapacity }} baking slots left for {{ slotsBannerDateText() }}
-        </span>
+        @if (isDateFull()) {
+          <span>
+            <strong>Slots Full:</strong>
+            All {{ slotCapacity() }} baking slots for {{ slotsBannerDateText() }} are booked — please choose another date.
+          </span>
+        } @else {
+          <span>
+            <strong>Daily Slots Remaining:</strong>
+            {{ slotsRemaining() }} of {{ slotCapacity() }} baking slots left for {{ slotsBannerDateText() }}
+          </span>
+        }
       </div>
     </div>
   </header>
 
   <main class="lc-main">
-    @if (confirmedOrder(); as order) {
+    @if (kitchenControlsOpen()) {
+      <app-lacreme-kitchen-controls (closeControls)="closeKitchenControls()" />
+    } @else if (confirmedOrder(); as order) {
       <section
         #confirmationCard
         class="lc-card lc-confirm-card"
@@ -89,12 +98,6 @@
                 <strong>₹{{ formatInr(line.lineTotal) }}</strong>
               </li>
             }
-            @if (order.discountInr > 0) {
-              <li class="lc-discount-line">
-                <span>Coupon ({{ order.couponCode }})</span>
-                <strong>−₹{{ formatInr(order.discountInr) }}</strong>
-              </li>
-            }
           </ul>
           <div class="lc-summary-total">
             <span>Exact Payable Total (₹0 gateway fee)</span>
@@ -153,14 +156,22 @@
           <p class="lc-section-note">100% vegetarian · Eggless artisan bakes in signature gold tins.</p>
         </div>
 
-        <ul class="lc-menu-list">
-          @for (item of menuItems; track item.id) {
-            <li
-              class="lc-menu-item"
-              [class.lc-menu-item-selected]="quantityFor(item.id) > 0"
-              [class.lc-menu-item-oos]="!item.inStock"
-            >
-              <div class="lc-menu-info">
+        @if (menuItems().length === 0) {
+          <p class="lc-empty-menu" role="status">
+            Today’s pre-order menu is being updated by the kitchen — please check back shortly.
+          </p>
+        } @else {
+          <ul class="lc-menu-list">
+            @for (item of menuItems(); track item.id) {
+              <li
+                class="lc-menu-item"
+                [class.lc-menu-item-selected]="quantityFor(item.id) > 0"
+                [class.lc-menu-item-oos]="!item.inStock"
+              >
+                @if (item.imageUrl; as img) {
+                  <img class="lc-item-thumb" [src]="img" [alt]="item.name" loading="lazy" />
+                }
+                <div class="lc-menu-info">
                 <div class="lc-menu-badges">
                   <span class="lc-veg-mark" role="img" aria-label="Vegetarian" title="Vegetarian">
                     <span class="lc-veg-dot" aria-hidden="true"></span>
@@ -216,9 +227,10 @@
                   </div>
                 }
               </div>
-            </li>
-          }
-        </ul>
+              </li>
+            }
+          </ul>
+        }
 
         @if (cartError()) {
           <p class="lc-error-banner" role="alert">Error: {{ cartError() }}</p>
@@ -231,11 +243,7 @@
                 {{ totalItemsCount() }} {{ totalItemsCount() === 1 ? 'item' : 'items' }} selected
               </span>
               <span class="lc-cart-sub">
-                @if (discountInr() > 0) {
-                  Coupon {{ appliedCoupon()?.code }} applied (−₹{{ formatInr(discountInr()) }})
-                } @else {
-                  Exact menu price · ₹0 extra platform fees
-                }
+                Exact menu price · ₹0 extra platform fees
               </span>
             </div>
             <strong class="lc-cart-total">₹{{ formatInr(totalInr()) }}</strong>
@@ -297,12 +305,6 @@
             }
           </div>
         </section>
-
-        <app-lacreme-coupons
-          [subtotalInr]="subtotalInr()"
-          [appliedCoupon]="appliedCoupon()"
-          (couponChange)="onCouponChange($event)"
-        />
       }
 
       <section class="lc-card" aria-labelledby="details-heading">
@@ -551,9 +553,11 @@
             <p class="lc-error-banner" role="alert">Error: {{ submitError() }}</p>
           }
 
-          <button type="submit" class="lc-btn lc-btn-primary" [disabled]="isSubmitting()">
+          <button type="submit" class="lc-btn lc-btn-primary" [disabled]="isSubmitting() || isDateFull()">
             @if (isSubmitting()) {
               Reserving Your Slot…
+            } @else if (isDateFull()) {
+              Slots Full for Selected Date
             } @else if (totalInr() > 0) {
               Reserve Baking Slot · ₹{{ formatInr(totalInr()) }}
             } @else {
@@ -570,12 +574,10 @@
 
       @if (selectedLines().length > 0) {
         <app-lacreme-bill-bar
-          [subtotalInr]="subtotalInr()"
-          [discountInr]="discountInr()"
-          [couponCode]="appliedCoupon()?.code ?? ''"
           [totalInr]="totalInr()"
           [gatewayFeeSaved]="estimatedGatewayFeeSaved()"
           [isSubmitting]="isSubmitting()"
+          [slotsFull]="isDateFull()"
           [showStickyBar]="true"
           (reserveClicked)="submitOrder()"
         />
@@ -586,6 +588,11 @@
   <footer class="lc-footer">
     <p><strong>La Crème</strong> by {{ contact.ownerName }} · Visakhapatnam</p>
     <p class="lc-footer-sub">Christmas Pre-Order Desk · Powered by OrchBiz</p>
+    @if (!kitchenControlsOpen()) {
+      <button type="button" class="lc-kitchen-link" (click)="openKitchenControls()">
+        Owner Kitchen Controls
+      </button>
+    }
   </footer>
 </div>
 } @else if (contactConfigError()) {

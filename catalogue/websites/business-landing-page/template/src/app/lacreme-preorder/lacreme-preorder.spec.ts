@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { LaCremeKitchenStore } from './lacreme-kitchen.store';
 import { LACREME_CONTACT_CONFIG_PATH, LaCremePreorderComponent } from './lacreme-preorder';
 
 const demoContact = {
@@ -19,6 +20,7 @@ describe('LaCremePreorderComponent', () => {
   beforeEach(async () => {
     if (typeof window.localStorage?.removeItem === 'function') {
       window.localStorage.removeItem('lacreme_saved_addresses_v1');
+      window.localStorage.removeItem('lacreme_kitchen_state_v1');
     }
     window.history.replaceState({}, '', '/lacreme');
     await TestBed.configureTestingModule({
@@ -26,6 +28,7 @@ describe('LaCremePreorderComponent', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
 
+    TestBed.inject(LaCremeKitchenStore).resetDefaults();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(LaCremePreorderComponent);
     fixture.detectChanges();
@@ -35,6 +38,7 @@ describe('LaCremePreorderComponent', () => {
     http.verify();
     if (typeof window.localStorage?.removeItem === 'function') {
       window.localStorage.removeItem('lacreme_saved_addresses_v1');
+      window.localStorage.removeItem('lacreme_kitchen_state_v1');
     }
     window.history.replaceState({}, '', '/');
   });
@@ -188,28 +192,25 @@ describe('LaCremePreorderComponent', () => {
     http.expectNone('/api/leads');
   });
 
-  it('applies Savings Corner coupon, saves a delivery address, expands bill details, and submits discounted total + order instructions', () => {
+  it('saves a delivery address, expands bill details without coupons, and submits exact menu total + order instructions', () => {
     loadContact();
     const el: HTMLElement = fixture.nativeElement;
 
-    // Add The Brookie -> subtotal ₹2,100 (unlocks XMAS100)
+    // Coupons are completely removed
+    expect(el.textContent).not.toContain('Savings Corner');
+    expect(el.textContent).not.toContain('Apply Coupon');
+
+    // Add The Brookie -> total ₹2,100
     (el.querySelector('button[aria-label*="Add The Brookie"]') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    // Open Savings Corner and apply XMAS100 (-₹100 -> ₹2,000)
-    (el.querySelector('.sc-trigger') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    (el.querySelector('button[aria-label="Apply coupon XMAS100"]') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    expect(el.textContent).toContain('XMAS100 applied');
-    expect(el.querySelector('.lc-cart-total')?.textContent?.trim()).toBe('₹2,000');
-    expect(el.querySelector('.bb-sticky-price')?.textContent?.trim()).toBe('₹2,000');
+    expect(el.querySelector('.lc-cart-total')?.textContent?.trim()).toBe('₹2,100');
+    expect(el.querySelector('.bb-sticky-price')?.textContent?.trim()).toBe('₹2,100');
 
     // Expand Total Bill breakdown
     (el.querySelector('.bb-trigger') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(el.querySelector('#lc-bill-breakdown')?.textContent).toContain('Coupon (XMAS100)');
+    expect(el.querySelector('#lc-bill-breakdown')?.textContent).toContain('Item Total');
     expect(el.querySelector('#lc-bill-breakdown')?.textContent).toContain('₹0');
 
     // Save a Home delivery address via the Address Picker
@@ -235,19 +236,61 @@ describe('LaCremePreorderComponent', () => {
 
     const req = http.expectOne('/api/leads');
     expect(req.request.body.fields).toMatchObject({
-      subtotal_inr: 2100,
-      coupon_code: 'XMAS100',
-      discount_inr: 100,
-      total_inr: 2000,
+      total_inr: 2100,
       address_label: 'Home',
       maps_link: 'https://maps.app.goo.gl/savedhome',
       flat_floor_landmark: 'Flat 501, Palm Grove, Beach Road',
       order_instructions: 'Less sweet please'
     });
-    req.flush({ leadId: 'lead-lc-coupon', tenantId: 'lacreme', duplicate: false }, { status: 201, statusText: 'Created' });
+    expect(req.request.body.fields.coupon_code).toBeUndefined();
+    expect(req.request.body.fields.discount_inr).toBeUndefined();
+    req.flush({ leadId: 'lead-lc-addr', tenantId: 'lacreme', duplicate: false }, { status: 201, statusText: 'Created' });
     fixture.detectChanges();
 
-    expect(el.textContent).toContain('Coupon (XMAS100)');
     expect(el.textContent).toContain('Less sweet please');
+  });
+
+  it('lets the owner hide/toggle menu items and hard-cap daily pre-order slots in Kitchen Controls', () => {
+    loadContact();
+    const el: HTMLElement = fixture.nativeElement;
+
+    // Open Owner Kitchen Controls
+    (el.querySelector('.lc-kitchen-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Daily Order Cap & Pre-Order Menu');
+
+    // Hide the first item (Christmas Special Box) from the pre-order menu
+    const hideButtons = Array.from(el.querySelectorAll('.kc-item button')).filter(
+      (btn) => btn.textContent?.includes('Hide from Menu')
+    ) as HTMLButtonElement[];
+    hideButtons[0].click();
+    fixture.detectChanges();
+
+    // Mark tomorrow's date full so the kitchen does not accept excess orders
+    const markFullBtn = el.querySelector('.kc-chip-warn') as HTMLButtonElement;
+    markFullBtn.click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('SLOTS FULL');
+
+    // Return to Customer Page
+    (el.querySelector('.kc-back-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    // Hidden item is no longer listed on the customer menu
+    expect(el.textContent).not.toContain('Christmas Special Box');
+    expect(el.textContent).toContain('The Brookie');
+
+    // Banner and submit button enforce the daily cap hard-stop
+    expect(el.textContent).toContain('Slots Full:');
+    const submitBtn = el.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(submitBtn.disabled).toBe(true);
+    expect(submitBtn.textContent).toContain('Slots Full for Selected Date');
+
+    // Even if submit is attempted via form event, no POST /api/leads is sent
+    const form = el.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    expect(el.textContent).toContain('All pre-order slots for this date are full');
+    http.expectNone('/api/leads');
   });
 });

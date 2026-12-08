@@ -401,7 +401,12 @@ export class App implements OnInit {
   private detectLaCremeRoute(): boolean {
     try {
       const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
-      if (path === '/lacreme' || path.endsWith('/lacreme')) {
+      if (
+        path === '/lacreme' ||
+        path === '/lacreme/kitchen' ||
+        path.endsWith('/lacreme') ||
+        path.endsWith('/lacreme/kitchen')
+      ) {
         return true;
       }
       return this.readDemoQueryParam() === 'lacreme';
