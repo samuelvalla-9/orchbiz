@@ -42,7 +42,8 @@ These settings protect the kitchen from accepting more batches of any item than 
 - [ ] **Per-Item Daily Batch Caps** (e.g., `6` Christmas Special Boxes/day, `8` Brookies/day, `6` Matilda Cakes/day, `5` Red Velvet Cookie Tins/day — each item has its own customizable default daily cap and per-date override in **Owner Kitchen Controls**; once an item hits `0` remaining for a date, it automatically flips to **Sold Out** for that date without blocking other available items)
 - [ ] **Special Peak-Day Per-Item Caps** (e.g., higher or lower batch counts for specific items on Dec 23, Dec 24, Dec 25, or New Year's Eve)
 - [ ] **Blackout / Closed Dates** (any days the kitchen is closed — can be closed in one tap via **Mark Whole Date Full**)
-- [ ] **Minimum Lead Time / Cut-Off Hour** (default: earliest selectable date is **tomorrow**; confirm if next-day orders must be placed before a specific cut-off like 9:00 PM or if 24/7 next-day pre-orders are fine)
+- [ ] **Active Store Hours vs. Inactive-Hours Framing** (e.g., active same-day hours `10:30 AM – 10:30 PM` remain on AirMenus; Pre-Order Link is explicitly labeled for **After-Hours / Inactive Hours & Next-Day / Festive Pre-Orders** so daytime buyers are never confused and her paid AirMenus investment isn't cannibalized)
+- [ ] **Minimum Lead Time / Cut-Off Hour** (default: earliest selectable date is **tomorrow**; confirm if next-day orders must be placed before a specific cut-off or if anytime after-hours/advance pre-orders are fine)
 - [ ] **Exact Time Slots** (currently `11:00 AM – 1:00 PM`, `2:00 PM – 4:00 PM`, `4:00 PM – 6:00 PM`, `6:00 PM – 8:30 PM` — confirm or revise)
 - [ ] **Whether Self Pick-Up Is Allowed** — if yes, confirm the exact pick-up area/landmark text to display (without exposing a private apartment number publicly before payment if preferred; e.g., *"Exact pick-up pin shared on WhatsApp after payment"*)
 
@@ -82,6 +83,8 @@ If the bakery scales post-trial and wants automated SMS OTP or WhatsApp Business
 
 Before sharing the public link in Instagram bio / Stories, align on:
 
+- [ ] **2-Phase Scope Clarity (Pre-Order Trial Now → Complete Website in Phase 2):** Confirm that the 14-day trial is strictly an **After-Hours & Next-Day / Festive Pre-Order Link** running alongside `airmenus.in/lacreme` (protecting her paid AirMenus plan and avoiding daytime customer confusion). Upgrading to a **complete unified website** (same-day + pre-orders in one link) happens only if she decides to continue with us and when her AirMenus plan expires/renews.
+- [ ] **AirMenus Renewal Date & Bio Link Split:** Note when her current AirMenus plan renews, and agree on labeling the Instagram bio/Stories clearly (*"Same-day orders (store hours) → AirMenus"* vs. *"After-hours 10:30 PM+ & Next-Day / Christmas Pre-Orders → Pre-Order Link"*).
 - [ ] **Trial Start & End Dates** (exact 14-day calendar window matching the n8n Cloud 14-day free trial)
 - [ ] **Morning Baking Checklist Routine** — confirm the owner knows how to open the Google Sheet on mobile, verify incoming UPI screenshots on WhatsApp, and flip column `J` (`Payment Status`) from `Pending UPI` → `Paid` / `Confirmed`
 - [ ] **Kitchen Controls Scope During Trial** — note that during the zero-cost frontend trial, Kitchen Controls (`/lacreme/kitchen`) saves changes in the browser (`localStorage`) for instant demo & single-device control; if the owner needs multi-device live syncing of caps/menu across all customer phones, confirm whether operator-assisted config updates or a backend Kitchen Settings endpoint should be included in the paid upgrade
@@ -106,12 +109,12 @@ Before sharing the public link in Instagram bio / Stories, align on:
 
 Copy, customize the greeting, and send this directly to the owner:
 
-> Hi! Before we launch your 14-day free La Crème pre-order site, could you please share these details so we can load everything cleanly?
+> Hi! Before we launch your 14-day free La Crème **After-Hours & Next-Day Pre-Order Link** (which will run alongside your AirMenus link without disturbing daytime orders), could you please share these details so we can load everything cleanly?
 >
 > 1. **Menu Photos:** 1 clear photo per item (please send as WhatsApp *Document* or a Google Drive link, no text/watermarks on photos) + your logo file if you'd like it on the header.
-> 2. **Final Menu & Prices:** Exact item names, short 1-line descriptions / tin weight, exact ₹ prices, which items are eggless/veg, and which items should be live on Day 1.
-> 3. **Per-Item Daily Limits & Slots:** Maximum quantity/tins your kitchen wants to accept **per item per day** (e.g., 6 Christmas Boxes, 8 Brookies, 6 Matilda Cakes — plus any different limits for Christmas Eve/Day or closed dates), and your preferred delivery/pick-up time slots.
+> 2. **Final Menu & Prices:** Exact item names, short 1-line descriptions / tin weight, exact ₹ prices (and whether 5% GST applies on direct UPI orders), which items are eggless/veg, and which items should be live on Day 1.
+> 3. **Per-Item Daily Limits & Store Timings:** Maximum quantity/tins your kitchen wants to accept **per item per day** (e.g., 6 Christmas Boxes, 8 Brookies, 6 Matilda Cakes — plus any different limits for Christmas Eve/Day or closed dates), your active store hours (so we label the after-hours timing accurately), and your preferred delivery/pick-up time slots.
 > 4. **Payment & Contact Details:** Exact UPI number + payee name, WhatsApp number for order screenshots, your Gmail ID (for the Morning Baking Checklist Google Sheet), and pick-up instructions (if self pick-up is allowed).
 > 5. **Optional:** FSSAI number or any nut/dairy/allergen note you'd like in the footer.
 >
-> Once you share these, we'll set everything up, run a quick test order together, and send your live Instagram bio link!
+> Once you share these, we'll set everything up, run a quick test order together, and send your live pre-order link!

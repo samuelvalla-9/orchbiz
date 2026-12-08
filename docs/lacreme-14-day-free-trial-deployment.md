@@ -1,8 +1,8 @@
-# La Crème — 14-Day Free Production Trial Deployment Guide (₹0 / \$0 Cost)
+# La Crème — 14-Day Free Pre-Order Trial Deployment Guide (₹0 / \$0 Cost)
 
-This guide shows how to deploy a **real, public, 24/7 mobile-friendly production site** for La Crème for a **14-day free proof-of-value trial at ₹0 / \$0 hosting cost**, while keeping full control of the infrastructure until paid work is agreed.
+This guide shows how to deploy **Phase 1: a dedicated, public, mobile-friendly After-Hours & Next-Day Pre-Order Link** for La Crème for a **14-day free proof-of-value trial at ₹0 / \$0 hosting cost**, running **alongside** their existing `airmenus.in/lacreme` daytime setup while keeping full operator control of the infrastructure until paid work is agreed.
 
-> **Goal:** Let the owner put a real link in the business's Instagram bio / Stories for 14 days, receive real after-hours Christmas pre-orders, real branded confirmation emails, and real rows in the Morning Baking Checklist Google Sheet—with **zero hosting spend** during the trial and **zero code rewrite** when upgrading to a paid production setup.
+> **Goal (Phase 1 Trial → Phase 2 Complete Website):** Let the owner share a clearly labeled **After-Hours (10:30 PM+) & Next-Day / Christmas Pre-Order Link** in Instagram bio / Stories for 14 days—without confusing daytime same-day buyers or cannibalizing her paid AirMenus/Razorpay subscription—capture real pre-orders with per-item daily batch caps, send branded confirmation emails, and populate the Morning Baking Checklist Google Sheet at **\$0 hosting spend**. If she chooses to continue and transitions off AirMenus when her contract expires, the exact same codebase upgrades into **Phase 2: one complete, unified La Crème website** (same-day + pre-orders in a single branded link) with **zero code rewrite**.
 
 > Production deployment still requires Gate 2 approval and explicit operator execution. This
 > guide does not authorize deployment or live external messages.
@@ -183,17 +183,19 @@ Open **`https://lacreme-preorder.vercel.app`** on **your actual phone (mobile da
    - Her live pre-order link: `https://lacreme-preorder.vercel.app`
    - Her Owner Kitchen Controls preview link: `https://lacreme-preorder.vercel.app/lacreme/kitchen`
    - Her Morning Baking Checklist Google Sheet link
-   - A 2-line caption she can drop in her Instagram Story/bio: *"Pre-order our Christmas Special Box & Bestsellers 24/7 (even after 10:30 PM!) · Exact menu prices · Zero checkout fees → [link]"*
+   - Ready-to-use Instagram bio / Story framing that avoids confusing daytime shoppers and protects her AirMenus investment:
+     - *"Same-day orders (store hours): [existing AirMenus link]"*
+     - *"After-hours (10:30 PM+) & Next-Day / Christmas Pre-Orders (exact menu prices · ₹0 checkout fees): [Pre-Order Link]"*
 
 ---
 
-## 4. Managing the 14-Day Trial & Converting to a Paid Engagement
+## 4. Managing the 14-Day Trial & Converting to Phase 2 (Complete Website)
 
 ### Day 1 — Set Clear Expectations Upfront
 Send a short WhatsApp/email note confirming the trial terms:
-- Free 14-day pilot from **Day 1 to Day 14** (e.g., Dec 8 – Dec 22).
-- Runs alongside AirMenus—zero disruption to her existing daytime flow.
-- You own and host the system during the trial; on **Day 12**, you'll review the real order numbers together to decide whether to continue on a paid plan.
+- Free 14-day pilot from **Day 1 to Day 14** focused specifically on **after-hours (inactive store hours), next-day, and festive pre-orders**.
+- Runs **alongside** `airmenus.in/lacreme` — zero disruption to daytime orders and zero wasted AirMenus subscription value.
+- You own and host the system during the trial; on **Day 12**, you'll review the real order numbers together to decide whether to continue—and plan the **Phase 2 complete unified website** (same-day + pre-orders in one branded link) for when her AirMenus plan comes up for renewal.
 
 ### Day 12 — Pull Concrete ROI Numbers (Before Trial Ends)
 Query her real trial orders from PostgreSQL via PowerShell:
@@ -205,10 +207,10 @@ Invoke-RestMethod `
 ```
 
 Summarize 4 concrete metrics for your Day-12 check-in call:
-1. **Total pre-orders & revenue (₹)** captured through the page.
-2. **After-hours orders (10:30 PM – 9:00 AM IST)** — revenue that AirMenus would have blocked completely.
-3. **Checkout markups avoided** — e.g., ~₹42.50 saved per ₹850 item compared to AirMenus' ₹892.50 Razorpay checkout.
-4. **Time saved** — structured morning baking sheet + pre-filled WhatsApp screenshots instead of back-and-forth DMs.
+1. **Total pre-orders & revenue (₹)** captured through the pre-order link.
+2. **Inactive / after-hours orders (10:30 PM – opening IST)** — revenue that AirMenus would have blocked completely.
+3. **Fees & markups avoided** — merchant Razorpay/AirMenus deductions saved (plus up to ₹42.50 per ₹850 item for customers if direct WhatsApp orders don't carry the +5% AirMenus checkout markup).
+4. **Time saved & kitchen protection** — per-item daily batch caps + structured Morning Baking Sheet + pre-filled WhatsApp screenshots instead of manual DM tracking.
 
 ### Day 14 — Clean Sunset Switch (If She Doesn't Upgrade Yet)
 Because you retain ownership of the infrastructure, pausing on Day 14 takes 10 seconds and **never loses her Sheet data**:
@@ -233,12 +235,13 @@ Because you retain ownership of the infrastructure, pausing on Day 14 takes 10 s
 
 ---
 
-## 5. Production-Grade Upgrade Path (Once Paid!)
+## 5. Phase 2 — Upgrading to a Complete Unified Production Website (Once Paid / Post-AirMenus)
 
-Once the owner approves paid work, you do **not** need to rebuild anything—you simply move the exact same codebase onto dedicated production hosting (~₹500–₹800/month total infra cost, covered by your monthly retainer):
+Once the owner approves continuing after the 14-day trial—and whenever her existing AirMenus contract expires or she is ready to transition—you do **not** need to rebuild anything. You move the exact same codebase onto dedicated production hosting (~₹500–₹800/month total infra cost, covered by your monthly retainer) and enable live same-day ordering alongside pre-orders under one branded link:
 
-| Component | 14-Day Free Trial | Paid Production Grade |
+| Component | Phase 1: 14-Day Free Pre-Order Trial | Phase 2: Complete Unified Production Website |
 |---|---|---|
+| **Scope & Positioning** | After-hours (10:30 PM+) & next-day / festive pre-order link alongside AirMenus | **Complete single branded website:** live same-day ordering during active hours + automatic after-hours & advance pre-orders in the exact same link (replaces AirMenus) |
 | **Domain & Branding** | `lacreme-preorder.vercel.app` | Custom domain (`order.lacremevizag.in`) + branded sender (`orders@lacremevizag.in` with SPF/DKIM/DMARC) |
 | **Backend & n8n** | Render Free + n8n Cloud 14-day trial | Single dedicated VPS (e.g., Hetzner/DigitalOcean/Hostinger ~\$5/mo) running OrchBiz's existing `docker-compose.yml` (PostgreSQL + `lead-api` + self-hosted n8n + Caddy/Nginx HTTPS) |
 | **Database & Backups** | Neon Free | PostgreSQL with automated nightly `pg_dump` backups |
@@ -249,5 +252,6 @@ Once the owner approves paid work, you do **not** need to rebuild anything—you
 
 ## Related Guides
 
+- **Client discovery & 2-phase AirMenus pitch playbook:** [lacreme-client-pitch-and-discovery-playbook.md](lacreme-client-pitch-and-discovery-playbook.md)
 - **Local setup, verification & live demo guide:** [lacreme-setup-and-demo-guide.md](lacreme-setup-and-demo-guide.md)
 - **14-day trial pre-deployment prerequisites:** [lacreme-14-day-trial-prerequisites.md](lacreme-14-day-trial-prerequisites.md)

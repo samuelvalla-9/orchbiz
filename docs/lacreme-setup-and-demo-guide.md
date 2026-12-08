@@ -157,8 +157,10 @@ Open Chrome (`F12` → Toggle Device Toolbar → `390 × 844` mobile view):
 
 ## Step 7 — End-to-End Verification & Live Client Demo Script
 
+> **Demo Framing Reminder:** Position the live demo and 14-day free trial strictly as **Phase 1 — an After-Hours (10:30 PM+) & Next-Day / Festive Pre-Order Link** that runs alongside `airmenus.in/lacreme` without disturbing daytime orders or wasting her paid AirMenus plan. Position **Phase 2 — the Complete Unified Branded Website** (live daytime orders + pre-orders in one link) as the paid upgrade once the trial proves ROI and her AirMenus contract comes up for renewal. See [lacreme-client-pitch-and-discovery-playbook.md](lacreme-client-pitch-and-discovery-playbook.md) for the exact discovery questions and script.
+
 ### Test Run A — Courier Delivery Pre-Order (Customer View)
-1. Confirm dark green (`#0B3B24`) & gold (`#D4AF37`) styling, zero horizontal scroll at `390×844`, `Live Daily Stock: 24 bakes left across 5 items for tomorrow`, per-item remaining badges (`3 of 6 left for tomorrow`, `6 of 8 left for tomorrow`, etc.), tomorrow's default date, and disabled **Sold Out** button on *Kinder Bueno Tub*.
+1. Confirm dark green (`#0B3B24`) & gold (`#D4AF37`) styling, zero horizontal scroll at `390×844`, the `After-Hours & Next-Day Pre-Orders · Direct UPI · Zero Gateway Fees` pill, `Live Daily Stock: 24 bakes left across 5 items for tomorrow`, per-item remaining badges (`3 of 6 left for tomorrow`, `6 of 8 left for tomorrow`, etc.), tomorrow's default date, and disabled **Sold Out** button on *Kinder Bueno Tub*.
 2. Select `1 × Christmas Special Box (₹1,250)` + `1 × The Brookie (₹850)` → confirm total shows **₹2,100** (note: no coupons or gateway markups).
 3. Show the mobile checkout helpers:
    - **Cart Items card:** adjust quantities inline and add a sample **Order Instruction** (e.g., *"Less sweet please"*).
