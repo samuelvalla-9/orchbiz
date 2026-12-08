@@ -1,0 +1,7 @@
+{
+  "ownerName": "<owner name for the brand byline>",
+  "greetingName": "<name for the WhatsApp greeting>",
+  "upiNumber": "<10-digit UPI mobile number>",
+  "upiPayee": "<UPI payee name>",
+  "whatsappNumber": "<WhatsApp number with country code, digits only>"
+}

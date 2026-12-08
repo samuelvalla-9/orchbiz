@@ -7,6 +7,10 @@
 *credentials*.json
 *secrets*.json
 
+# Local La Creme demo contact details and generated workflow
+/.lacreme-demo/
+/catalogue/websites/business-landing-page/template/public/assets/demos/lacreme/
+
 # Client Private Data & Raw Intake Spreadsheets (keep _template tracked)
 clients/*
 !clients/README.md

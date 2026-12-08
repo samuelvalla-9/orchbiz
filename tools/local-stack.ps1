@@ -18,7 +18,7 @@
                            Admin API, and run a temporary pg_dump backup check.
     - register-demo-tenant Register the fictional example-learning-studio tenant in lead-api for
                            live browser-to-Compose testing.
-    - register-lacreme-tenant Register the La Crème by Mehek L Idnani pre-order tenant (lacreme)
+    - register-lacreme-tenant Register the La Crème pre-order tenant (lacreme)
                            in lead-api with dedupeWindowHours=0 for live demo submissions.
     - inspect              Show the latest leads and stored follow-up drafts for smoke-test-tenant
                            (or example-learning-studio) via the Admin API.
@@ -507,11 +507,19 @@ function Invoke-RegisterDemoTenant {
 }
 
 function Invoke-RegisterLaCremeTenant {
+    $contactPath = Join-Path $script:RepoRoot 'catalogue\websites\business-landing-page\template\public\assets\demos\lacreme\contact.json'
+    if (-not (Test-Path -LiteralPath $contactPath -PathType Leaf)) {
+        throw 'La Crème contact configuration is missing. Follow docs\lacreme-demo-runbook.md before registering the tenant.'
+    }
+    $contact = Get-Content -LiteralPath $contactPath -Encoding UTF8 -Raw | ConvertFrom-Json
+    if ($contact.ownerName -isnot [string] -or [string]::IsNullOrWhiteSpace($contact.ownerName)) {
+        throw 'La Crème contact configuration requires a non-empty ownerName.'
+    }
     $envMap = Assert-EnvReady
     Write-Section 'Register La Crème Pre-Order Demo Tenant (lacreme)'
     $headers = @{ Authorization = ("Bearer {0}" -f $envMap['ORCHBIZ_ADMIN_TOKEN']) }
     $payload = @{
-        displayName       = 'La Crème by Mehek L Idnani'
+        displayName       = 'La Crème by ' + $contact.ownerName.Trim()
         requiredFields    = @('full_name', 'email', 'phone', 'items_summary', 'total_inr', 'delivery_date', 'delivery_slot')
         emailField        = 'email'
         phoneField        = 'phone'
