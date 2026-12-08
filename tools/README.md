@@ -48,7 +48,7 @@ node tools/workflow-tests/code-nodes.test.js
 
 For the La Crème pitch, `node tools\prepare-lacreme-demo.js` generates an ignored n8n workflow
 from the ignored contact file used by the website. It retains live mode and never activates the
-workflow or sends messages. See the [demo runbook](../docs/lacreme-demo-runbook.md) for the
+workflow or sends messages. See the [setup and demo guide](../docs/lacreme-setup-and-demo-guide.md) for the
 one-time setup and re-import instructions.
 
 ## Local Docker Compose helper (`local-stack.bat` / `local-stack.ps1`)

@@ -509,7 +509,7 @@ function Invoke-RegisterDemoTenant {
 function Invoke-RegisterLaCremeTenant {
     $contactPath = Join-Path $script:RepoRoot 'catalogue\websites\business-landing-page\template\public\assets\demos\lacreme\contact.json'
     if (-not (Test-Path -LiteralPath $contactPath -PathType Leaf)) {
-        throw 'La Crème contact configuration is missing. Follow docs\lacreme-demo-runbook.md before registering the tenant.'
+        throw 'La Crème contact configuration is missing. Follow docs\lacreme-setup-and-demo-guide.md before registering the tenant.'
     }
     $contact = Get-Content -LiteralPath $contactPath -Encoding UTF8 -Raw | ConvertFrom-Json
     if ($contact.ownerName -isnot [string] -or [string]::IsNullOrWhiteSpace($contact.ownerName)) {

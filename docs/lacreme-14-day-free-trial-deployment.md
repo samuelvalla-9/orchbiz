@@ -31,7 +31,7 @@ Every layer uses legitimate free tiers (no paid plans required for 14 days) and 
 
 Before giving the owner a public URL for real customers, confirm four details (update the menu
 and slots in `catalogue/websites/business-landing-page/template/src/app/lacreme-preorder/lacreme-preorder.ts`
-and contact details in the ignored file described in the [demo runbook](lacreme-demo-runbook.md)):
+and contact details in the ignored file described in the [setup and demo guide](lacreme-setup-and-demo-guide.md)):
 
 1. **Final Christmas menu items, descriptions & exact ₹ prices** (`INITIAL_MENU`).
 2. **Daily baking slot cap & time windows** (`LACREME_DAILY_SLOT_CAPACITY`, `DELIVERY_SLOTS`).
@@ -61,7 +61,7 @@ and contact details in the ignored file described in the [demo runbook](lacreme-
 ### Step B — Start 14-Day Free Trial on n8n Cloud & Activate Workflow
 
 1. Sign up at **<https://n8n.io>** → **Start 14-day free trial** (matches your exact 14-day client trial window).
-2. Prepare the ignored contact file and workflow using the [demo runbook](lacreme-demo-runbook.md), then import **`.lacreme-demo\notify-business-owner.configured.workflow.json`**.
+2. Prepare the ignored contact file and workflow using the [setup and demo guide](lacreme-setup-and-demo-guide.md), then import **`.lacreme-demo\notify-business-owner.configured.workflow.json`**.
 3. Create & bind the 3 credentials inside n8n Cloud:
    - **Header Auth** (`LEAD_EVENTS_WEBHOOK_HEADER_REF`):
      - Name: `X-OrchBiz-Token`
@@ -70,7 +70,7 @@ and contact details in the ignored file described in the [demo runbook](lacreme-
      - Host: `smtp.gmail.com` · Port: `465` (SSL/TLS) · User: your Gmail · Password: a 16-char **Google App Password** (Google Account → Security → 2-Step Verification → App passwords).
    - **Google Sheets OAuth2** (`GOOGLE_SHEETS_OAUTH2_REF`):
      - Click **Sign in with Google** directly in n8n Cloud (1-click OAuth—no manual Google Cloud Console setup needed on n8n Cloud!).
-4. Create the Google Sheet **`La Crème — Morning Baking Checklist`** with tab **`La Crème Daily Orders`** and the 10 columns (`Order ID` | `Created At` | `Delivery Date & Slot` | `Customer Name` | `Phone` | `Items` | `Total` | `Gift Note` | `Maps Link & Floor` | `Payment Status`, dropdown on `J2:J500`) using [lacreme-demo-runbook.md](lacreme-demo-runbook.md) Step 2. *(Phone numbers starting with `+` are automatically prefixed with `'` by the n8n workflow so Google Sheets never treats them as formulas.)*
+4. Create the Google Sheet **`La Crème — Morning Baking Checklist`** with tab **`La Crème Daily Orders`** and the 10 columns (`Order ID` | `Created At` | `Delivery Date & Slot` | `Customer Name` | `Phone` | `Items` | `Total` | `Gift Note` | `Maps Link & Floor` | `Payment Status`, dropdown on `J2:J500`) using [lacreme-setup-and-demo-guide.md](lacreme-setup-and-demo-guide.md) Step 4. *(Phone numbers starting with `+` are automatically prefixed with `'` by the n8n workflow so Google Sheets never treats them as formulas.)*
    - **Share the sheet with the owner's Gmail as `Editor`** (keep **yourself as Owner** during the 14-day trial).
 5. In the imported n8n workflow:
    - Open **Validate and render** → set `CONFIG.tenantOverrides.lacreme.fromAddress` to `La Crème Pre-Orders <your-gmail@gmail.com>`.
@@ -249,5 +249,4 @@ Once the owner approves paid work, you do **not** need to rebuild anything—you
 
 ## Related Guides
 
-- **Local setup & live demo runbook:** [lacreme-demo-runbook.md](lacreme-demo-runbook.md)
-- **Personal-device end-to-end verification checklist:** [personal-device-lacreme-verification.md](personal-device-lacreme-verification.md)
+- **Local setup, verification & live demo guide:** [lacreme-setup-and-demo-guide.md](lacreme-setup-and-demo-guide.md)
