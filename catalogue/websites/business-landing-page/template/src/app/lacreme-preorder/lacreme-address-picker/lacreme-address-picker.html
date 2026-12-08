@@ -1,0 +1,157 @@
+<div class="ap-wrap">
+  <button
+    type="button"
+    class="ap-summary-btn"
+    [attr.aria-expanded]="panelOpen()"
+    aria-controls="lc-address-panel"
+    (click)="togglePanel()"
+  >
+    <span class="ap-summary-left">
+      <span class="ap-pin-icon" aria-hidden="true">📍</span>
+      <span class="ap-summary-copy">
+        @if (activeAddress(); as addr) {
+          <strong>Delivery at {{ addr.label }}</strong>
+          <small>{{ addr.flatFloorLandmark }}</small>
+        } @else {
+          <strong>Saved Delivery Addresses</strong>
+          <small>Save Home / Work address or use GPS pin ›</small>
+        }
+      </span>
+    </span>
+    <span class="ap-chevron" aria-hidden="true">{{ panelOpen() ? '−' : '›' }}</span>
+  </button>
+
+  @if (panelOpen()) {
+    <div id="lc-address-panel" class="ap-panel" role="region" aria-label="Delivery Address Details">
+      <div class="ap-panel-head">
+        <div>
+          <h3>Delivery Address Details</h3>
+          <p>Select a saved address or add a new one.</p>
+        </div>
+        <button type="button" class="ap-close-btn" aria-label="Close address picker" (click)="togglePanel()">
+          ✕
+        </button>
+      </div>
+
+      @if (savedAddresses().length > 0 && !addingNew()) {
+        <div class="ap-saved-list" role="radiogroup" aria-label="Saved delivery addresses">
+          @for (addr of savedAddresses(); track addr.id) {
+            <div
+              class="ap-addr-card"
+              [class.ap-addr-selected]="selectedId() === addr.id"
+              (click)="selectSaved(addr)"
+            >
+              <div class="ap-addr-icon" aria-hidden="true">
+                {{ addr.label === 'Work' ? '🏢' : addr.label === 'Other' ? '📍' : '🏠' }}
+              </div>
+              <div class="ap-addr-body">
+                <div class="ap-addr-top">
+                  <strong>{{ addr.label }}</strong>
+                  @if (selectedId() === addr.id) {
+                    <span class="ap-selected-pill">Selected</span>
+                  }
+                </div>
+                <p class="ap-addr-text">{{ addr.flatFloorLandmark }}</p>
+                <span class="ap-addr-pin">{{ addr.mapsLink }}</span>
+              </div>
+              <div class="ap-addr-actions">
+                <input
+                  type="radio"
+                  name="savedAddressSelection"
+                  [checked]="selectedId() === addr.id"
+                  (change)="selectSaved(addr)"
+                  [attr.aria-label]="'Select ' + addr.label + ' address'"
+                />
+                <button
+                  type="button"
+                  class="ap-del-btn"
+                  [attr.aria-label]="'Remove ' + addr.label + ' address'"
+                  (click)="removeAddress(addr.id, $event)"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <button type="button" class="ap-add-dashed" (click)="openAddForm()">
+          + Add New Address
+        </button>
+
+        <button type="button" class="ap-confirm-btn" (click)="confirmSelection()">
+          CONFIRM LOCATION
+        </button>
+      } @else {
+        <div class="ap-form">
+          <div class="ap-label-row" role="group" aria-label="Save address as">
+            @for (lbl of labels; track lbl) {
+              <button
+                type="button"
+                class="ap-label-chip"
+                [class.ap-label-active]="draftLabel() === lbl"
+                [attr.aria-pressed]="draftLabel() === lbl"
+                (click)="setDraftLabel(lbl)"
+              >
+                {{ lbl }}
+              </button>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="ap-gps-btn"
+            [disabled]="gpsLoading()"
+            (click)="useCurrentLocation()"
+          >
+            {{ gpsLoading() ? 'Locating GPS Pin…' : 'Use My Current GPS Location' }}
+          </button>
+
+          @if (gpsStatus()) {
+            <p class="ap-gps-status" role="status">{{ gpsStatus() }}</p>
+          }
+
+          <div class="ap-field">
+            <label for="ap-maps">Google Maps Link</label>
+            <input
+              id="ap-maps"
+              name="draftMapsLink"
+              type="url"
+              [value]="draftMapsLink()"
+              (input)="onDraftMapsInput($event)"
+              placeholder="https://maps.app.goo.gl/..."
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="ap-field">
+            <label for="ap-flat">Flat / Floor / Landmark</label>
+            <input
+              id="ap-flat"
+              name="draftFlatFloor"
+              type="text"
+              [value]="draftFlatFloor()"
+              (input)="onDraftFlatInput($event)"
+              placeholder="e.g., Flat 302, 3rd Floor, Sea View Apts, MVP Colony"
+            />
+          </div>
+
+          @if (draftError()) {
+            <p class="ap-error" role="alert">{{ draftError() }}</p>
+          }
+
+          <div class="ap-form-actions">
+            <button type="button" class="ap-confirm-btn" (click)="saveNewAddress()">
+              CONFIRM LOCATION
+            </button>
+            <button type="button" class="ap-cancel-btn" (click)="cancelAddForm()">
+              Cancel
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
