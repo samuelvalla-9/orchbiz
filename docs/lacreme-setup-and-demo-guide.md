@@ -139,7 +139,7 @@ Make sure **Docker Desktop (Linux containers)** is running, then run:
 
 ---
 
-## Step 6 — Launch the Mobile-First `/lacreme` Pre-Order Page
+## Step 6 — Launch the Mobile-First `/lacreme` Pre-Order Page & Owner Kitchen Controls
 
 In a second PowerShell terminal (proxies `/api` → `http://localhost:8080`):
 
@@ -149,36 +149,58 @@ npm ci
 npm start
 ```
 
-Open **<http://localhost:4200/lacreme>** in Chrome (`F12` → Toggle Device Toolbar → `390 × 844` mobile view).
+Open Chrome (`F12` → Toggle Device Toolbar → `390 × 844` mobile view):
+- **Customer Pre-Order Page:** **<http://localhost:4200/lacreme>**
+- **Owner Kitchen Controls (Per-Item Daily Caps & Live Menu):** **<http://localhost:4200/lacreme/kitchen>** *(or click **Owner Kitchen Controls** in the footer of `/lacreme`)*
 
 ---
 
-## Step 7 — End-to-End Verification & Pre-Demo Checklist
+## Step 7 — End-to-End Verification & Live Client Demo Script
 
-### Test Run A — Courier Delivery Pre-Order
-1. Confirm dark green (`#0B3B24`) & gold (`#D4AF37`) styling, zero horizontal scroll at `390×844`, `Daily Slots Remaining: 6 of 10 baking slots left for tomorrow`, tomorrow's default date, and disabled **Sold Out** button on *Kinder Bueno Tub*.
-2. Select `1 × Christmas Special Box (₹1,250)` + `1 × The Brookie (₹850)` → confirm total shows **₹2,100**.
-3. Enter **your own email**, phone number, Google Maps link (`https://maps.app.goo.gl/...`), Flat/Floor/Landmark, and a Gift Note.
-4. Confirm the 3-point third-party courier notice appears above **Reserve Baking Slot · ₹2,100**, then submit.
+### Test Run A — Courier Delivery Pre-Order (Customer View)
+1. Confirm dark green (`#0B3B24`) & gold (`#D4AF37`) styling, zero horizontal scroll at `390×844`, `Live Daily Stock: 24 bakes left across 5 items for tomorrow`, per-item remaining badges (`3 of 6 left for tomorrow`, `6 of 8 left for tomorrow`, etc.), tomorrow's default date, and disabled **Sold Out** button on *Kinder Bueno Tub*.
+2. Select `1 × Christmas Special Box (₹1,250)` + `1 × The Brookie (₹850)` → confirm total shows **₹2,100** (note: no coupons or gateway markups).
+3. Show the mobile checkout helpers:
+   - **Cart Items card:** adjust quantities inline and add a sample **Order Instruction** (e.g., *"Less sweet please"*).
+   - **Saved Delivery Addresses picker:** tap **Saved Delivery Addresses**, save a **Home** / **Work** address (with Google Maps link + Flat/Floor/Landmark, or try the GPS pin helper), and tap **CONFIRM LOCATION** to auto-fill the delivery fields.
+   - **Expandable Total Bill & Sticky Bottom Bar:** tap **Total Bill ₹2,100** to show **₹0 platform & gateway fees** (saving ~₹105 vs. a 5% gateway markup).
+4. Enter **your own email**, phone number, and an optional Gift Note, confirm the 3-point third-party courier notice appears above the submit button, and tap **Reserve Baking Slot · ₹2,100** (or **RESERVE SLOT** on the sticky bar).
 5. Verify all 5 checkpoints:
-   - [ ] **On-page confirmation:** Shows unique `Order ID`, configured UPI number & payee, Copy button, and pre-filled One-Tap WhatsApp CTA; slot counter decrements to `5 of 10`.
+   - [ ] **On-page confirmation:** Shows unique `Order ID`, configured UPI number & payee, Copy button, Order Instructions, and pre-filled One-Tap WhatsApp CTA; live stock decrements by the exact ordered quantities (`24 → 22 bakes left`, *Christmas Special Box* `3 → 2 left`, *The Brookie* `6 → 5 left`).
    - [ ] **Lead API outbox:** After ~6 seconds, `.\tools\local-stack.bat inspect` shows `notification=SENT`.
    - [ ] **n8n Executions:** Latest run is green **Success** with both SMTP email and Google Sheets nodes executed.
-   - [ ] **Real Inbox Email:** Dark green & gold HTML email arrives within seconds with Order ID, itemized total, UPI instructions, 3-point delivery notice, and working pre-filled WhatsApp CTA.
+   - [ ] **Real Inbox Email:** Dark green & gold HTML email arrives within seconds with Order ID, itemized total, Order Instructions, UPI instructions, 3-point delivery notice, and working pre-filled WhatsApp CTA.
    - [ ] **Google Sheet Row:** New row appears in `La Crème Daily Orders` with all 10 columns (`Items` in Col F, `Total` in Col G, `+`-prefixed phones safely quoted as `'+91...`, and Col J `Payment Status` = `Pending Screenshot` dropdown).
 
-### Test Run B — Repeat Order (`dedupeWindowHours = 0`) & Self Pick-Up
-1. Click **Place Another Pre-Order**, select **Self Pick-Up / Own Delivery** (Maps Link & Flat/Floor inputs hide), pick `Matilda Cake (₹680)`, and submit with the **same email and phone**.
+### Test Run B — Owner Kitchen Controls Live Demo (Per-Item Daily Caps & Menu Control)
+Walk the owner through how she controls her kitchen capacity and daily menu herself (no developer needed):
+1. Tap **Owner Kitchen Controls** in the `/lacreme` footer (or open **<http://localhost:4200/lacreme/kitchen>**).
+2. **Customize per-item daily caps:**
+   - Pick a date at the top (**Baking / Delivery Date**, defaults to tomorrow) and review the live date summary meter.
+   - On *The Brookie*, tap `+` on **Default Daily Cap** (`8 → 9`) to raise its standard daily batch limit.
+   - On *Matilda Cake*, tap **Cap Full** for the selected date to close just *Matilda Cake* for tomorrow (leaving all other items open!), or use `−1` / `+1` / **Use Default** for date-specific overrides (e.g., higher batch counts for Dec 24–25).
+3. **Choose which items appear on the pre-order menu:**
+   - Tap **Hide from Menu** on an item she isn't baking that day (e.g., *Red Velvet Cookie Tin*) or toggle **Mark Sold Out / Mark Available**.
+   - Edit a ₹ price inline, or tap **+ Add Item** to create a quick seasonal item with its own **Daily Cap** (and optional photo URL).
+4. Tap **← View Customer Page** to show the changes live:
+   - *The Brookie* now shows `7 of 9 left for tomorrow` (or updated count after Test Run A), *Matilda Cake* shows **Sold Out** for tomorrow without blocking other items, the hidden item is gone from the menu, and each item's `+` stepper stops at its remaining daily batch cap.
+5. *(Optional — Blackout / Closed Day demo)* Re-open **Owner Kitchen Controls**, tap **Mark Whole Date Full**, and switch back to the customer page to show the red **Slots Full** banner and disabled checkout button blocking any excess orders for that date.
+6. Tap **Reset Demo Defaults** inside **Owner Kitchen Controls** to restore the clean starting menu and batch counts.
+
+### Test Run C — Repeat Order (`dedupeWindowHours = 0`) & Self Pick-Up
+1. Click **Place Another Pre-Order**, select **Self Pick-Up / Own Delivery** (Saved Address Picker, Maps Link & Flat/Floor inputs hide), pick `Matilda Cake (₹680)`, and submit with the **same email and phone**.
 2. Confirm a **second** email arrives and a **second** row appends with `Maps Link & Floor` = `Self Pick-Up / Own Delivery`.
 
-### Test Run C — Generic Tenant Dry-Run Safety Check *(Optional)*
+### Test Run D — Generic Tenant Dry-Run Safety Check *(Optional)*
 Run `.\tools\local-stack.bat smoke` and confirm `smoke-test-tenant` hits `Dry-run or ignored (logged only)` (no email sent, no Sheet row appended).
 
 ### Pre-Demo Cleanup & Screenshots
-1. Delete your test rows from `La Crème Daily Orders` before the client call.
-2. Capture screenshots at `390×844`:
-   - Top hero + Daily Slots Remaining + menu & Sold Out item
-   - Order Type + Third-Party Courier Notice + Reserve button
+1. In **Owner Kitchen Controls**, click **Reset Demo Defaults** so the menu and per-item daily caps start cleanly.
+2. Delete your test rows from `La Crème Daily Orders` before the client call.
+3. Capture screenshots at `390×844`:
+   - Top hero + Live Daily Stock banner + menu with per-item remaining counts & Sold Out item
+   - Cart Items + Order Instructions + Saved Delivery Addresses modal + Expandable Total Bill (₹0 gateway fees) + Sticky Checkout Bar
+   - **Owner Kitchen Controls** (`/lacreme/kitchen`) showing per-item default caps, per-date overrides (`Cap Full`), and Show/Hide menu toggles
    - On-page confirmation card (Order ID + UPI + WhatsApp CTA)
    - Branded email in Gmail mobile view
    - Pre-filled WhatsApp compose screen
@@ -192,6 +214,7 @@ Run `.\tools\local-stack.bat smoke` and confirm `smoke-test-tenant` hits `Dry-ru
 |---|---|
 | Page says La Crème contact details are unavailable | Complete Step 2 (`contact.json`) and reload `/lacreme`. |
 | Browser shows `403` ("Pre-orders for La Crème are not enabled") | Run `.\tools\local-stack.bat register-lacreme-tenant`. |
+| Menu items or daily caps look modified from a previous rehearsal | Open **Owner Kitchen Controls** (`/lacreme/kitchen`) and click **Reset Demo Defaults** (or clear `lacreme_kitchen_state_v2` in browser `localStorage`). |
 | `inspect` shows `notification=PENDING` or `FAILED` | Ensure only one n8n workflow uses `orchbiz/lead-events`, it is **Active**, and `X-OrchBiz-Token` matches `LEAD_EVENTS_WEBHOOK_TOKEN` in `.env`. |
 | Email lands in Spam or SMTP rejects `from` | Set `CONFIG.tenantOverrides.lacreme.fromAddress` in **Validate and render** to match your SMTP credential's email account. |
 | Google Sheets node errors on tab name or ID | Confirm the tab name is literally `La Crème Daily Orders` (with `è`) and `documentId` is the raw Spreadsheet ID (not the full URL). |

@@ -172,14 +172,16 @@ Using Vercel's rewrite rules keeps `/api/leads` **same-origin** (zero CORS issue
 ### Step E — Live Production Smoke Test (Before Handing the Link to the Owner)
 
 Open **`https://lacreme-preorder.vercel.app`** on **your actual phone (mobile data / Wi-Fi)**:
-1. Confirm it redirects cleanly to `/lacreme` with HTTPS padlock, dark green & gold branding, and zero zoom/overflow.
-2. Submit 1 real test pre-order using **your own email**:
+1. Confirm it redirects cleanly to `/lacreme` with HTTPS padlock, dark green & gold branding, per-item daily remaining stock badges, and zero zoom/overflow.
+2. Open `https://lacreme-preorder.vercel.app/lacreme/kitchen` (Owner Kitchen Controls) to confirm per-item daily caps, date overrides, and Show/Hide menu toggles render cleanly on mobile, then click **Reset Demo Defaults** before testing checkout.
+3. Submit 1 real test pre-order using **your own email**:
    - [ ] Confirmation card loads with Order ID, the configured UPI details, Copy button, and WhatsApp CTA.
    - [ ] Branded confirmation email arrives in your phone's Gmail app within ~10 seconds.
    - [ ] Tapping **Send Payment Screenshot on WhatsApp →** opens WhatsApp cleanly on mobile with all fields pre-filled.
    - [ ] Row appears in `"La Crème Daily Orders"` Google Sheet with `Pending Screenshot` dropdown.
-3. Delete your test row from the Google Sheet so the owner starts with a clean sheet, then send:
+4. Delete your test row from the Google Sheet so the owner starts with a clean sheet, then send:
    - Her live pre-order link: `https://lacreme-preorder.vercel.app`
+   - Her Owner Kitchen Controls preview link: `https://lacreme-preorder.vercel.app/lacreme/kitchen`
    - Her Morning Baking Checklist Google Sheet link
    - A 2-line caption she can drop in her Instagram Story/bio: *"Pre-order our Christmas Special Box & Bestsellers 24/7 (even after 10:30 PM!) · Exact menu prices · Zero checkout fees → [link]"*
 
@@ -240,7 +242,7 @@ Once the owner approves paid work, you do **not** need to rebuild anything—you
 | **Domain & Branding** | `lacreme-preorder.vercel.app` | Custom domain (`order.lacremevizag.in`) + branded sender (`orders@lacremevizag.in` with SPF/DKIM/DMARC) |
 | **Backend & n8n** | Render Free + n8n Cloud 14-day trial | Single dedicated VPS (e.g., Hetzner/DigitalOcean/Hostinger ~\$5/mo) running OrchBiz's existing `docker-compose.yml` (PostgreSQL + `lead-api` + self-hosted n8n + Caddy/Nginx HTTPS) |
 | **Database & Backups** | Neon Free | PostgreSQL with automated nightly `pg_dump` backups |
-| **Real-Time Slot Persistence** | Client-side daily slot counter | Server-backed per-date slot counter in `lead-api` + live admin toggle for out-of-stock menu items |
+| **Real-Time Per-Item Caps & Menu Sync** | Browser-local Owner Kitchen Controls (`/lacreme/kitchen`, `localStorage`) | Server-backed per-item daily caps & live menu visibility synced across all customer phones via `lead-api` |
 | **Notifications** | Gmail SMTP (customer confirmation) | Dedicated transactional SMTP (Resend / Postmark / Brevo) + instant owner alert copy on every new order |
 
 ---
@@ -248,3 +250,4 @@ Once the owner approves paid work, you do **not** need to rebuild anything—you
 ## Related Guides
 
 - **Local setup, verification & live demo guide:** [lacreme-setup-and-demo-guide.md](lacreme-setup-and-demo-guide.md)
+- **14-day trial pre-deployment prerequisites:** [lacreme-14-day-trial-prerequisites.md](lacreme-14-day-trial-prerequisites.md)
