@@ -61,6 +61,11 @@ describe('LaCremePreorderComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('La Crème');
     expect(el.textContent).toContain('After-Hours & Next-Day Pre-Orders');
+    expect(el.textContent).toContain('Signature Pre-Orders');
+    expect(el.textContent).not.toContain('Direct UPI · Zero Gateway Fees');
+    expect(el.textContent).not.toContain('Christmas Special &');
+    expect(el.textContent).not.toContain('zero checkout markups');
+    expect(el.textContent).not.toContain('—');
     expect(el.textContent).toContain('By Demo Baker');
     expect(el.textContent).toContain('24 bakes left across 5 items for tomorrow');
     expect(el.textContent).toContain('3 of 6 left for tomorrow');
@@ -157,6 +162,8 @@ describe('LaCremePreorderComponent', () => {
     fixture.detectChanges();
 
     expect(el.textContent).toContain('Slot Reserved');
+    expect(el.textContent).not.toContain('—');
+    expect(el.textContent).not.toContain('already pre-filled');
     expect(el.textContent).toContain(demoContact.upiNumber);
     expect(el.textContent).toContain(demoContact.upiPayee);
     expect(el.textContent).toContain('22 bakes left across 5 items for tomorrow');

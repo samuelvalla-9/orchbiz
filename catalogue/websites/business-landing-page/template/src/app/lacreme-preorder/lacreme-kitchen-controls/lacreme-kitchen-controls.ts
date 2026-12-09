@@ -77,7 +77,7 @@ export class LaCremeKitchenControlsComponent {
 
   protected markItemFull(item: BakeryMenuItem): void {
     this.store.markItemDateFull(this.selectedDate(), item.id);
-    this.notify(`Capped ${item.name} for ${this.selectedDate()} — marked sold out for this date.`);
+    this.notify(`Capped ${item.name} for ${this.selectedDate()} - marked sold out for this date.`);
   }
 
   protected clearItemOverride(item: BakeryMenuItem): void {
@@ -87,7 +87,7 @@ export class LaCremeKitchenControlsComponent {
 
   protected markWholeDateClosed(): void {
     this.store.markDateClosed(this.selectedDate());
-    this.notify(`Closed all items for ${this.selectedDate()} — no new pre-orders accepted for this date.`);
+    this.notify(`Closed all items for ${this.selectedDate()} - no new pre-orders accepted for this date.`);
   }
 
   protected resetDateBookings(): void {

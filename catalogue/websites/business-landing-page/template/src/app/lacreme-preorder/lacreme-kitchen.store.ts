@@ -60,7 +60,7 @@ export const DEFAULT_MENU_ITEMS: readonly BakeryMenuItem[] = [
     id: 'classic-nutella-scoopie',
     name: 'Classic Nutella Scoopie',
     description:
-      'Warm chocolate-chip cookie tub generously stuffed with molten Nutella — crafted for effortless scooping.',
+      'Warm chocolate-chip cookie tub generously stuffed with molten Nutella, crafted for effortless scooping.',
     priceInr: 850,
     badge: 'Popular',
     inStock: true,

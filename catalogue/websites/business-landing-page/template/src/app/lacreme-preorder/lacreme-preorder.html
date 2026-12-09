@@ -2,17 +2,17 @@
 <div class="lc-page" [class.lc-page-has-sticky]="!kitchenControlsOpen() && !confirmedOrder() && selectedLines().length > 0">
   <header class="lc-hero">
     <div class="lc-hero-inner">
-      <p class="lc-pill">After-Hours &amp; Next-Day Pre-Orders · Direct UPI · Zero Gateway Fees</p>
+      <p class="lc-pill">After-Hours &amp; Next-Day Pre-Orders</p>
 
       <div class="lc-brand">
         <span class="lc-script">La Crème</span>
         <span class="lc-byline">By {{ contact.ownerName }} · Visakhapatnam</span>
       </div>
 
-      <h1 class="lc-title">Christmas Special &amp; Signature Pre-Orders</h1>
+      <h1 class="lc-title">Signature Pre-Orders</h1>
       <p class="lc-subtitle">
-        Reserve your fresh small-batch bake for tomorrow or upcoming festive dates — open during
-        inactive hours (after 10:30 PM) and in advance. Pay exact menu prices via direct UPI with zero checkout markups.
+        Reserve your fresh small-batch bake for tomorrow or upcoming festive dates, open during
+        inactive hours (after 10:30 PM) and in advance.
       </p>
 
       <div class="lc-slot-banner" [class.lc-slot-banner-full]="isDateFull()" role="status" aria-live="polite">
@@ -20,7 +20,7 @@
         @if (isDateFull()) {
           <span>
             <strong>Slots Full:</strong>
-            All items are sold out for {{ slotsBannerDateText() }} — please choose another date.
+            All items are sold out for {{ slotsBannerDateText() }}. Please choose another date.
           </span>
         } @else {
           <span>
@@ -122,8 +122,7 @@
 
           <h3>Step 2 · Confirm Slot on WhatsApp</h3>
           <p>
-            Tap below to open WhatsApp with your Order ID, items, slot &amp; location pre-filled —
-            just attach your UPI screenshot and hit send.
+            Send your payment screenshot on WhatsApp using the button below to confirm your order.
           </p>
           <a
             class="lc-btn lc-btn-whatsapp"
@@ -136,7 +135,7 @@
         </div>
 
         <div class="lc-notice-box lc-notice-compact">
-          <h3>Third-Party Delivery Note</h3>
+          <h3>Please Note</h3>
           <ul>
             <li>Delivery is arranged via third-party courier apps (Rapido) once payment is confirmed.</li>
             <li>Delivery fees depend on distance (per km) and are paid directly to the rider at drop-off.</li>
@@ -158,7 +157,7 @@
 
         @if (menuItems().length === 0) {
           <p class="lc-empty-menu" role="status">
-            Today’s pre-order menu is being updated by the kitchen — please check back shortly.
+            Today’s pre-order menu is being updated by the kitchen. Please check back shortly.
           </p>
         } @else {
           <ul class="lc-menu-list">
@@ -432,7 +431,7 @@
           <div class="lc-field">
             <label for="lc-phone">WhatsApp Phone Number <span aria-hidden="true">*</span></label>
             <span id="lc-phone-hint" class="lc-hint">
-              Used for your slot confirmation and live courier tracking SMS — double-check your number.
+              Used for your slot confirmation and live courier tracking SMS. Please double-check your number.
             </span>
             <input
               id="lc-phone"
@@ -537,7 +536,7 @@
           </div>
 
           <div class="lc-notice-box" role="note" aria-label="Third-party delivery notice">
-            <h3>Please Note — Third-Party Courier Delivery</h3>
+            <h3>Please Note</h3>
             <p class="lc-notice-lead">
               Delivery via third-party courier (Rapido); courier charges vary by distance and are
               payable directly by the customer.
