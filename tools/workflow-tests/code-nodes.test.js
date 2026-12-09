@@ -133,16 +133,16 @@ const laCremeEvent = {
       delivery_date: '2026-12-08',
       delivery_slot: '4:00 PM – 6:00 PM',
       delivery_date_slot: 'Tue, 08 Dec 2026 · 4:00 PM – 6:00 PM',
-      items: ['Christmas Special Box × 1 (₹1,250)', 'The Brookie × 1 (₹850)'],
-      items_summary: 'Christmas Special Box × 1 (₹1,250), The Brookie × 1 (₹850)',
+      items: ['Signature Tasting Box × 1 (₹1,250)', 'The Brookie × 1 (₹850)'],
+      items_summary: 'Signature Tasting Box × 1 (₹1,250), The Brookie × 1 (₹850)',
       items_json: JSON.stringify([
-        { id: 'christmas-special-box', name: 'Christmas Special Box', qty: 1, unitPrice: 1250, lineTotal: 1250 },
+        { id: 'signature-tasting-box', name: 'Signature Tasting Box', qty: 1, unitPrice: 1250, lineTotal: 1250 },
         { id: 'the-brookie', name: 'The Brookie', qty: 1, unitPrice: 850, lineTotal: 850 }
       ]),
       total_inr: 2100,
       maps_link: 'https://maps.app.goo.gl/vizagdemo',
       flat_floor_landmark: 'Flat 302, 3rd Floor, Sea View Apts',
-      gift_note: 'Merry Christmas & Happy Holidays!'
+      gift_note: 'Happy Birthday & Warmest Wishes!'
     }
   }
 };
@@ -180,15 +180,17 @@ assert.ok(lcMsg.html.includes('per km'));
 assert.ok(lcMsg.html.includes('tracking link upon dispatch'));
 assert.ok(lcMsg.html.includes('is correct.'));
 assert.ok(!lcMsg.html.includes('—') && !lcMsg.html.includes('&mdash;'));
+assert.ok(!lcMsg.html.includes('Christmas'));
 assert.ok(!lcMsg.html.includes('already pre-filled'));
 assert.ok(!lcMsg.text.includes('—'));
+assert.ok(!lcMsg.text.includes('CHRISTMAS'));
 assert.ok(lcMsg.text.includes('is correct.'));
 assert.ok(lcMsg.whatsappUrl.startsWith(`https://wa.me/${demoContact.whatsappNumber}?text=`));
 const waDecoded = decodeURIComponent(lcMsg.whatsappUrl.split('?text=')[1]);
 assert.ok(waDecoded.includes('Hi Baker!'));
 assert.ok(waDecoded.includes('LC-20261208-4821'));
 assert.ok(waDecoded.includes('Riya <Sharma>'));
-assert.ok(waDecoded.includes('Christmas Special Box'));
+assert.ok(waDecoded.includes('Signature Tasting Box'));
 assert.ok(waDecoded.includes('₹2,100'));
 assert.ok(waDecoded.includes('https://maps.app.goo.gl/vizagdemo'));
 assert.deepStrictEqual(Object.keys(lcMsg.sheetRow), [
@@ -205,7 +207,7 @@ assert.deepStrictEqual(Object.keys(lcMsg.sheetRow), [
 ]);
 assert.strictEqual(lcMsg.sheetRow['Order ID'], 'LC-20261208-4821');
 assert.strictEqual(lcMsg.sheetRow['Phone'], "'+91 98765 43210");
-assert.strictEqual(lcMsg.sheetRow['Items'], 'Christmas Special Box × 1 (₹1,250), The Brookie × 1 (₹850)');
+assert.strictEqual(lcMsg.sheetRow['Items'], 'Signature Tasting Box × 1 (₹1,250), The Brookie × 1 (₹850)');
 assert.strictEqual(lcMsg.sheetRow['Total'], '₹2,100');
 assert.strictEqual(lcMsg.sheetRow['Payment Status'], 'Pending Screenshot');
 assert.ok(lcMsg.sheetRow['Maps Link & Floor'].includes('https://maps.app.goo.gl/vizagdemo'));

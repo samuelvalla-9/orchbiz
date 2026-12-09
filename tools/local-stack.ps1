@@ -525,7 +525,7 @@ function Invoke-RegisterLaCremeTenant {
         phoneField        = 'phone'
         dedupeWindowHours = 0
         active            = $true
-        allowedIntents    = @('christmas-preorder', 'custom-order', 'delivery-question', 'other')
+        allowedIntents    = @('after-hours-preorder', 'custom-order', 'delivery-question', 'other')
     }
     $uri = ($BaseUrl.TrimEnd('/')) + '/api/admin/tenants/lacreme'
     $res = Invoke-PutJsonUtf8 -Uri $uri -Headers $headers -Payload $payload
@@ -698,7 +698,7 @@ function Invoke-Menu {
         Write-Host '  9) test-java            - Run lead-api mvn test, workflow tests + secret scan'
         Write-Host ' 10) status               - Show versions, Compose status, health & webhook targets'
         Write-Host ' 11) stop                 - Stop containers (keeps PostgreSQL & n8n data)'
-        Write-Host ' 12) register-lacreme-tenant - Register La Crème Christmas pre-order tenant (lacreme)'
+        Write-Host ' 12) register-lacreme-tenant - Register La Crème after-hours pre-order tenant (lacreme)'
         Write-Host '  Q) Quit'
         Write-Host ''
         $choice = (Read-Host 'Select an option').Trim()

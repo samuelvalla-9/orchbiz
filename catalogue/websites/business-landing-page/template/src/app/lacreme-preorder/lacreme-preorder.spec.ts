@@ -2,7 +2,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { LaCremeKitchenStore } from './lacreme-kitchen.store';
+import {
+  KITCHEN_PASSCODE_HEADER,
+  LACREME_KITCHEN_API_PATH,
+  LACREME_KITCHEN_VERIFY_PATH,
+  LaCremeKitchenStore
+} from './lacreme-kitchen.store';
 import { LACREME_CONTACT_CONFIG_PATH, LaCremePreorderComponent } from './lacreme-preorder';
 
 const demoContact = {
@@ -16,11 +21,14 @@ const demoContact = {
 describe('LaCremePreorderComponent', () => {
   let fixture: ComponentFixture<LaCremePreorderComponent>;
   let http: HttpTestingController;
+  let store: LaCremeKitchenStore;
 
   beforeEach(async () => {
     if (typeof window.localStorage?.removeItem === 'function') {
       window.localStorage.removeItem('lacreme_saved_addresses_v1');
-      window.localStorage.removeItem('lacreme_kitchen_state_v2');
+    }
+    if (typeof window.sessionStorage?.removeItem === 'function') {
+      window.sessionStorage.removeItem('lacreme_kitchen_passcode_v1');
     }
     window.history.replaceState({}, '', '/lacreme');
     await TestBed.configureTestingModule({
@@ -28,7 +36,9 @@ describe('LaCremePreorderComponent', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
 
-    TestBed.inject(LaCremeKitchenStore).resetDefaults();
+    store = TestBed.inject(LaCremeKitchenStore);
+    store.lock();
+    store.resetDefaults();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(LaCremePreorderComponent);
     fixture.detectChanges();
@@ -36,9 +46,12 @@ describe('LaCremePreorderComponent', () => {
 
   afterEach(() => {
     http.verify();
+    store.lock();
     if (typeof window.localStorage?.removeItem === 'function') {
       window.localStorage.removeItem('lacreme_saved_addresses_v1');
-      window.localStorage.removeItem('lacreme_kitchen_state_v2');
+    }
+    if (typeof window.sessionStorage?.removeItem === 'function') {
+      window.sessionStorage.removeItem('lacreme_kitchen_passcode_v1');
     }
     window.history.replaceState({}, '', '/');
   });
@@ -51,26 +64,78 @@ describe('LaCremePreorderComponent', () => {
     fixture.detectChanges();
   }
 
-  function loadContact(): void {
+  function loadInitial(kitchenConfigured = false): void {
+    http.expectOne(LACREME_KITCHEN_API_PATH).flush(
+      kitchenConfigured
+        ? {
+            configured: true,
+            dateItemCaps: {},
+            bookedByDateItem: {},
+            menuItems: store.state().menuItems
+          }
+        : {
+            configured: false,
+            dateItemCaps: {},
+            bookedByDateItem: {},
+            menuItems: []
+          }
+    );
     http.expectOne(LACREME_CONTACT_CONFIG_PATH).flush(demoContact);
     fixture.detectChanges();
   }
 
-  it('renders La Crème menu items, daily slots remaining, disabled out-of-stock item, and defaults date to tomorrow', () => {
-    loadContact();
+  function mountKitchenRoute(): void {
+    http.expectOne(LACREME_KITCHEN_API_PATH).flush({
+      configured: false,
+      dateItemCaps: {},
+      bookedByDateItem: {},
+      menuItems: []
+    });
+    http.expectOne(LACREME_CONTACT_CONFIG_PATH).flush(demoContact);
+    window.history.replaceState({}, '', '/lacreme/kitchen');
+    fixture = TestBed.createComponent(LaCremePreorderComponent);
+    fixture.detectChanges();
+    loadInitial(false);
+  }
+
+  function unlockKitchen(passcode = 'owner-secret-123'): void {
+    fill('#kc-passcode', passcode);
+    const form = fixture.nativeElement.querySelector('.kc-auth-form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    const verifyReq = http.expectOne(LACREME_KITCHEN_VERIFY_PATH);
+    expect(verifyReq.request.method).toBe('POST');
+    expect(verifyReq.request.headers.get(KITCHEN_PASSCODE_HEADER)).toBe(passcode);
+    verifyReq.flush({ authenticated: true });
+    fixture.detectChanges();
+  }
+
+  function flushKitchenSave(passcode = 'owner-secret-123'): void {
+    const putReq = http.expectOne(LACREME_KITCHEN_API_PATH);
+    expect(putReq.request.method).toBe('PUT');
+    expect(putReq.request.headers.get(KITCHEN_PASSCODE_HEADER)).toBe(passcode);
+    putReq.flush({ configured: true, ...putReq.request.body });
+    fixture.detectChanges();
+  }
+
+  it('renders La Crème menu items, hides Owner Kitchen Controls from customer footer, and defaults date to tomorrow', () => {
+    loadInitial();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('La Crème');
-    expect(el.textContent).toContain('After-Hours & Next-Day Pre-Orders');
-    expect(el.textContent).toContain('Signature Pre-Orders');
+    expect(el.textContent).toContain('After-Hours Pre-Orders');
+    expect(el.textContent).toContain('Reserve Tomorrow’s Fresh Bake');
+    expect(el.textContent).not.toContain('Owner Kitchen Controls');
+    expect(el.querySelector('.lc-kitchen-link')).toBeNull();
     expect(el.textContent).not.toContain('Direct UPI · Zero Gateway Fees');
-    expect(el.textContent).not.toContain('Christmas Special &');
+    expect(el.textContent).not.toContain('Christmas');
     expect(el.textContent).not.toContain('zero checkout markups');
     expect(el.textContent).not.toContain('—');
     expect(el.textContent).toContain('By Demo Baker');
-    expect(el.textContent).toContain('24 bakes left across 5 items for tomorrow');
-    expect(el.textContent).toContain('3 of 6 left for tomorrow');
-    expect(el.textContent).toContain('6 of 8 left for tomorrow');
-    expect(el.textContent).toContain('Christmas Special Box');
+    expect(el.textContent).toContain('31 bakes left across 5 items for tomorrow');
+    expect(el.textContent).toContain('6 of 6 left for tomorrow');
+    expect(el.textContent).toContain('8 of 8 left for tomorrow');
+    expect(el.textContent).toContain('Signature Tasting Box');
     expect(el.textContent).toContain('The Brookie');
     expect(el.textContent).toContain('Classic Nutella Scoopie');
     expect(el.textContent).toContain('Matilda Cake');
@@ -88,9 +153,9 @@ describe('LaCremePreorderComponent', () => {
   });
 
   it('auto-calculates exact total in INR as quantities change', () => {
-    loadContact();
+    loadInitial();
     const el: HTMLElement = fixture.nativeElement;
-    // Defaults to 1x Christmas Special Box (₹1,250)
+    // Defaults to 1x Signature Tasting Box (₹1,250)
     expect(el.querySelector('.lc-cart-total')?.textContent?.trim()).toBe('₹1,250');
 
     const addBrookie = el.querySelector('button[aria-label*="Add The Brookie"]') as HTMLButtonElement;
@@ -105,7 +170,7 @@ describe('LaCremePreorderComponent', () => {
   });
 
   it('shows exact third-party courier notice right above submit and blocks invalid submissions', () => {
-    loadContact();
+    loadInitial();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('Delivery via third-party courier (Rapido)');
     expect(el.textContent).toContain('Delivery fees depend on distance (per km)');
@@ -120,7 +185,7 @@ describe('LaCremePreorderComponent', () => {
   });
 
   it('submits the lacreme payload to /api/leads and shows confirmation with UPI & WhatsApp CTA', () => {
-    loadContact();
+    loadInitial();
     const el: HTMLElement = fixture.nativeElement;
     const addBrookie = el.querySelector('button[aria-label*="Add The Brookie"]') as HTMLButtonElement;
     addBrookie.click();
@@ -131,7 +196,7 @@ describe('LaCremePreorderComponent', () => {
     fill('#lc-phone', '+91 98765 43210');
     fill('#lc-maps', 'https://maps.app.goo.gl/vizagpin123');
     fill('#lc-flat', 'Flat 302, 3rd Floor, Sea View Apts, MVP Colony');
-    fill('#lc-gift', 'Merry Christmas!');
+    fill('#lc-gift', 'Happy Birthday!');
 
     (el.querySelector('button[type="submit"]') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -148,13 +213,13 @@ describe('LaCremePreorderComponent', () => {
         total_inr: 2100,
         maps_link: 'https://maps.app.goo.gl/vizagpin123',
         flat_floor_landmark: 'Flat 302, 3rd Floor, Sea View Apts, MVP Colony',
-        gift_note: 'Merry Christmas!',
+        gift_note: 'Happy Birthday!',
         _hp: ''
       }
     });
     expect(req.request.body.fields.order_id).toMatch(/^LC-\d{8}-\d{4}$/);
     expect(req.request.body.fields.items).toEqual([
-      'Christmas Special Box × 1 (₹1,250)',
+      'Signature Tasting Box × 1 (₹1,250)',
       'The Brookie × 1 (₹850)'
     ]);
 
@@ -166,7 +231,7 @@ describe('LaCremePreorderComponent', () => {
     expect(el.textContent).not.toContain('already pre-filled');
     expect(el.textContent).toContain(demoContact.upiNumber);
     expect(el.textContent).toContain(demoContact.upiPayee);
-    expect(el.textContent).toContain('22 bakes left across 5 items for tomorrow');
+    expect(el.textContent).toContain('29 bakes left across 5 items for tomorrow');
 
     const waBtn = el.querySelector('.lc-btn-whatsapp') as HTMLAnchorElement;
     expect(waBtn).not.toBeNull();
@@ -176,14 +241,39 @@ describe('LaCremePreorderComponent', () => {
     expect(decoded).toContain('Hi Baker!');
     expect(decoded).toContain(req.request.body.fields.order_id);
     expect(decoded).toContain('Riya Sharma');
-    expect(decoded).toContain('Christmas Special Box');
+    expect(decoded).toContain('Signature Tasting Box');
     expect(decoded).toContain('₹2,100');
     expect(decoded).toContain('https://maps.app.goo.gl/vizagpin123');
+  });
+
+  it('refreshes live kitchen stock when /api/leads returns 409 Conflict', () => {
+    loadInitial(true);
+    const el: HTMLElement = fixture.nativeElement;
+
+    fill('#lc-name', 'Riya Sharma');
+    fill('#lc-email', 'riya@example.com');
+    fill('#lc-phone', '+91 98765 43210');
+    fill('#lc-maps', 'https://maps.app.goo.gl/vizagpin123');
+    fill('#lc-flat', 'Flat 302, 3rd Floor, Sea View Apts, MVP Colony');
+
+    (el.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    const req = http.expectOne('/api/leads');
+    req.flush({ error: 'kitchen_cap_exceeded' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne(LACREME_KITCHEN_API_PATH).flush({
+      configured: true,
+      dateItemCaps: {},
+      bookedByDateItem: {},
+      menuItems: store.state().menuItems
+    });
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Remaining daily stock just changed');
   });
 
   it('does not accept orders when the contact file is missing', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('Loading pre-order details');
+    http.expectOne(LACREME_KITCHEN_API_PATH).flush({ configured: false, dateItemCaps: {}, bookedByDateItem: {}, menuItems: [] });
     http.expectOne(LACREME_CONTACT_CONFIG_PATH).flush('Not found', { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
 
@@ -193,6 +283,7 @@ describe('LaCremePreorderComponent', () => {
   });
 
   it('does not accept orders when contact details are invalid', () => {
+    http.expectOne(LACREME_KITCHEN_API_PATH).flush({ configured: false, dateItemCaps: {}, bookedByDateItem: {}, menuItems: [] });
     http.expectOne(LACREME_CONTACT_CONFIG_PATH).flush({ ...demoContact, whatsappNumber: 'not-a-number' });
     fixture.detectChanges();
 
@@ -203,7 +294,7 @@ describe('LaCremePreorderComponent', () => {
   });
 
   it('saves a delivery address, expands bill details without coupons, and submits exact menu total + order instructions', () => {
-    loadContact();
+    loadInitial();
     const el: HTMLElement = fixture.nativeElement;
 
     // Coupons are completely removed
@@ -260,57 +351,86 @@ describe('LaCremePreorderComponent', () => {
     expect(el.textContent).toContain('Less sweet please');
   });
 
-  it('lets the owner customize per-item daily caps, cap individual items or whole dates, and hide menu items', () => {
-    loadContact();
+  it('locks /lacreme/kitchen behind a server-verified owner passcode and saves changes live', () => {
+    mountKitchenRoute();
     const el: HTMLElement = fixture.nativeElement;
 
-    // Open Owner Kitchen Controls
-    (el.querySelector('.lc-kitchen-link') as HTMLButtonElement).click();
+    // Locked by default: no menu controls rendered in the DOM
+    expect(el.textContent).toContain('Sign In to Kitchen Controls');
+    expect(el.textContent).not.toContain('Per-Item Daily Caps & Pre-Order Menu');
+    expect(el.querySelector('.kc-list')).toBeNull();
+
+    // Rejects wrong passcode
+    fill('#kc-passcode', 'wrong-pin');
+    (el.querySelector('.kc-auth-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     fixture.detectChanges();
+    http.expectOne(LACREME_KITCHEN_VERIFY_PATH).flush(
+      { error: 'invalid_passcode' },
+      { status: 401, statusText: 'Unauthorized' }
+    );
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Incorrect owner passcode');
+    expect(el.querySelector('.kc-list')).toBeNull();
+
+    // Unlocks with valid passcode
+    unlockKitchen();
     expect(el.textContent).toContain('Per-Item Daily Caps & Pre-Order Menu');
 
-    // Increase The Brookie default daily cap by +1 (8 -> 9 -> 7 left for tomorrow)
+    // Increase The Brookie default daily cap by +1 (8 -> 9) and save to server
     const incBrookieCap = el.querySelector(
       'button[aria-label="Increase default daily cap for The Brookie"]'
     ) as HTMLButtonElement;
     incBrookieCap.click();
-    fixture.detectChanges();
+    flushKitchenSave();
 
     // Cap Matilda Cake full for tomorrow without affecting other items
     const capMatildaFull = el.querySelector(
       'button[aria-label^="Cap Full for Matilda Cake"]'
     ) as HTMLButtonElement;
     capMatildaFull.click();
-    fixture.detectChanges();
+    flushKitchenSave();
 
-    // Hide the first item (Christmas Special Box) from the pre-order menu
+    // Hide the first item (Signature Tasting Box) from the pre-order menu
     const hideButtons = Array.from(el.querySelectorAll('.kc-item button')).filter(
       (btn) => btn.textContent?.includes('Hide from Menu')
     ) as HTMLButtonElement[];
     hideButtons[0].click();
-    fixture.detectChanges();
+    flushKitchenSave();
 
     // Return to Customer Page and verify per-item cap updates independently
     (el.querySelector('.kc-back-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(el.textContent).not.toContain('Christmas Special Box');
-    expect(el.textContent).toContain('7 of 9 left for tomorrow'); // The Brookie updated cap
-    expect(el.textContent).toContain('Sold out for tomorrow'); // Matilda Cake capped for date
-    // Still other items available so checkout is NOT closed yet
+    expect(window.location.pathname).toBe('/lacreme');
+    expect(el.textContent).not.toContain('Signature Tasting Box');
+    expect(el.textContent).toContain('9 of 9 left for tomorrow');
+    expect(el.textContent).toContain('Sold out for tomorrow');
     expect((el.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(false);
 
-    // Now reopen Kitchen Controls and mark the entire date closed
-    (el.querySelector('.lc-kitchen-link') as HTMLButtonElement).click();
+    // Reopen /lacreme/kitchen: still authenticated in this session; test Lock Controls
+    window.history.replaceState({}, '', '/lacreme/kitchen');
+    fixture = TestBed.createComponent(LaCremePreorderComponent);
     fixture.detectChanges();
+    loadInitial(true);
+    const el2: HTMLElement = fixture.nativeElement;
+    (el2.querySelector('.kc-lock-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el2.textContent).toContain('Sign In to Kitchen Controls');
+    expect(el2.querySelector('.kc-list')).toBeNull();
+  });
+
+  it('enforces full-date hard stop after owner marks whole date full', () => {
+    mountKitchenRoute();
+    unlockKitchen();
+    const el: HTMLElement = fixture.nativeElement;
+
     const markDateFullBtn = Array.from(el.querySelectorAll('button')).find(
       (btn) => btn.textContent?.includes('Mark Whole Date Full')
     ) as HTMLButtonElement;
     markDateFullBtn.click();
-    fixture.detectChanges();
+    flushKitchenSave();
     expect(el.textContent).toContain('ALL SOLD OUT');
 
-    // Return to Customer Page: banner and submit button enforce full-date hard stop
     (el.querySelector('.kc-back-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.textContent).toContain('Slots Full:');
@@ -326,18 +446,16 @@ describe('LaCremePreorderComponent', () => {
   });
 
   it('clears sold-out badge and stockNote when raising default daily cap on an out-of-stock item', () => {
-    loadContact();
+    mountKitchenRoute();
+    unlockKitchen();
     const el: HTMLElement = fixture.nativeElement;
-
-    (el.querySelector('.lc-kitchen-link') as HTMLButtonElement).click();
-    fixture.detectChanges();
 
     const kinderCapInput = el.querySelector(
       'input[aria-label="Default daily cap for Kinder Bueno Tub"]'
     ) as HTMLInputElement;
     kinderCapInput.value = '5';
     kinderCapInput.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
+    flushKitchenSave();
 
     (el.querySelector('.kc-back-btn') as HTMLButtonElement).click();
     fixture.detectChanges();

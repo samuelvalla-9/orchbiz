@@ -1,258 +1,334 @@
 <section class="kc-wrap" aria-labelledby="kc-heading">
-  <div class="kc-header">
-    <div>
-      <p class="kc-eyebrow">Owner Kitchen Controls</p>
-      <h2 id="kc-heading">Per-Item Daily Caps &amp; Pre-Order Menu</h2>
-      <p class="kc-sub">
-        Set a custom daily batch limit for each bake, override caps for busy dates, and choose which
-        items appear on the pre-order menu. Once an item reaches its daily cap, customers cannot order more of it for that date.
-      </p>
-    </div>
-    <button type="button" class="kc-back-btn" (click)="closeControls.emit()">
-      ← View Customer Page
-    </button>
-  </div>
-
-  @if (statusNotice()) {
-    <p class="kc-status" role="status">{{ statusNotice() }}</p>
-  }
-
-  <div class="kc-card">
-    <h3>1. Select Baking Date to Manage</h3>
-
-    <div class="kc-date-box">
-      <div class="kc-date-top">
-        <label for="kc-cap-date">Baking / Delivery Date</label>
-        <input
-          id="kc-cap-date"
-          type="date"
-          [value]="selectedDate()"
-          (change)="onDateChange($event)"
-        />
-      </div>
-
-      <div class="kc-meter" [class.kc-meter-full]="totalRemaining() === 0">
-        <span>
-          <strong>{{ totalBooked() }}</strong> booked / <strong>{{ totalCap() }}</strong> total bakes
-        </span>
-        <strong>
-          @if (totalRemaining() === 0) {
-            ALL SOLD OUT
-          } @else {
-            {{ totalRemaining() }} left ({{ availableItemsCount() }} items)
-          }
-        </strong>
-      </div>
-
-      <div class="kc-date-actions">
-        <button type="button" class="kc-chip-btn kc-chip-warn" (click)="markWholeDateClosed()">
-          Mark Whole Date Full
-        </button>
-        <button type="button" class="kc-chip-btn" (click)="resetDateBookings()">
-          Reset Day Bookings
-        </button>
-        @if (hasAnyDateOverride()) {
-          <button type="button" class="kc-chip-btn" (click)="clearAllDateOverrides()">
-            Clear Date Overrides
-          </button>
-        }
-      </div>
-    </div>
-  </div>
-
-  <div class="kc-card">
-    <div class="kc-menu-head">
+  @if (!store.authenticated()) {
+    <div class="kc-header">
       <div>
-        <h3>2. Per-Item Daily Caps &amp; Availability</h3>
-        <p class="kc-sub-sm">
-          Adjust each item’s default daily cap or override its limit for {{ selectedDate() }}.
+        <p class="kc-eyebrow">Private Owner Area</p>
+        <h2 id="kc-heading">Owner Kitchen Controls</h2>
+        <p class="kc-sub">
+          Enter your bakery owner passcode to manage live daily batch caps, date limits, and menu availability.
         </p>
       </div>
-      <button type="button" class="kc-add-toggle" (click)="toggleAddForm()">
-        {{ addOpen() ? 'Close Form' : '+ Add Item' }}
+      <button type="button" class="kc-back-btn" (click)="closeControls.emit()">
+        ← Back to Pre-Order Page
       </button>
     </div>
 
-    @if (addOpen()) {
-      <div class="kc-add-form">
+    <div class="kc-card">
+      <h3>Sign In to Kitchen Controls</h3>
+      <form class="kc-auth-form" (submit)="unlockControls($event)" novalidate>
         <div class="kc-field">
-          <label for="kc-new-name">Item Name *</label>
-          <input id="kc-new-name" type="text" [value]="draftName()" (input)="onInput(draftName, $event)" placeholder="e.g., Festive Plum Cake Tin" />
-        </div>
-        <div class="kc-three-col">
-          <div class="kc-field">
-            <label for="kc-new-price">Price (₹) *</label>
-            <input id="kc-new-price" type="text" inputmode="numeric" [value]="draftPrice()" (input)="onInput(draftPrice, $event)" />
+          <label for="kc-passcode">Owner Passcode</label>
+          <div class="kc-passcode-row">
+            <input
+              id="kc-passcode"
+              name="kitchenPasscode"
+              [type]="showPasscode() ? 'text' : 'password'"
+              autocomplete="current-password"
+              [value]="passcodeInput()"
+              (input)="onPasscodeInput($event)"
+              placeholder="Enter owner passcode"
+              required
+            />
+            <button
+              type="button"
+              class="kc-chip-btn"
+              (click)="toggleShowPasscode()"
+              [attr.aria-label]="showPasscode() ? 'Hide passcode' : 'Show passcode'"
+            >
+              {{ showPasscode() ? 'Hide' : 'Show' }}
+            </button>
           </div>
-          <div class="kc-field">
-            <label for="kc-new-cap">Daily Cap *</label>
-            <input id="kc-new-cap" type="text" inputmode="numeric" [value]="draftDailyCap()" (input)="onInput(draftDailyCap, $event)" />
-          </div>
-          <div class="kc-field">
-            <label for="kc-new-badge">Badge</label>
-            <input id="kc-new-badge" type="text" [value]="draftBadge()" (input)="onInput(draftBadge, $event)" placeholder="Special" />
-          </div>
         </div>
-        <div class="kc-field">
-          <label for="kc-new-desc">Short Description</label>
-          <textarea id="kc-new-desc" rows="2" [value]="draftDesc()" (input)="onInput(draftDesc, $event)" placeholder="Rich Belgian chocolate..."></textarea>
-        </div>
-        <div class="kc-field">
-          <label for="kc-new-note">Optional Note</label>
-          <input id="kc-new-note" type="text" [value]="draftStockNote()" (input)="onInput(draftStockNote, $event)" placeholder="e.g., Baked fresh at 10 AM" />
-        </div>
-        <div class="kc-field">
-          <label for="kc-new-img">Photo URL (Optional)</label>
-          <input id="kc-new-img" type="url" [value]="draftImageUrl()" (input)="onInput(draftImageUrl, $event)" placeholder="assets/demos/lacreme/images/plum-cake.jpg or https://..." />
-        </div>
-        @if (draftError()) {
-          <p class="kc-err" role="alert">{{ draftError() }}</p>
+
+        @if (authError()) {
+          <p class="kc-err" role="alert">{{ authError() }}</p>
         }
-        <button type="button" class="kc-save-btn" (click)="submitNewItem()">Add to Pre-Order Menu</button>
+
+        <button type="submit" class="kc-save-btn" [disabled]="isVerifying()">
+          {{ isVerifying() ? 'Verifying…' : 'Unlock Kitchen Controls' }}
+        </button>
+      </form>
+    </div>
+  } @else {
+    <div class="kc-header">
+      <div>
+        <p class="kc-eyebrow">Owner Kitchen Controls · Live Sync</p>
+        <h2 id="kc-heading">Per-Item Daily Caps &amp; Pre-Order Menu</h2>
+        <p class="kc-sub">
+          Every change saves directly to the live server so all customers see updated caps and menu availability immediately.
+        </p>
+      </div>
+      <div class="kc-header-actions">
+        <button type="button" class="kc-back-btn" (click)="closeControls.emit()">
+          ← View Customer Page
+        </button>
+        <button type="button" class="kc-lock-btn" (click)="lockControls()">
+          Lock Controls
+        </button>
+      </div>
+    </div>
+
+    @if (!store.configured()) {
+      <div class="kc-publish-banner" role="status">
+        <span>Live menu is not published to the database yet. Publish once to enable server-side daily caps for all customers.</span>
+        <button type="button" class="kc-save-btn" (click)="publishMenuNow()">
+          Publish Live Menu Now
+        </button>
       </div>
     }
 
-    <ul class="kc-list">
-      @for (item of menuItems(); track item.id) {
-        <li class="kc-item" [class.kc-item-hidden]="!item.visible">
-          <div class="kc-item-top">
-            <div>
-              <strong>{{ item.name }}</strong>
-              <span
-                class="kc-pill"
-                [class.kc-pill-off]="!item.visible || !item.inStock || remainingFor(item) === 0"
-              >
-                @if (!item.visible) {
-                  Hidden
-                } @else if (!item.inStock) {
-                  Sold Out
-                } @else if (remainingFor(item) === 0) {
-                  Full for Date
-                } @else {
-                  {{ remainingFor(item) }} / {{ capFor(item) }} left
-                }
-              </span>
-            </div>
-            <label class="kc-price-edit">
-              <span>₹</span>
-              <input
-                type="text"
-                inputmode="numeric"
-                [value]="item.priceInr"
-                (change)="onPriceChange(item, $event)"
-                [attr.aria-label]="'Price in INR for ' + item.name"
-              />
-            </label>
-          </div>
+    @if (store.syncError()) {
+      <p class="kc-err-banner" role="alert">{{ store.syncError() }}</p>
+    }
 
-          <div class="kc-cap-panel">
-            <div class="kc-cap-line">
-              <span class="kc-cap-label">Default Daily Cap</span>
-              <div class="kc-stepper">
-                <button
-                  type="button"
-                  [attr.aria-label]="'Decrease default daily cap for ' + item.name"
-                  (click)="adjustItemDefaultCap(item, -1)"
+    @if (statusNotice()) {
+      <p class="kc-status" role="status">
+        {{ statusNotice() }}
+        @if (store.syncStatus() === 'saving') {
+          <span> (Saving…)</span>
+        } @else if (store.syncStatus() === 'saved') {
+          <span> (Saved live)</span>
+        }
+      </p>
+    }
+
+    <div class="kc-card">
+      <h3>1. Select Baking Date to Manage</h3>
+
+      <div class="kc-date-box">
+        <div class="kc-date-top">
+          <label for="kc-cap-date">Baking / Delivery Date</label>
+          <input
+            id="kc-cap-date"
+            type="date"
+            [value]="selectedDate()"
+            (change)="onDateChange($event)"
+          />
+        </div>
+
+        <div class="kc-meter" [class.kc-meter-full]="totalRemaining() === 0">
+          <span>
+            <strong>{{ totalBooked() }}</strong> booked / <strong>{{ totalCap() }}</strong> total bakes
+          </span>
+          <strong>
+            @if (totalRemaining() === 0) {
+              ALL SOLD OUT
+            } @else {
+              {{ totalRemaining() }} left ({{ availableItemsCount() }} items)
+            }
+          </strong>
+        </div>
+
+        <div class="kc-date-actions">
+          <button type="button" class="kc-chip-btn kc-chip-warn" (click)="markWholeDateClosed()">
+            Mark Whole Date Full
+          </button>
+          <button type="button" class="kc-chip-btn" (click)="resetDateBookings()">
+            Reset Day Bookings
+          </button>
+          @if (hasAnyDateOverride()) {
+            <button type="button" class="kc-chip-btn" (click)="clearAllDateOverrides()">
+              Clear Date Overrides
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="kc-card">
+      <div class="kc-menu-head">
+        <div>
+          <h3>2. Per-Item Daily Caps &amp; Availability</h3>
+          <p class="kc-sub-sm">
+            Adjust each item’s default daily cap or override its limit for {{ selectedDate() }}.
+          </p>
+        </div>
+        <button type="button" class="kc-add-toggle" (click)="toggleAddForm()">
+          {{ addOpen() ? 'Close Form' : '+ Add Item' }}
+        </button>
+      </div>
+
+      @if (addOpen()) {
+        <div class="kc-add-form">
+          <div class="kc-field">
+            <label for="kc-new-name">Item Name *</label>
+            <input id="kc-new-name" type="text" [value]="draftName()" (input)="onInput(draftName, $event)" placeholder="e.g., Hazelnut Praline Tin" />
+          </div>
+          <div class="kc-three-col">
+            <div class="kc-field">
+              <label for="kc-new-price">Price (₹) *</label>
+              <input id="kc-new-price" type="text" inputmode="numeric" [value]="draftPrice()" (input)="onInput(draftPrice, $event)" />
+            </div>
+            <div class="kc-field">
+              <label for="kc-new-cap">Daily Cap *</label>
+              <input id="kc-new-cap" type="text" inputmode="numeric" [value]="draftDailyCap()" (input)="onInput(draftDailyCap, $event)" />
+            </div>
+            <div class="kc-field">
+              <label for="kc-new-badge">Badge</label>
+              <input id="kc-new-badge" type="text" [value]="draftBadge()" (input)="onInput(draftBadge, $event)" placeholder="Special" />
+            </div>
+          </div>
+          <div class="kc-field">
+            <label for="kc-new-desc">Short Description</label>
+            <textarea id="kc-new-desc" rows="2" [value]="draftDesc()" (input)="onInput(draftDesc, $event)" placeholder="Rich Belgian chocolate..."></textarea>
+          </div>
+          <div class="kc-field">
+            <label for="kc-new-note">Optional Note</label>
+            <input id="kc-new-note" type="text" [value]="draftStockNote()" (input)="onInput(draftStockNote, $event)" placeholder="e.g., Baked fresh at 10 AM" />
+          </div>
+          <div class="kc-field">
+            <label for="kc-new-img">Photo URL (Optional)</label>
+            <input id="kc-new-img" type="url" [value]="draftImageUrl()" (input)="onInput(draftImageUrl, $event)" placeholder="assets/demos/lacreme/images/hazelnut-tin.jpg or https://..." />
+          </div>
+          @if (draftError()) {
+            <p class="kc-err" role="alert">{{ draftError() }}</p>
+          }
+          <button type="button" class="kc-save-btn" (click)="submitNewItem()">Add to Pre-Order Menu</button>
+        </div>
+      }
+
+      <ul class="kc-list">
+        @for (item of menuItems(); track item.id) {
+          <li class="kc-item" [class.kc-item-hidden]="!item.visible">
+            <div class="kc-item-top">
+              <div>
+                <strong>{{ item.name }}</strong>
+                <span
+                  class="kc-pill"
+                  [class.kc-pill-off]="!item.visible || !item.inStock || remainingFor(item) === 0"
                 >
-                  −
-                </button>
+                  @if (!item.visible) {
+                    Hidden
+                  } @else if (!item.inStock) {
+                    Sold Out
+                  } @else if (remainingFor(item) === 0) {
+                    Full for Date
+                  } @else {
+                    {{ remainingFor(item) }} / {{ capFor(item) }} left
+                  }
+                </span>
+              </div>
+              <label class="kc-price-edit">
+                <span>₹</span>
                 <input
                   type="text"
                   inputmode="numeric"
-                  [value]="item.dailyCap"
-                  (input)="onItemDefaultCapInput(item, $event)"
-                  [attr.aria-label]="'Default daily cap for ' + item.name"
+                  [value]="item.priceInr"
+                  (change)="onPriceChange(item, $event)"
+                  [attr.aria-label]="'Price in INR for ' + item.name"
                 />
-                <button
-                  type="button"
-                  [attr.aria-label]="'Increase default daily cap for ' + item.name"
-                  (click)="adjustItemDefaultCap(item, 1)"
-                >
-                  +
-                </button>
-              </div>
+              </label>
             </div>
 
-            @if (item.inStock) {
-              <div class="kc-date-cap-row">
-                <span class="kc-date-cap-meta">
-                  <strong>{{ selectedDate() }}:</strong>
-                  {{ bookedFor(item) }} booked / {{ capFor(item) }} cap
-                  ({{ remainingFor(item) === 0 ? 'FULL' : remainingFor(item) + ' left' }})
-                </span>
-                <div class="kc-date-cap-btns">
+            <div class="kc-cap-panel">
+              <div class="kc-cap-line">
+                <span class="kc-cap-label">Default Daily Cap</span>
+                <div class="kc-stepper">
                   <button
                     type="button"
-                    class="kc-mini-btn"
-                    [attr.aria-label]="'−1 cap for ' + item.name + ' on ' + selectedDate()"
-                    (click)="adjustItemDateCap(item, -1)"
+                    [attr.aria-label]="'Decrease default daily cap for ' + item.name"
+                    (click)="adjustItemDefaultCap(item, -1)"
                   >
-                    −1
+                    −
                   </button>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    [value]="item.dailyCap"
+                    (input)="onItemDefaultCapInput(item, $event)"
+                    [attr.aria-label]="'Default daily cap for ' + item.name"
+                  />
                   <button
                     type="button"
-                    class="kc-mini-btn"
-                    [attr.aria-label]="'+1 cap for ' + item.name + ' on ' + selectedDate()"
-                    (click)="adjustItemDateCap(item, 1)"
+                    [attr.aria-label]="'Increase default daily cap for ' + item.name"
+                    (click)="adjustItemDefaultCap(item, 1)"
                   >
-                    +1
+                    +
                   </button>
-                  <button
-                    type="button"
-                    class="kc-mini-btn kc-chip-warn"
-                    [attr.aria-label]="'Cap Full for ' + item.name + ' on ' + selectedDate()"
-                    (click)="markItemFull(item)"
-                  >
-                    Cap Full
-                  </button>
-                  @if (hasOverrideFor(item)) {
+                </div>
+              </div>
+
+              @if (item.inStock) {
+                <div class="kc-date-cap-row">
+                  <span class="kc-date-cap-meta">
+                    <strong>{{ selectedDate() }}:</strong>
+                    {{ bookedFor(item) }} booked / {{ capFor(item) }} cap
+                    ({{ remainingFor(item) === 0 ? 'FULL' : remainingFor(item) + ' left' }})
+                  </span>
+                  <div class="kc-date-cap-btns">
                     <button
                       type="button"
                       class="kc-mini-btn"
-                      [attr.aria-label]="'Use Default cap for ' + item.name"
-                      (click)="clearItemOverride(item)"
+                      [attr.aria-label]="'−1 cap for ' + item.name + ' on ' + selectedDate()"
+                      (click)="adjustItemDateCap(item, -1)"
                     >
-                      Use Default
+                      −1
                     </button>
-                  }
+                    <button
+                      type="button"
+                      class="kc-mini-btn"
+                      [attr.aria-label]="'+1 cap for ' + item.name + ' on ' + selectedDate()"
+                      (click)="adjustItemDateCap(item, 1)"
+                    >
+                      +1
+                    </button>
+                    <button
+                      type="button"
+                      class="kc-mini-btn kc-chip-warn"
+                      [attr.aria-label]="'Cap Full for ' + item.name + ' on ' + selectedDate()"
+                      (click)="markItemFull(item)"
+                    >
+                      Cap Full
+                    </button>
+                    @if (hasOverrideFor(item)) {
+                      <button
+                        type="button"
+                        class="kc-mini-btn"
+                        [attr.aria-label]="'Use Default cap for ' + item.name"
+                        (click)="clearItemOverride(item)"
+                      >
+                        Use Default
+                      </button>
+                    }
+                  </div>
                 </div>
-              </div>
-            }
-          </div>
+              }
+            </div>
 
-          <div class="kc-item-controls">
-            <button
-              type="button"
-              class="kc-toggle-btn"
-              (click)="toggleStock(item)"
-            >
-              {{ item.inStock ? 'Mark Sold Out' : 'Mark Available' }}
-            </button>
-            <button
-              type="button"
-              class="kc-toggle-btn"
-              (click)="toggleVisible(item)"
-            >
-              {{ item.visible ? 'Hide from Menu' : 'Show on Menu' }}
-            </button>
-            <button
-              type="button"
-              class="kc-del-btn"
-              (click)="removeItem(item)"
-              [attr.aria-label]="'Delete ' + item.name"
-            >
-              Delete
-            </button>
-          </div>
-        </li>
-      }
-    </ul>
+            <div class="kc-item-controls">
+              <button
+                type="button"
+                class="kc-toggle-btn"
+                (click)="toggleStock(item)"
+              >
+                {{ item.inStock ? 'Mark Sold Out' : 'Mark Available' }}
+              </button>
+              <button
+                type="button"
+                class="kc-toggle-btn"
+                (click)="toggleVisible(item)"
+              >
+                {{ item.visible ? 'Hide from Menu' : 'Show on Menu' }}
+              </button>
+              <button
+                type="button"
+                class="kc-del-btn"
+                (click)="removeItem(item)"
+                [attr.aria-label]="'Delete ' + item.name"
+              >
+                Delete
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
 
-    <div class="kc-footer-actions">
-      <button type="button" class="kc-reset-btn" (click)="resetAll()">Reset Demo Defaults</button>
-      <button type="button" class="kc-save-btn" (click)="closeControls.emit()">
-        Done · Preview Customer Page
-      </button>
+      <div class="kc-footer-actions">
+        <button type="button" class="kc-reset-btn" (click)="resetAll()">Reset Default Menu</button>
+        <button type="button" class="kc-save-btn" (click)="closeControls.emit()">
+          Done · Preview Customer Page
+        </button>
+      </div>
     </div>
-  </div>
+  }
 </section>

@@ -147,7 +147,7 @@ export class LaCremePreorderComponent implements OnInit {
   protected readonly maxDateIso = this.formatIsoDate(this.offsetDays(30));
 
   private readonly quantitiesMap = signal<Record<string, number>>({
-    'christmas-special-box': 1
+    'signature-tasting-box': 1
   });
   protected readonly cartError = signal('');
   protected readonly submitError = signal('');
@@ -233,6 +233,7 @@ export class LaCremePreorderComponent implements OnInit {
 
   ngOnInit(): void {
     this.setThemeMeta('#0B3B24');
+    this.kitchenStore.loadFromServer();
     this.http.get<unknown>(LACREME_CONTACT_CONFIG_PATH).subscribe({
       next: (config) => {
         if (!isLaCremeContact(config)) {
@@ -246,7 +247,7 @@ export class LaCremePreorderComponent implements OnInit {
           upiPayee: config.upiPayee.trim()
         };
         this.contactConfig.set(contact);
-        document.title = `La Crème by ${contact.ownerName} · Christmas Pre-Order`;
+        document.title = `La Crème by ${contact.ownerName} · After-Hours Pre-Orders`;
       },
       error: () => {
         this.contactConfigError.set('Pre-order details are unavailable. Please contact the bakery.');
@@ -328,14 +329,12 @@ export class LaCremePreorderComponent implements OnInit {
     this.quantitiesMap.update((prev) => ({ ...prev, [item.id]: current - 1 }));
   }
 
-  protected openKitchenControls(): void {
-    this.kitchenControlsOpen.set(true);
-    this.submitError.set('');
-  }
-
   protected closeKitchenControls(): void {
     this.kitchenControlsOpen.set(false);
     this.submitError.set('');
+    if (typeof window !== 'undefined' && typeof window.history?.replaceState === 'function') {
+      window.history.replaceState({}, '', '/lacreme');
+    }
   }
 
   protected onAddressSelected(address: SavedDeliveryAddress): void {
@@ -519,6 +518,9 @@ export class LaCremePreorderComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         this.isSubmitting.set(false);
+        if (err.status === 409) {
+          this.kitchenStore.loadFromServer();
+        }
         this.submitError.set(this.errorMessageFor(err));
       }
     });
@@ -623,10 +625,7 @@ export class LaCremePreorderComponent implements OnInit {
   private detectKitchenRoute(): boolean {
     try {
       const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
-      if (path.endsWith('/lacreme/kitchen')) {
-        return true;
-      }
-      return new URLSearchParams(window.location.search).get('kitchen') === '1';
+      return path.endsWith('/lacreme/kitchen');
     } catch {
       return false;
     }
@@ -707,6 +706,16 @@ export class LaCremePreorderComponent implements OnInit {
     }
     if (error.status === 403) {
       return 'Pre-orders for La Crème are not enabled on this API yet. Register tenant "lacreme" first.';
+    }
+    if (error.status === 409) {
+      const code = typeof error.error === 'object' && error.error !== null ? (error.error as { error?: string }).error : '';
+      if (code === 'kitchen_price_mismatch') {
+        return 'Menu prices were just updated by the kitchen. We refreshed the menu. Please review your total and try again.';
+      }
+      if (code === 'kitchen_item_unavailable') {
+        return 'One of your selected items is no longer available. We refreshed the menu. Please update your cart.';
+      }
+      return 'Remaining daily stock just changed for this date. We refreshed the live menu. Please adjust your quantities and try again.';
     }
     if (error.status === 429) {
       return 'Too many requests in a short time. Please wait a moment and try again.';

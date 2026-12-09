@@ -2,17 +2,17 @@
 <div class="lc-page" [class.lc-page-has-sticky]="!kitchenControlsOpen() && !confirmedOrder() && selectedLines().length > 0">
   <header class="lc-hero">
     <div class="lc-hero-inner">
-      <p class="lc-pill">After-Hours &amp; Next-Day Pre-Orders</p>
+      <p class="lc-pill">After-Hours Pre-Orders</p>
 
       <div class="lc-brand">
         <span class="lc-script">La Crème</span>
         <span class="lc-byline">By {{ contact.ownerName }} · Visakhapatnam</span>
       </div>
 
-      <h1 class="lc-title">Signature Pre-Orders</h1>
+      <h1 class="lc-title">Reserve Tomorrow’s Fresh Bake</h1>
       <p class="lc-subtitle">
-        Reserve your fresh small-batch bake for tomorrow or upcoming festive dates, open during
-        inactive hours (after 10:30 PM) and in advance.
+        Ordering after store hours (10:30 PM+)? Reserve your fresh small-batch bake for tomorrow
+        or an upcoming date while our kitchen is closed.
       </p>
 
       <div class="lc-slot-banner" [class.lc-slot-banner-full]="isDateFull()" role="status" aria-live="polite">
@@ -175,7 +175,7 @@
                     <span class="lc-veg-mark" role="img" aria-label="Vegetarian" title="Vegetarian">
                       <span class="lc-veg-dot" aria-hidden="true"></span>
                     </span>
-                    <span class="lc-badge" [class.lc-badge-oos]="!isItemAvailable(item)" [class.lc-badge-festive]="item.id === 'christmas-special-box' && isItemAvailable(item)">
+                    <span class="lc-badge" [class.lc-badge-oos]="!isItemAvailable(item)" [class.lc-badge-festive]="item.id === 'signature-tasting-box' && isItemAvailable(item)">
                       {{ isItemAvailable(item) ? item.badge : 'Sold Out' }}
                     </span>
                   </div>
@@ -511,7 +511,7 @@
           <div class="lc-field">
             <label for="lc-gift">Gift Note <span class="lc-optional">(Optional)</span></label>
             <span id="lc-gift-hint" class="lc-hint">
-              Sending a festive box? We’ll handwrite your short message on a La Crème card.
+              Sending a gift box? We’ll handwrite your short message on a La Crème card.
             </span>
             <textarea
               id="lc-gift"
@@ -520,7 +520,7 @@
               maxlength="300"
               formControlName="giftNote"
               enterkeyhint="done"
-              placeholder="e.g., Merry Christmas! Warmest wishes from..."
+              placeholder="e.g., Happy Birthday! Warmest wishes from..."
               [class.is-invalid]="!!controlError('giftNote')"
               [attr.aria-invalid]="controlError('giftNote') ? 'true' : 'false'"
               [attr.aria-describedby]="controlError('giftNote') ? 'lc-gift-hint lc-gift-err' : 'lc-gift-hint'"
@@ -586,12 +586,7 @@
 
   <footer class="lc-footer">
     <p><strong>La Crème</strong> by {{ contact.ownerName }} · Visakhapatnam</p>
-    <p class="lc-footer-sub">Christmas Pre-Order Desk · Powered by OrchBiz</p>
-    @if (!kitchenControlsOpen()) {
-      <button type="button" class="lc-kitchen-link" (click)="openKitchenControls()">
-        Owner Kitchen Controls
-      </button>
-    }
+    <p class="lc-footer-sub">After-Hours Pre-Order Desk · Powered by OrchBiz</p>
   </footer>
 </div>
 } @else if (contactConfigError()) {

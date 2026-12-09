@@ -1,4 +1,5 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { BakeryMenuItem, LaCremeKitchenStore } from '../lacreme-kitchen.store';
 
 @Component({
@@ -6,9 +7,14 @@ import { BakeryMenuItem, LaCremeKitchenStore } from '../lacreme-kitchen.store';
   templateUrl: './lacreme-kitchen-controls.html',
   styleUrl: './lacreme-kitchen-controls.scss'
 })
-export class LaCremeKitchenControlsComponent {
+export class LaCremeKitchenControlsComponent implements OnInit {
   protected readonly store = inject(LaCremeKitchenStore);
   readonly closeControls = output<void>();
+
+  protected readonly passcodeInput = signal('');
+  protected readonly showPasscode = signal(false);
+  protected readonly authError = signal('');
+  protected readonly isVerifying = signal(false);
 
   protected readonly selectedDate = signal(this.tomorrowIso());
   protected readonly addOpen = signal(false);
@@ -16,7 +22,7 @@ export class LaCremeKitchenControlsComponent {
   protected readonly draftPrice = signal('850');
   protected readonly draftDailyCap = signal('6');
   protected readonly draftDesc = signal('');
-  protected readonly draftBadge = signal('Christmas Special');
+  protected readonly draftBadge = signal('Limited Batch');
   protected readonly draftStockNote = signal('');
   protected readonly draftImageUrl = signal('');
   protected readonly draftError = signal('');
@@ -33,6 +39,66 @@ export class LaCremeKitchenControlsComponent {
     const dayMap = this.store.state().dateItemCaps[this.selectedDate()];
     return Boolean(dayMap && Object.keys(dayMap).length > 0);
   });
+
+  ngOnInit(): void {
+    this.store.restoreSessionIfPresent();
+  }
+
+  protected onPasscodeInput(event: Event): void {
+    this.passcodeInput.set((event.target as HTMLInputElement).value);
+    this.authError.set('');
+  }
+
+  protected toggleShowPasscode(): void {
+    this.showPasscode.update((v) => !v);
+  }
+
+  protected unlockControls(event: Event): void {
+    event.preventDefault();
+    if (this.isVerifying()) {
+      return;
+    }
+    const candidate = this.passcodeInput().trim();
+    if (!candidate) {
+      this.authError.set('Enter the owner passcode to continue.');
+      return;
+    }
+    this.isVerifying.set(true);
+    this.authError.set('');
+    this.store.verifyPasscode(candidate).subscribe({
+      next: () => {
+        this.isVerifying.set(false);
+        this.passcodeInput.set('');
+        this.statusNotice.set('Owner Kitchen Controls unlocked. Changes save live for all customers.');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isVerifying.set(false);
+        if (err.status === 401) {
+          this.authError.set('Incorrect owner passcode. Please try again.');
+        } else if (err.status === 429) {
+          this.authError.set('Too many passcode attempts. Please wait a minute and try again.');
+        } else if (err.status === 503) {
+          this.authError.set('Owner Kitchen Controls are not enabled on this server yet.');
+        } else if (err.status === 0) {
+          this.authError.set('Could not reach the kitchen server. Make sure the OrchBiz Lead API is running.');
+        } else {
+          this.authError.set('Could not verify passcode right now. Please try again.');
+        }
+      }
+    });
+  }
+
+  protected lockControls(): void {
+    this.store.lock();
+    this.passcodeInput.set('');
+    this.authError.set('');
+    this.statusNotice.set('');
+  }
+
+  protected publishMenuNow(): void {
+    this.store.publishCurrentState();
+    this.notify('Published live pre-order menu and daily caps for all customers.');
+  }
 
   protected onDateChange(event: Event): void {
     const val = (event.target as HTMLInputElement).value;

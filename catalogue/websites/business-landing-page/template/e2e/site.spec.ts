@@ -129,6 +129,12 @@ test('has no axe WCAG 2.1 A/AA violations across all three fictional demos', asy
 
 test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe violations and submits end-to-end', async ({ page }) => {
   let submittedPayload: Record<string, unknown> | undefined;
+  let savedKitchenState: Record<string, unknown> = {
+    configured: false,
+    dateItemCaps: {},
+    bookedByDateItem: {},
+    menuItems: []
+  };
   await page.route('**/assets/demos/lacreme/contact.json', (route) =>
     route.fulfill({ json: {
       ownerName: 'Demo Baker',
@@ -137,6 +143,27 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
       upiPayee: 'Example Payee',
       whatsappNumber: '910000000000'
     } }));
+  await page.route('**/api/tenants/lacreme/kitchen/verify', async (route) => {
+    const passcode = route.request().headers()['x-kitchen-passcode'];
+    if (passcode === 'owner-test-pin') {
+      await route.fulfill({ status: 200, json: { authenticated: true } });
+    } else {
+      await route.fulfill({ status: 401, json: { error: 'invalid_passcode' } });
+    }
+  });
+  await page.route('**/api/tenants/lacreme/kitchen', async (route) => {
+    if (route.request().method() === 'PUT') {
+      const passcode = route.request().headers()['x-kitchen-passcode'];
+      if (passcode !== 'owner-test-pin') {
+        await route.fulfill({ status: 401, json: { error: 'invalid_passcode' } });
+        return;
+      }
+      savedKitchenState = { configured: true, ...(route.request().postDataJSON() as Record<string, unknown>) };
+      await route.fulfill({ status: 200, json: savedKitchenState });
+      return;
+    }
+    await route.fulfill({ status: 200, json: savedKitchenState });
+  });
   await page.route('**/api/leads', async (route) => {
     submittedPayload = route.request().postDataJSON() as Record<string, unknown>;
     await route.fulfill({ status: 201, json: { leadId: 'lacreme-demo-lead', tenantId: 'lacreme', duplicate: false } });
@@ -145,23 +172,30 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/lacreme');
 
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Christmas Special');
-  await expect(page.getByText('24 bakes left across 5 items for tomorrow')).toBeVisible();
-  await expect(page.getByText('6 of 8 left for tomorrow')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Reserve Tomorrow’s Fresh Bake');
+  await expect(page.getByRole('button', { name: 'Owner Kitchen Controls' })).toHaveCount(0);
+  await expect(page.getByText('31 bakes left across 5 items for tomorrow')).toBeVisible();
+  await expect(page.getByText('8 of 8 left for tomorrow')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sold Out' })).toBeDisabled();
   await expect(page.getByText('Savings Corner')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBeLessThanOrEqual(390);
   await expectNoAxeViolations(page);
 
-  // Exercise Owner Kitchen Controls (per-item daily cap + date override) with zero axe violations
-  await page.getByRole('button', { name: 'Owner Kitchen Controls' }).click();
+  // Exercise passcode-protected Owner Kitchen Controls at /lacreme/kitchen with zero axe violations
+  await page.goto('/lacreme/kitchen');
+  await expect(page.getByRole('heading', { name: 'Sign In to Kitchen Controls' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Per-Item Daily Caps & Pre-Order Menu' })).toHaveCount(0);
+  await expectNoAxeViolations(page);
+
+  await page.getByLabel('Owner Passcode').fill('owner-test-pin');
+  await page.getByRole('button', { name: 'Unlock Kitchen Controls' }).click();
   await expect(page.getByRole('heading', { name: 'Per-Item Daily Caps & Pre-Order Menu' })).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByRole('button', { name: 'Increase default daily cap for The Brookie' }).click();
   await page.getByRole('button', { name: '← View Customer Page' }).click();
-  await expect(page.getByText('7 of 9 left for tomorrow')).toBeVisible();
-  await expect(page.getByText('25 bakes left across 5 items for tomorrow')).toBeVisible();
+  await expect(page.getByText('9 of 9 left for tomorrow')).toBeVisible();
+  await expect(page.getByText('32 bakes left across 5 items for tomorrow')).toBeVisible();
 
   await page.getByRole('button', { name: /Add The Brookie/i }).click();
   await expect(page.getByRole('button', { name: /Reserve Baking Slot · ₹2,100/i })).toBeVisible();
@@ -181,7 +215,7 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
   await page.getByLabel('Full Name').fill('Ananya Rao');
   await page.getByLabel('Email Address').fill('ananya@example.test');
   await page.getByLabel('WhatsApp Phone Number').fill('+91 98765 43210');
-  await page.getByLabel(/Gift Note/i).fill('Merry Christmas!');
+  await page.getByLabel(/Gift Note/i).fill('Happy Birthday!');
   await page.getByRole('button', { name: /RESERVE SLOT/i }).click();
 
   await expect(page.getByRole('heading', { name: /Thank you, Ananya Rao!/i })).toBeVisible();

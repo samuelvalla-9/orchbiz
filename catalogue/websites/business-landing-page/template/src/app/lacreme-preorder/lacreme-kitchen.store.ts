@@ -1,4 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, catchError, of, tap } from 'rxjs';
 
 export interface BakeryMenuItem {
   id: string;
@@ -20,25 +22,25 @@ export interface KitchenState {
   menuItems: BakeryMenuItem[];
 }
 
-const KITCHEN_STORAGE_KEY = 'lacreme_kitchen_state_v2';
+export interface KitchenApiResponse extends KitchenState {
+  configured: boolean;
+  updatedAt?: string | null;
+}
 
-const DEFAULT_TOMORROW_BOOKED: Readonly<Record<string, number>> = {
-  'christmas-special-box': 3,
-  'the-brookie': 2,
-  'classic-nutella-scoopie': 1,
-  'matilda-cake': 1,
-  'red-velvet-cookie-tin': 0,
-  'kinder-bueno-tub': 0
-};
+export const LACREME_KITCHEN_API_PATH = '/api/tenants/lacreme/kitchen';
+export const LACREME_KITCHEN_VERIFY_PATH = '/api/tenants/lacreme/kitchen/verify';
+export const KITCHEN_PASSCODE_HEADER = 'X-Kitchen-Passcode';
+
+const SESSION_PASSCODE_KEY = 'lacreme_kitchen_passcode_v1';
 
 export const DEFAULT_MENU_ITEMS: readonly BakeryMenuItem[] = [
   {
-    id: 'christmas-special-box',
-    name: 'Christmas Special Box',
+    id: 'signature-tasting-box',
+    name: 'Signature Tasting Box',
     description:
-      'Limited festive gold tin with spiced plum cake squares, chocolate-dipped shortbread & signature brownie bites.',
+      'Limited small-batch gold tin with Belgian brownie bites, chocolate-dipped shortbread & signature cookies.',
     priceInr: 1250,
-    badge: 'Christmas Special',
+    badge: 'Signature Box',
     inStock: true,
     visible: true,
     dailyCap: 6,
@@ -111,12 +113,6 @@ function cloneDefaultItems(): BakeryMenuItem[] {
   return DEFAULT_MENU_ITEMS.map((item) => ({ ...item }));
 }
 
-function defaultTomorrowIso(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 function clampCap(value: number): number {
   return Math.max(0, Math.min(200, Math.floor(Number(value) || 0)));
 }
@@ -138,10 +134,83 @@ function activateItemStock(item: BakeryMenuItem, dailyCap: number): BakeryMenuIt
 
 @Injectable({ providedIn: 'root' })
 export class LaCremeKitchenStore {
-  private readonly tomorrowIso = defaultTomorrowIso();
-  private readonly stateSignal = signal<KitchenState>(this.loadInitialState());
+  private readonly http = inject(HttpClient);
+  private readonly stateSignal = signal<KitchenState>({
+    dateItemCaps: {},
+    bookedByDateItem: {},
+    menuItems: cloneDefaultItems()
+  });
 
   readonly state = this.stateSignal.asReadonly();
+  readonly configured = signal(false);
+  readonly authenticated = signal(false);
+  readonly syncStatus = signal<'idle' | 'loading' | 'saving' | 'saved' | 'error'>('idle');
+  readonly syncError = signal('');
+
+  private ownerPasscode = '';
+
+  loadFromServer(): void {
+    this.syncStatus.set('loading');
+    this.syncError.set('');
+    this.http.get<KitchenApiResponse>(LACREME_KITCHEN_API_PATH).pipe(
+      catchError(() => of(null))
+    ).subscribe((res) => {
+      if (!res) {
+        this.syncStatus.set('idle');
+        return;
+      }
+      if (res.configured && Array.isArray(res.menuItems) && res.menuItems.length > 0) {
+        this.stateSignal.set(this.sanitizeState(res));
+        this.configured.set(true);
+      } else {
+        this.configured.set(false);
+      }
+      this.syncStatus.set('idle');
+    });
+  }
+
+  restoreSessionIfPresent(): void {
+    if (this.authenticated()) {
+      return;
+    }
+    const saved = this.readSessionPasscode();
+    if (!saved) {
+      return;
+    }
+    this.verifyPasscode(saved).subscribe({
+      error: () => {
+        this.clearSessionPasscode();
+      }
+    });
+  }
+
+  verifyPasscode(candidate: string): Observable<{ authenticated: boolean }> {
+    const trimmed = candidate.trim();
+    const headers = new HttpHeaders({ [KITCHEN_PASSCODE_HEADER]: trimmed });
+    return this.http.post<{ authenticated: boolean }>(LACREME_KITCHEN_VERIFY_PATH, {}, { headers }).pipe(
+      tap(() => {
+        this.ownerPasscode = trimmed;
+        this.authenticated.set(true);
+        this.syncError.set('');
+        this.writeSessionPasscode(trimmed);
+      })
+    );
+  }
+
+  lock(): void {
+    this.ownerPasscode = '';
+    this.authenticated.set(false);
+    this.syncStatus.set('idle');
+    this.syncError.set('');
+    this.clearSessionPasscode();
+  }
+
+  publishCurrentState(): void {
+    if (!this.authenticated() || !this.ownerPasscode) {
+      return;
+    }
+    this.saveToServer(this.stateSignal());
+  }
 
   visibleMenuItems(): BakeryMenuItem[] {
     return this.stateSignal().menuItems.filter((item) => item.visible);
@@ -173,9 +242,6 @@ export class LaCremeKitchenStore {
     const dayMap = s.bookedByDateItem[dateIso];
     if (dayMap && Object.prototype.hasOwnProperty.call(dayMap, itemId)) {
       return Math.max(0, Math.floor(dayMap[itemId]));
-    }
-    if (dateIso === this.tomorrowIso) {
-      return DEFAULT_TOMORROW_BOOKED[itemId] ?? 0;
     }
     return 0;
   }
@@ -219,25 +285,24 @@ export class LaCremeKitchenStore {
     if (!dateIso || lines.length === 0) {
       return;
     }
-    this.updateState((prev) => {
-      const nextDay: Record<string, number> = { ...(prev.bookedByDateItem[dateIso] ?? {}) };
-      for (const line of lines) {
-        const current = this.itemBookedForDate(dateIso, line.id);
-        nextDay[line.id] = current + Math.max(0, Math.floor(line.qty));
+    const prev = this.stateSignal();
+    const nextDay: Record<string, number> = { ...(prev.bookedByDateItem[dateIso] ?? {}) };
+    for (const line of lines) {
+      const current = this.itemBookedForDate(dateIso, line.id);
+      nextDay[line.id] = current + Math.max(0, Math.floor(line.qty));
+    }
+    this.stateSignal.set({
+      ...prev,
+      bookedByDateItem: {
+        ...prev.bookedByDateItem,
+        [dateIso]: nextDay
       }
-      return {
-        ...prev,
-        bookedByDateItem: {
-          ...prev.bookedByDateItem,
-          [dateIso]: nextDay
-        }
-      };
     });
   }
 
   setItemDefaultCap(itemId: string, cap: number): void {
     const clean = clampCap(cap);
-    this.updateState((prev) => ({
+    this.updateOwnerState((prev) => ({
       ...prev,
       menuItems: prev.menuItems.map((item) => {
         if (item.id !== itemId) return item;
@@ -248,7 +313,7 @@ export class LaCremeKitchenStore {
 
   setItemDateCap(dateIso: string, itemId: string, cap: number): void {
     const clean = clampCap(cap);
-    this.updateState((prev) => ({
+    this.updateOwnerState((prev) => ({
       ...prev,
       dateItemCaps: {
         ...prev.dateItemCaps,
@@ -261,7 +326,7 @@ export class LaCremeKitchenStore {
   }
 
   clearItemDateCap(dateIso: string, itemId: string): void {
-    this.updateState((prev) => {
+    this.updateOwnerState((prev) => {
       const existing = prev.dateItemCaps[dateIso];
       if (!existing) return prev;
       const nextDay = { ...existing };
@@ -283,7 +348,7 @@ export class LaCremeKitchenStore {
 
   markDateClosed(dateIso: string): void {
     const items = this.stateSignal().menuItems;
-    this.updateState((prev) => {
+    this.updateOwnerState((prev) => {
       const nextDay: Record<string, number> = { ...(prev.dateItemCaps[dateIso] ?? {}) };
       for (const item of items) {
         nextDay[item.id] = this.itemBookedForDate(dateIso, item.id);
@@ -300,7 +365,7 @@ export class LaCremeKitchenStore {
 
   resetDateBookings(dateIso: string): void {
     const items = this.stateSignal().menuItems;
-    this.updateState((prev) => {
+    this.updateOwnerState((prev) => {
       const nextDay: Record<string, number> = {};
       for (const item of items) {
         nextDay[item.id] = 0;
@@ -316,7 +381,7 @@ export class LaCremeKitchenStore {
   }
 
   clearDateOverrides(dateIso: string): void {
-    this.updateState((prev) => {
+    this.updateOwnerState((prev) => {
       const nextCaps = { ...prev.dateItemCaps };
       delete nextCaps[dateIso];
       return { ...prev, dateItemCaps: nextCaps };
@@ -324,7 +389,7 @@ export class LaCremeKitchenStore {
   }
 
   toggleItemVisible(itemId: string): void {
-    this.updateState((prev) => ({
+    this.updateOwnerState((prev) => ({
       ...prev,
       menuItems: prev.menuItems.map((item) =>
         item.id === itemId ? { ...item, visible: !item.visible } : item
@@ -333,7 +398,7 @@ export class LaCremeKitchenStore {
   }
 
   toggleItemStock(itemId: string): void {
-    this.updateState((prev) => ({
+    this.updateOwnerState((prev) => ({
       ...prev,
       menuItems: prev.menuItems.map((item) => {
         if (item.id !== itemId) return item;
@@ -352,7 +417,7 @@ export class LaCremeKitchenStore {
 
   updateItemPrice(itemId: string, priceInr: number): void {
     const clean = Math.max(1, Math.min(50000, Math.round(Number(priceInr) || 0)));
-    this.updateState((prev) => ({
+    this.updateOwnerState((prev) => ({
       ...prev,
       menuItems: prev.menuItems.map((item) =>
         item.id === itemId ? { ...item, priceInr: clean } : item
@@ -388,14 +453,14 @@ export class LaCremeKitchenStore {
       stockNote: draft.stockNote?.trim() || undefined,
       imageUrl: this.safeImageUrl(draft.imageUrl)
     };
-    this.updateState((prev) => ({
+    this.updateOwnerState((prev) => ({
       ...prev,
       menuItems: [item, ...prev.menuItems]
     }));
   }
 
   removeMenuItem(itemId: string): void {
-    this.updateState((prev) => ({
+    this.updateOwnerState((prev) => ({
       ...prev,
       menuItems: prev.menuItems.filter((item) => item.id !== itemId)
     }));
@@ -408,7 +473,45 @@ export class LaCremeKitchenStore {
       menuItems: cloneDefaultItems()
     };
     this.stateSignal.set(fresh);
-    this.persistState(fresh);
+    if (this.authenticated() && this.ownerPasscode) {
+      this.saveToServer(fresh);
+    }
+  }
+
+  private updateOwnerState(updater: (prev: KitchenState) => KitchenState): void {
+    const next = updater(this.stateSignal());
+    this.stateSignal.set(next);
+    if (this.authenticated() && this.ownerPasscode) {
+      this.saveToServer(next);
+    }
+  }
+
+  private saveToServer(next: KitchenState): void {
+    this.syncStatus.set('saving');
+    this.syncError.set('');
+    const headers = new HttpHeaders({ [KITCHEN_PASSCODE_HEADER]: this.ownerPasscode });
+    this.http.put<KitchenApiResponse>(LACREME_KITCHEN_API_PATH, next, { headers }).subscribe({
+      next: (saved) => {
+        if (saved && Array.isArray(saved.menuItems) && saved.menuItems.length > 0) {
+          this.stateSignal.set(this.sanitizeState(saved));
+        }
+        this.configured.set(true);
+        this.syncStatus.set('saved');
+      },
+      error: (err: { status?: number }) => {
+        if (err?.status === 401) {
+          this.lock();
+          this.syncError.set('Owner passcode is invalid or expired. Please unlock again.');
+          return;
+        }
+        this.syncStatus.set('error');
+        this.syncError.set(
+          err?.status === 429
+            ? 'Too many updates in a short time. Please wait a moment and try again.'
+            : 'Could not save kitchen changes to the server. Please check your connection and try again.'
+        );
+      }
+    });
   }
 
   private safeImageUrl(value?: string): string | undefined {
@@ -423,12 +526,6 @@ export class LaCremeKitchenStore {
     } catch {
       return undefined;
     }
-  }
-
-  private updateState(updater: (prev: KitchenState) => KitchenState): void {
-    const next = updater(this.stateSignal());
-    this.stateSignal.set(next);
-    this.persistState(next);
   }
 
   private sanitizeNestedRecord(raw: unknown): Record<string, Record<string, number>> {
@@ -451,67 +548,73 @@ export class LaCremeKitchenStore {
     return result;
   }
 
-  private loadInitialState(): KitchenState {
-    const fallback: KitchenState = {
-      dateItemCaps: {},
-      bookedByDateItem: {},
-      menuItems: cloneDefaultItems()
+  private sanitizeState(parsed: Partial<KitchenState>): KitchenState {
+    const items =
+      Array.isArray(parsed.menuItems) && parsed.menuItems.length > 0
+        ? parsed.menuItems
+            .map((m) => {
+              const inStock = Boolean(m.inStock);
+              const rawBadge = String(m.badge ?? 'Available');
+              const rawNote =
+                typeof m.stockNote === 'string' && m.stockNote.trim()
+                  ? m.stockNote.trim()
+                  : undefined;
+              return {
+                id: String(m.id ?? ''),
+                name: String(m.name ?? ''),
+                description: String(m.description ?? ''),
+                priceInr: Number(m.priceInr) > 0 ? Math.round(Number(m.priceInr)) : 500,
+                badge: inStock && rawBadge === 'Out of Stock' ? 'Available' : rawBadge,
+                inStock,
+                visible: m.visible !== false,
+                dailyCap:
+                  typeof m.dailyCap === 'number' && m.dailyCap >= 0
+                    ? Math.floor(m.dailyCap)
+                    : inStock
+                      ? 6
+                      : 0,
+                maxQty: Number(m.maxQty) >= 0 ? Math.floor(Number(m.maxQty)) : 4,
+                stockNote: inStock ? clearSoldOutNote(rawNote) : rawNote,
+                imageUrl: this.safeImageUrl(m.imageUrl)
+              };
+            })
+            .filter((m) => m.id && m.name)
+        : cloneDefaultItems();
+    return {
+      dateItemCaps: this.sanitizeNestedRecord(parsed.dateItemCaps),
+      bookedByDateItem: this.sanitizeNestedRecord(parsed.bookedByDateItem),
+      menuItems: items.length > 0 ? items : cloneDefaultItems()
     };
+  }
+
+  private readSessionPasscode(): string {
     try {
-      if (typeof window === 'undefined' || typeof window.localStorage?.getItem !== 'function') {
-        return fallback;
+      if (typeof window !== 'undefined' && typeof window.sessionStorage?.getItem === 'function') {
+        return window.sessionStorage.getItem(SESSION_PASSCODE_KEY) ?? '';
       }
-      const raw = window.localStorage.getItem(KITCHEN_STORAGE_KEY);
-      if (!raw) return fallback;
-      const parsed = JSON.parse(raw) as Partial<KitchenState>;
-      const items =
-        Array.isArray(parsed.menuItems) && parsed.menuItems.length > 0
-          ? parsed.menuItems
-              .map((m) => {
-                const inStock = Boolean(m.inStock);
-                const rawBadge = String(m.badge ?? 'Available');
-                const rawNote =
-                  typeof m.stockNote === 'string' && m.stockNote.trim()
-                    ? m.stockNote.trim()
-                    : undefined;
-                return {
-                  id: String(m.id ?? ''),
-                  name: String(m.name ?? ''),
-                  description: String(m.description ?? ''),
-                  priceInr: Number(m.priceInr) > 0 ? Math.round(Number(m.priceInr)) : 500,
-                  badge: inStock && rawBadge === 'Out of Stock' ? 'Available' : rawBadge,
-                  inStock,
-                  visible: m.visible !== false,
-                  dailyCap:
-                    typeof m.dailyCap === 'number' && m.dailyCap >= 0
-                      ? Math.floor(m.dailyCap)
-                      : inStock
-                        ? 6
-                        : 0,
-                  maxQty: Number(m.maxQty) >= 0 ? Math.floor(Number(m.maxQty)) : 4,
-                  stockNote: inStock ? clearSoldOutNote(rawNote) : rawNote,
-                  imageUrl: this.safeImageUrl(m.imageUrl)
-                };
-              })
-              .filter((m) => m.id && m.name)
-          : cloneDefaultItems();
-      return {
-        dateItemCaps: this.sanitizeNestedRecord(parsed.dateItemCaps),
-        bookedByDateItem: this.sanitizeNestedRecord(parsed.bookedByDateItem),
-        menuItems: items.length > 0 ? items : cloneDefaultItems()
-      };
     } catch {
-      return fallback;
+      // Ignore storage restrictions.
+    }
+    return '';
+  }
+
+  private writeSessionPasscode(value: string): void {
+    try {
+      if (typeof window !== 'undefined' && typeof window.sessionStorage?.setItem === 'function') {
+        window.sessionStorage.setItem(SESSION_PASSCODE_KEY, value);
+      }
+    } catch {
+      // Ignore storage restrictions.
     }
   }
 
-  private persistState(next: KitchenState): void {
+  private clearSessionPasscode(): void {
     try {
-      if (typeof window !== 'undefined' && typeof window.localStorage?.setItem === 'function') {
-        window.localStorage.setItem(KITCHEN_STORAGE_KEY, JSON.stringify(next));
+      if (typeof window !== 'undefined' && typeof window.sessionStorage?.removeItem === 'function') {
+        window.sessionStorage.removeItem(SESSION_PASSCODE_KEY);
       }
     } catch {
-      // Ignore storage errors in private browsing or test environments.
+      // Ignore storage restrictions.
     }
   }
 }
