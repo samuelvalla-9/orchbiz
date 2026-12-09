@@ -299,7 +299,8 @@ export class LaCremePreorderComponent implements OnInit {
       return `Sold out for ${this.slotsBannerDateText()}`;
     }
     const base = `${rem} of ${cap} left for ${this.slotsBannerDateText()}`;
-    return item.stockNote ? `${base} · ${item.stockNote}` : base;
+    const note = item.stockNote && !item.stockNote.toLowerCase().includes('sold out') ? item.stockNote : '';
+    return note ? `${base} · ${note}` : base;
   }
 
   protected quantityFor(itemId: string): number {

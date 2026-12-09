@@ -324,4 +324,57 @@ describe('LaCremePreorderComponent', () => {
     expect(el.textContent).toContain('All items are sold out for this date');
     http.expectNone('/api/leads');
   });
+
+  it('clears sold-out badge and stockNote when raising default daily cap on an out-of-stock item', () => {
+    loadContact();
+    const el: HTMLElement = fixture.nativeElement;
+
+    (el.querySelector('.lc-kitchen-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const kinderCapInput = el.querySelector(
+      'input[aria-label="Default daily cap for Kinder Bueno Tub"]'
+    ) as HTMLInputElement;
+    kinderCapInput.value = '5';
+    kinderCapInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    (el.querySelector('.kc-back-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const kinderCard = Array.from(el.querySelectorAll('.lc-menu-item')).find((li) =>
+      li.textContent?.includes('Kinder Bueno Tub')
+    ) as HTMLElement;
+    expect(kinderCard.textContent).toContain('5 of 5 left for tomorrow');
+    expect(kinderCard.textContent).not.toContain('Sold out');
+    expect(kinderCard.textContent).not.toContain('Out of Stock');
+
+    const addKinder = kinderCard.querySelector('button[aria-label*="Add Kinder Bueno Tub"]') as HTMLButtonElement;
+    addKinder.click();
+    fixture.detectChanges();
+
+    fill('#lc-name', 'Riya Sharma');
+    fill('#lc-email', 'riya@example.com');
+    fill('#lc-phone', '+91 98765 43210');
+    fill('#lc-maps', 'https://maps.app.goo.gl/vizagpin123');
+    fill('#lc-flat', 'Flat 302, 3rd Floor, Sea View Apts, MVP Colony');
+
+    (el.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    const req = http.expectOne('/api/leads');
+    req.flush({ leadId: 'lead-lc-kinder', tenantId: 'lacreme', duplicate: false }, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+
+    const anotherBtn = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Place Another Pre-Order')
+    ) as HTMLButtonElement;
+    anotherBtn.click();
+    fixture.detectChanges();
+
+    const kinderCardAfter = Array.from(el.querySelectorAll('.lc-menu-item')).find((li) =>
+      li.textContent?.includes('Kinder Bueno Tub')
+    ) as HTMLElement;
+    expect(kinderCardAfter.textContent).toContain('4 of 5 left for tomorrow');
+    expect(kinderCardAfter.textContent).not.toContain('Sold out');
+    expect(kinderCardAfter.textContent).not.toContain('Out of Stock');
+  });
 });

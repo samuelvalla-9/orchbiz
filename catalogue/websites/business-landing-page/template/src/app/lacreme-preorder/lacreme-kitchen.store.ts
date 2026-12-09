@@ -121,6 +121,21 @@ function clampCap(value: number): number {
   return Math.max(0, Math.min(200, Math.floor(Number(value) || 0)));
 }
 
+function clearSoldOutNote(stockNote?: string): string | undefined {
+  return stockNote?.toLowerCase().includes('sold out') ? undefined : stockNote;
+}
+
+function activateItemStock(item: BakeryMenuItem, dailyCap: number): BakeryMenuItem {
+  return {
+    ...item,
+    inStock: true,
+    dailyCap,
+    maxQty: Math.max(1, item.maxQty || 4),
+    badge: item.badge === 'Out of Stock' ? 'Available' : item.badge,
+    stockNote: clearSoldOutNote(item.stockNote)
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class LaCremeKitchenStore {
   private readonly tomorrowIso = defaultTomorrowIso();
@@ -226,12 +241,7 @@ export class LaCremeKitchenStore {
       ...prev,
       menuItems: prev.menuItems.map((item) => {
         if (item.id !== itemId) return item;
-        return {
-          ...item,
-          dailyCap: clean,
-          inStock: clean > 0 ? true : item.inStock,
-          maxQty: clean > 0 ? Math.max(1, item.maxQty || 4) : item.maxQty
-        };
+        return clean > 0 ? activateItemStock(item, clean) : { ...item, dailyCap: 0 };
       })
     }));
   }
@@ -327,22 +337,14 @@ export class LaCremeKitchenStore {
       ...prev,
       menuItems: prev.menuItems.map((item) => {
         if (item.id !== itemId) return item;
-        const nextStock = !item.inStock;
+        if (!item.inStock) {
+          return activateItemStock(item, Math.max(1, item.dailyCap || 6));
+        }
         return {
           ...item,
-          inStock: nextStock,
-          dailyCap: nextStock ? Math.max(1, item.dailyCap || 6) : item.dailyCap,
-          maxQty: nextStock ? Math.max(1, item.maxQty || 4) : 0,
-          badge:
-            nextStock && item.badge === 'Out of Stock'
-              ? 'Available'
-              : !nextStock
-                ? 'Out of Stock'
-                : item.badge,
-          stockNote:
-            nextStock && item.stockNote?.toLowerCase().includes('sold out')
-              ? undefined
-              : item.stockNote
+          inStock: false,
+          maxQty: 0,
+          badge: 'Out of Stock'
         };
       })
     }));
@@ -465,27 +467,32 @@ export class LaCremeKitchenStore {
       const items =
         Array.isArray(parsed.menuItems) && parsed.menuItems.length > 0
           ? parsed.menuItems
-              .map((m) => ({
-                id: String(m.id ?? ''),
-                name: String(m.name ?? ''),
-                description: String(m.description ?? ''),
-                priceInr: Number(m.priceInr) > 0 ? Math.round(Number(m.priceInr)) : 500,
-                badge: String(m.badge ?? 'Available'),
-                inStock: Boolean(m.inStock),
-                visible: m.visible !== false,
-                dailyCap:
-                  typeof m.dailyCap === 'number' && m.dailyCap >= 0
-                    ? Math.floor(m.dailyCap)
-                    : m.inStock
-                      ? 6
-                      : 0,
-                maxQty: Number(m.maxQty) >= 0 ? Math.floor(Number(m.maxQty)) : 4,
-                stockNote:
+              .map((m) => {
+                const inStock = Boolean(m.inStock);
+                const rawBadge = String(m.badge ?? 'Available');
+                const rawNote =
                   typeof m.stockNote === 'string' && m.stockNote.trim()
                     ? m.stockNote.trim()
-                    : undefined,
-                imageUrl: this.safeImageUrl(m.imageUrl)
-              }))
+                    : undefined;
+                return {
+                  id: String(m.id ?? ''),
+                  name: String(m.name ?? ''),
+                  description: String(m.description ?? ''),
+                  priceInr: Number(m.priceInr) > 0 ? Math.round(Number(m.priceInr)) : 500,
+                  badge: inStock && rawBadge === 'Out of Stock' ? 'Available' : rawBadge,
+                  inStock,
+                  visible: m.visible !== false,
+                  dailyCap:
+                    typeof m.dailyCap === 'number' && m.dailyCap >= 0
+                      ? Math.floor(m.dailyCap)
+                      : inStock
+                        ? 6
+                        : 0,
+                  maxQty: Number(m.maxQty) >= 0 ? Math.floor(Number(m.maxQty)) : 4,
+                  stockNote: inStock ? clearSoldOutNote(rawNote) : rawNote,
+                  imageUrl: this.safeImageUrl(m.imageUrl)
+                };
+              })
               .filter((m) => m.id && m.name)
           : cloneDefaultItems();
       return {
