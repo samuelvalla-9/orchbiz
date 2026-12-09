@@ -1,8 +1,11 @@
-# La Crème — 14-Day Free Pre-Order Trial Deployment Guide (₹0 / \$0 Cost)
+# La Crème — 14-Day Free After-Hours Pre-Order Trial Deployment Guide (₹0 / \$0 Cost)
 
-This guide shows how to deploy **Phase 1: a dedicated, public, mobile-friendly After-Hours & Next-Day Pre-Order Link** for La Crème for a **14-day free proof-of-value trial at ₹0 / \$0 hosting cost**, running **alongside** their existing `airmenus.in/lacreme` daytime setup while keeping full operator control of the infrastructure until paid work is agreed.
+This guide shows how to deploy **Stage 1: a dedicated, public, mobile-friendly After-Hours Pre-Order Link** for La Crème for a **14-day free proof-of-value trial at ₹0 / \$0 hosting cost**, running **alongside** their existing `airmenus.in/lacreme` daytime setup while keeping full operator control of the infrastructure until paid work is agreed.
 
-> **Goal (Phase 1 Trial → Phase 2 Complete Website):** Let the owner share a clearly labeled **After-Hours (10:30 PM+) & Next-Day / Christmas Pre-Order Link** in Instagram bio / Stories for 14 days—without confusing daytime same-day buyers or cannibalizing her paid AirMenus/Razorpay subscription—capture real pre-orders with per-item daily batch caps, send branded confirmation emails, and populate the Morning Baking Checklist Google Sheet at **\$0 hosting spend**. If she chooses to continue and transitions off AirMenus when her contract expires, the exact same codebase upgrades into **Phase 2: one complete, unified La Crème website** (same-day + pre-orders in a single branded link) with **zero code rewrite**.
+> **Goal (3-Stage Path):**
+> - **Stage 1 — 14-Day Free Trial (₹0):** Share a clearly labeled **After-Hours Pre-Order Link (open after 10:30 PM when the store is closed)** in Instagram bio / Stories for 14 days without confusing daytime same-day buyers or cannibalizing her paid AirMenus subscription. Capture real after-hours pre-orders with server-backed per-item daily caps, send branded confirmation emails, and populate the Morning Baking Checklist Google Sheet.
+> - **Stage 2 — Ongoing Paid After-Hours Pre-Order Service (Immediately After the 14-Day Trial, Alongside AirMenus):** Once the trial proves ROI, move this exact After-Hours Pre-Order service onto dedicated paid production hosting (custom domain + branded email + reliable VPS) and continue running it **alongside AirMenus** for the rest of her AirMenus contract.
+> - **Stage 3 — Complete Unified Branded Website (Specifically After Her AirMenus Contract Expires):** Once her AirMenus contract expires, expand the exact same codebase to add daytime same-day ordering alongside after-hours pre-orders in one unified La Crème website with **zero code rewrite**.
 
 > Production deployment still requires Gate 2 approval and explicit operator execution. This
 > guide does not authorize deployment or live external messages.
@@ -100,6 +103,7 @@ Before giving the owner a public URL for real customers, complete the full check
    | `DB_USERNAME` | `<neon-user>` |
    | `DB_PASSWORD` | `<neon-password>` |
    | `ORCHBIZ_ADMIN_TOKEN` | `<random-40-char-admin-token>` |
+   | `ORCHBIZ_KITCHEN_PASSCODE` | `<owner-kitchen-passcode>` *(private passcode for `/lacreme/kitchen`; never shared with customers)* |
    | `LEAD_EVENTS_WEBHOOK_URL` | `https://<your-workspace>.app.n8n.cloud/webhook/orchbiz/lead-events` |
    | `LEAD_EVENTS_WEBHOOK_TOKEN` | `<same-40-char-token-from-n8n-Step-B>` |
    | `ORCHBIZ_ALLOWED_ORIGINS` | `https://lacreme-preorder.vercel.app` *(update with exact URL from Step D)* |
@@ -119,7 +123,7 @@ Before giving the owner a public URL for real customers, complete the full check
      phoneField        = 'phone'
      dedupeWindowHours = 0
      active            = $true
-     allowedIntents    = @('christmas-preorder', 'custom-order', 'delivery-question', 'other')
+     allowedIntents    = @('after-hours-preorder', 'custom-order', 'delivery-question', 'other')
    } | ConvertTo-Json -Depth 6
    $bodyBytes = [System.Text.Encoding]::UTF8.GetBytes($json)
 
@@ -173,29 +177,31 @@ Using Vercel's rewrite rules keeps `/api/leads` **same-origin** (zero CORS issue
 
 Open **`https://lacreme-preorder.vercel.app`** on **your actual phone (mobile data / Wi-Fi)**:
 1. Confirm it redirects cleanly to `/lacreme` with HTTPS padlock, dark green & gold branding, per-item daily remaining stock badges, and zero zoom/overflow.
-2. Open `https://lacreme-preorder.vercel.app/lacreme/kitchen` (Owner Kitchen Controls) to confirm per-item daily caps, date overrides, and Show/Hide menu toggles render cleanly on mobile, then click **Reset Demo Defaults** before testing checkout.
+2. Open `https://lacreme-preorder.vercel.app/lacreme/kitchen` (Owner Kitchen Controls):
+   - Confirm that the public `/lacreme` customer page has **no** Kitchen Controls button in the footer and `/lacreme/kitchen` prompts for the **Owner Passcode** (zero menu controls visible until unlocked).
+   - Enter your `ORCHBIZ_KITCHEN_PASSCODE`, confirm per-item daily caps, date overrides, and Show/Hide menu toggles render cleanly on mobile, then click **Publish Live Menu Now** (or **Reset Default Menu**) so PostgreSQL holds the live menu & caps before testing checkout.
 3. Submit 1 real test pre-order using **your own email**:
    - [ ] Confirmation card loads with Order ID, the configured UPI details, Copy button, and WhatsApp CTA.
    - [ ] Branded confirmation email arrives in your phone's Gmail app within ~10 seconds.
    - [ ] Tapping **Send Payment Screenshot on WhatsApp →** opens WhatsApp cleanly on mobile with all fields pre-filled.
    - [ ] Row appears in `"La Crème Daily Orders"` Google Sheet with `Pending Screenshot` dropdown.
-4. Delete your test row from the Google Sheet so the owner starts with a clean sheet, then send:
+4. Delete your test row from the Google Sheet (and click **Reset Day Bookings** for tomorrow in `/lacreme/kitchen` so real customers start with full stock), then send:
    - Her live pre-order link: `https://lacreme-preorder.vercel.app`
-   - Her Owner Kitchen Controls preview link: `https://lacreme-preorder.vercel.app/lacreme/kitchen`
+   - Her private Owner Kitchen Controls link + passcode: `https://lacreme-preorder.vercel.app/lacreme/kitchen` *(keep private — not linked from the customer page and locked behind `ORCHBIZ_KITCHEN_PASSCODE`)*
    - Her Morning Baking Checklist Google Sheet link
-   - Ready-to-use Instagram bio / Story framing that avoids confusing daytime shoppers and protects her AirMenus investment:
+   - Ready-to-use Instagram bio / Story framing that keeps the link focused strictly on after-hours pre-orders and protects her AirMenus investment:
      - *"Same-day orders (store hours): [existing AirMenus link]"*
-     - *"After-hours (10:30 PM+) & Next-Day / Christmas Pre-Orders (exact menu prices · ₹0 checkout fees): [Pre-Order Link]"*
+     - *"After-hours Pre-Orders (after 10:30 PM when store is closed · reserve tomorrow's fresh bake): [Pre-Order Link]"*
 
 ---
 
-## 4. Managing the 14-Day Trial & Converting to Phase 2 (Complete Website)
+## 4. Managing the 14-Day Trial & Transitioning to Ongoing Paid Service
 
 ### Day 1 — Set Clear Expectations Upfront
 Send a short WhatsApp/email note confirming the trial terms:
-- Free 14-day pilot from **Day 1 to Day 14** focused specifically on **after-hours (inactive store hours), next-day, and festive pre-orders**.
+- Free 14-day pilot from **Day 1 to Day 14** focused specifically on **after-hours pre-orders (when the store/AirMenus is closed after 10:30 PM)**.
 - Runs **alongside** `airmenus.in/lacreme` — zero disruption to daytime orders and zero wasted AirMenus subscription value.
-- You own and host the system during the trial; on **Day 12**, you'll review the real order numbers together to decide whether to continue—and plan the **Phase 2 complete unified website** (same-day + pre-orders in one branded link) for when her AirMenus plan comes up for renewal.
+- You own and host the system during the trial; on **Day 12**, you'll review the real after-hours order numbers together to transition into the **ongoing paid After-Hours Pre-Order service alongside AirMenus** (with the option to upgrade into a **complete unified website** specifically when her AirMenus contract expires).
 
 ### Day 12 — Pull Concrete ROI Numbers (Before Trial Ends)
 Query her real trial orders from PostgreSQL via PowerShell:
@@ -235,23 +241,23 @@ Because you retain ownership of the infrastructure, pausing on Day 14 takes 10 s
 
 ---
 
-## 5. Phase 2 — Upgrading to a Complete Unified Production Website (Once Paid / Post-AirMenus)
+## 5. Post-Trial Roadmap — Ongoing After-Hours Service (Stage 2) & Unified Website After AirMenus Expires (Stage 3)
 
-Once the owner approves continuing after the 14-day trial—and whenever her existing AirMenus contract expires or she is ready to transition—you do **not** need to rebuild anything. You move the exact same codebase onto dedicated production hosting (~₹500–₹800/month total infra cost, covered by your monthly retainer) and enable live same-day ordering alongside pre-orders under one branded link:
+Once the owner approves continuing after the 14-day trial, **do not push her to drop AirMenus early**. Move this exact **After-Hours Pre-Order service** onto dedicated production hosting (~₹500–₹800/month total infra cost, covered by your monthly retainer) so it runs reliably **alongside AirMenus** until her AirMenus contract expires. Then, **specifically after her AirMenus contract expires**, enable live same-day ordering on the exact same codebase to launch one unified La Crème website with zero rewrite:
 
-| Component | Phase 1: 14-Day Free Pre-Order Trial | Phase 2: Complete Unified Production Website |
-|---|---|---|
-| **Scope & Positioning** | After-hours (10:30 PM+) & next-day / festive pre-order link alongside AirMenus | **Complete single branded website:** live same-day ordering during active hours + automatic after-hours & advance pre-orders in the exact same link (replaces AirMenus) |
-| **Domain & Branding** | `lacreme-preorder.vercel.app` | Custom domain (`order.lacremevizag.in`) + branded sender (`orders@lacremevizag.in` with SPF/DKIM/DMARC) |
-| **Backend & n8n** | Render Free + n8n Cloud 14-day trial | Single dedicated VPS (e.g., Hetzner/DigitalOcean/Hostinger ~\$5/mo) running OrchBiz's existing `docker-compose.yml` (PostgreSQL + `lead-api` + self-hosted n8n + Caddy/Nginx HTTPS) |
-| **Database & Backups** | Neon Free | PostgreSQL with automated nightly `pg_dump` backups |
-| **Real-Time Per-Item Caps & Menu Sync** | Browser-local Owner Kitchen Controls (`/lacreme/kitchen`, `localStorage`) | Server-backed per-item daily caps & live menu visibility synced across all customer phones via `lead-api` |
-| **Notifications** | Gmail SMTP (customer confirmation) | Dedicated transactional SMTP (Resend / Postmark / Brevo) + instant owner alert copy on every new order |
+| Component | Stage 1: 14-Day Free Trial (₹0) | Stage 2: Ongoing Paid After-Hours Service (Alongside AirMenus) | Stage 3: Complete Unified Website (After AirMenus Contract Expires) |
+|---|---|---|---|
+| **Scope & Positioning** | Free 14-day After-Hours Pre-Order Link (10:30 PM+) running alongside AirMenus | **Dedicated production After-Hours Pre-Order service** running cleanly alongside AirMenus until her AirMenus contract expires | **Complete single branded website:** live same-day ordering during store hours + automatic after-hours pre-orders in the exact same link (replaces AirMenus) |
+| **Domain & Branding** | `lacreme-preorder.vercel.app` | Custom subdomain (`preorder.lacremevizag.in`) + branded sender (`orders@lacremevizag.in` with SPF/DKIM/DMARC) | Primary custom domain (`order.lacremevizag.in`) + branded sender (`orders@lacremevizag.in`) |
+| **Backend & n8n** | Render Free + n8n Cloud 14-day trial | Single dedicated VPS (e.g., Hetzner/DigitalOcean/Hostinger ~\$5/mo) running OrchBiz's `docker-compose.yml` (PostgreSQL + `lead-api` + self-hosted n8n + Caddy/Nginx HTTPS) | Same dedicated VPS & OrchBiz stack (zero rebuild) |
+| **Database & Backups** | Neon Free | PostgreSQL with automated nightly `pg_dump` backups | Same PostgreSQL + customer order history & drop lists |
+| **Real-Time Per-Item Caps & Menu Sync** | Passcode-protected Owner Kitchen Controls (`/lacreme/kitchen`), backed by `lead-api` + Neon PostgreSQL so owner edits and order stock counts sync live across all customer phones | Same passcode-protected Owner Kitchen Controls on dedicated VPS PostgreSQL | Expanded Owner Kitchen Controls covering both daytime same-day stock and after-hours pre-order caps |
+| **Notifications** | Gmail SMTP (customer confirmation) | Dedicated transactional SMTP (Resend / Postmark / Brevo) + instant owner alert copy on every new order | Same transactional SMTP + optional Razorpay/WhatsApp Business add-ons |
 
 ---
 
 ## Related Guides
 
-- **Client discovery & 2-phase AirMenus pitch playbook:** [lacreme-client-pitch-and-discovery-playbook.md](lacreme-client-pitch-and-discovery-playbook.md)
+- **Client discovery & 3-stage AirMenus pitch playbook:** [lacreme-client-pitch-and-discovery-playbook.md](lacreme-client-pitch-and-discovery-playbook.md)
 - **Local setup, verification & live demo guide:** [lacreme-setup-and-demo-guide.md](lacreme-setup-and-demo-guide.md)
 - **14-day trial pre-deployment prerequisites:** [lacreme-14-day-trial-prerequisites.md](lacreme-14-day-trial-prerequisites.md)

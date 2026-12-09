@@ -12,23 +12,23 @@ Complete this checklist **before** deploying the 14-day free production trial de
 |---|---|---|---|
 | **Menu Item Photos** (1 photo per active pre-order item) | **Strongly Recommended** | Square (`1:1`) or `4:3`, **≥ 800 × 800 px**, JPG/WebP, < 500 KB each, bright natural lighting, **no watermarks / no text overlays** | Placed under `catalogue/websites/business-landing-page/template/public/assets/demos/lacreme/images/<item-slug>.jpg` and wired into `imageUrl` in `lacreme-kitchen.store.ts` (or added live via Owner Kitchen Controls). |
 | **Bakery Logo / Crest** | Optional | Transparent PNG or SVG (gold/cream on transparent background) | Used in the hero header and confirmation email if preferred over the typographic script wordmark. |
-| **Festive / Packaging Photo** | Optional | Landscape (`16:9` or `4:3`, ≥ 1200 px wide) | Optional banner or social preview (`og:image`) when the link is shared on Instagram Stories or WhatsApp. |
+| **Featured / Packaging Photo** | Optional | Landscape (`16:9` or `4:3`, ≥ 1200 px wide) | Optional banner or social preview (`og:image`) when the link is shared on Instagram Stories or WhatsApp. |
 
 **Photo Tips to Share With the Owner:**
 - Send photos as **"Document" on WhatsApp** (or via Google Drive folder) so WhatsApp does not compress them into blurry thumbnails.
-- Label each file with the menu item name (e.g., `brookie.jpg`, `matilda-cake.jpg`, `christmas-box.jpg`).
-- Let us know which items are **100% eggless / vegetarian** (or if any item contains egg, nuts, dairy, or alcohol/rum in plum cake) so badges and allergen notes are accurate.
+- Label each file with the menu item name (e.g., `brookie.jpg`, `matilda-cake.jpg`, `signature-box.jpg`).
+- Let us know which items are **100% eggless / vegetarian** (or if any item contains egg, nuts, dairy, or alcohol) so badges and allergen notes are accurate.
 
 ---
 
 ## 2. Final Pre-Order Menu & Pricing
 
-Confirm the exact list of items to launch on Day 1 (remember: the owner can also **show/hide items, mark items Sold Out, edit prices, or add seasonal items** anytime via **Owner Kitchen Controls** at `/lacreme/kitchen` or the footer button):
+Confirm the exact list of items to launch on Day 1 (remember: the owner can also **show/hide items, mark items Sold Out, edit prices, or add seasonal items** anytime via her private passcode-protected **Owner Kitchen Controls** at `/lacreme/kitchen`, which is not linked from the customer page):
 
 - [ ] **Exact Item Names** (as customers know them on Instagram)
 - [ ] **Short 1-Line Descriptions & Weight / Tin Size** (e.g., *"350g gold tin"*, *"Serves 4–6"*)
 - [ ] **Exact Menu Prices in ₹** (confirm whether prices are final / tax-inclusive — remember there is ₹0 payment gateway markup)
-- [ ] **Badges / Tags** (e.g., *Christmas Special*, *Bestseller*, *Signature*, *Eggless*)
+- [ ] **Badges / Tags** (e.g., *Signature Box*, *Bestseller*, *Popular*, *Limited Batch*, *Eggless*)
 - [ ] **Per-Order Max Quantity** per item (e.g., max 4 tins per customer)
 - [ ] **Initial Availability** (which items are **Live**, **Sold Out**, or **Hidden** for Day 1)
 - [ ] **Order Instructions & Gift Note Policy** — confirm whether handwritten gift cards and special instructions (e.g., *"less sweet"*, *"cutlery"*) are offered free or with any note
@@ -39,10 +39,10 @@ Confirm the exact list of items to launch on Day 1 (remember: the owner can also
 
 These settings protect the kitchen from accepting more batches of any item than it can freshly bake:
 
-- [ ] **Per-Item Daily Batch Caps** (e.g., `6` Christmas Special Boxes/day, `8` Brookies/day, `6` Matilda Cakes/day, `5` Red Velvet Cookie Tins/day — each item has its own customizable default daily cap and per-date override in **Owner Kitchen Controls**; once an item hits `0` remaining for a date, it automatically flips to **Sold Out** for that date without blocking other available items)
-- [ ] **Special Peak-Day Per-Item Caps** (e.g., higher or lower batch counts for specific items on Dec 23, Dec 24, Dec 25, or New Year's Eve)
+- [ ] **Per-Item Daily Batch Caps** (e.g., `6` Signature Tasting Boxes/day, `8` Brookies/day, `6` Matilda Cakes/day, `5` Red Velvet Cookie Tins/day — each item has its own customizable default daily cap and per-date override in **Owner Kitchen Controls**; once an item hits `0` remaining for a date, it automatically flips to **Sold Out** for that date without blocking other available items)
+- [ ] **Special Peak-Day Per-Item Caps** (e.g., higher or lower batch counts for weekends or special occasions)
 - [ ] **Blackout / Closed Dates** (any days the kitchen is closed — can be closed in one tap via **Mark Whole Date Full**)
-- [ ] **Active Store Hours vs. Inactive-Hours Framing** (e.g., active same-day hours `10:30 AM – 10:30 PM` remain on AirMenus; Pre-Order Link is explicitly labeled for **After-Hours / Inactive Hours & Next-Day / Festive Pre-Orders** so daytime buyers are never confused and her paid AirMenus investment isn't cannibalized)
+- [ ] **Active Store Hours vs. After-Hours Framing** (e.g., active same-day hours `10:30 AM – 10:30 PM` remain on AirMenus; this link is explicitly positioned as the **After-Hours Pre-Order Link** for orders placed after store hours so daytime buyers are never confused and her paid AirMenus investment isn't cannibalized)
 - [ ] **Minimum Lead Time / Cut-Off Hour** (default: earliest selectable date is **tomorrow**; confirm if next-day orders must be placed before a specific cut-off or if anytime after-hours/advance pre-orders are fine)
 - [ ] **Exact Time Slots** (currently `11:00 AM – 1:00 PM`, `2:00 PM – 4:00 PM`, `4:00 PM – 6:00 PM`, `6:00 PM – 8:30 PM` — confirm or revise)
 - [ ] **Whether Self Pick-Up Is Allowed** — if yes, confirm the exact pick-up area/landmark text to display (without exposing a private apartment number publicly before payment if preferred; e.g., *"Exact pick-up pin shared on WhatsApp after payment"*)
@@ -83,11 +83,11 @@ If the bakery scales post-trial and wants automated SMS OTP or WhatsApp Business
 
 Before sharing the public link in Instagram bio / Stories, align on:
 
-- [ ] **2-Phase Scope Clarity (Pre-Order Trial Now → Complete Website in Phase 2):** Confirm that the 14-day trial is strictly an **After-Hours & Next-Day / Festive Pre-Order Link** running alongside `airmenus.in/lacreme` (protecting her paid AirMenus plan and avoiding daytime customer confusion). Upgrading to a **complete unified website** (same-day + pre-orders in one link) happens only if she decides to continue with us and when her AirMenus plan expires/renews.
-- [ ] **AirMenus Renewal Date & Bio Link Split:** Note when her current AirMenus plan renews, and agree on labeling the Instagram bio/Stories clearly (*"Same-day orders (store hours) → AirMenus"* vs. *"After-hours 10:30 PM+ & Next-Day / Christmas Pre-Orders → Pre-Order Link"*).
+- [ ] **3-Stage Scope Clarity (14-Day Free Trial → Paid After-Hours Pre-Order Service Alongside AirMenus → Unified Website After AirMenus Expires):** Confirm that the 14-day trial tests the **After-Hours Pre-Order Link** alongside `airmenus.in/lacreme`. After the 14-day trial succeeds, the paid plan keeps this **After-Hours Pre-Order service running reliably alongside AirMenus** until her AirMenus contract expires. Upgrading to a **complete unified website** (daytime same-day + after-hours pre-orders in one link) happens specifically after her AirMenus contract expires.
+- [ ] **AirMenus Contract Expiry & Bio Link Split:** Note when her current AirMenus contract expires, and agree on labeling the Instagram bio/Stories clearly (*"Same-day orders (store hours) → AirMenus"* vs. *"After-Hours Pre-Orders (after 10:30 PM) → Pre-Order Link"*).
 - [ ] **Trial Start & End Dates** (exact 14-day calendar window matching the n8n Cloud 14-day free trial)
 - [ ] **Morning Baking Checklist Routine** — confirm the owner knows how to open the Google Sheet on mobile, verify incoming UPI screenshots on WhatsApp, and flip column `J` (`Payment Status`) from `Pending UPI` → `Paid` / `Confirmed`
-- [ ] **Kitchen Controls Scope During Trial** — note that during the zero-cost frontend trial, Kitchen Controls (`/lacreme/kitchen`) saves changes in the browser (`localStorage`) for instant demo & single-device control; if the owner needs multi-device live syncing of caps/menu across all customer phones, confirm whether operator-assisted config updates or a backend Kitchen Settings endpoint should be included in the paid upgrade
+- [ ] **Kitchen Controls Access & Passcode** — agree on a private owner passcode (`ORCHBIZ_KITCHEN_PASSCODE` in Render) for `/lacreme/kitchen` (not linked on the public customer page; verified server-side and rate-limited against brute-force). Any menu, price, or per-item daily cap edits she saves there sync live across all customer phones via PostgreSQL, and real customer orders automatically decrement remaining stock.
 - [ ] **Trial Success Criteria & Day-12 Check-In** — agree on what "success" looks like (e.g., after-hours orders captured, hours saved vs. manual WhatsApp DMs, ₹0 gateway fees saved) and schedule a 15-minute Day-12 review before the 14-day free n8n trial expires
 - [ ] **Gate 2 Operator Approval** — verify all automated checks pass and operator approves production deployment (see [lacreme-14-day-free-trial-deployment.md](lacreme-14-day-free-trial-deployment.md))
 
@@ -109,11 +109,11 @@ Before sharing the public link in Instagram bio / Stories, align on:
 
 Copy, customize the greeting, and send this directly to the owner:
 
-> Hi! Before we launch your 14-day free La Crème **After-Hours & Next-Day Pre-Order Link** (which will run alongside your AirMenus link without disturbing daytime orders), could you please share these details so we can load everything cleanly?
+> Hi! Before we launch your 14-day free La Crème **After-Hours Pre-Order Link** (which will run alongside your AirMenus link without disturbing daytime orders), could you please share these details so we can load everything cleanly?
 >
 > 1. **Menu Photos:** 1 clear photo per item (please send as WhatsApp *Document* or a Google Drive link, no text/watermarks on photos) + your logo file if you'd like it on the header.
 > 2. **Final Menu & Prices:** Exact item names, short 1-line descriptions / tin weight, exact ₹ prices (and whether 5% GST applies on direct UPI orders), which items are eggless/veg, and which items should be live on Day 1.
-> 3. **Per-Item Daily Limits & Store Timings:** Maximum quantity/tins your kitchen wants to accept **per item per day** (e.g., 6 Christmas Boxes, 8 Brookies, 6 Matilda Cakes — plus any different limits for Christmas Eve/Day or closed dates), your active store hours (so we label the after-hours timing accurately), and your preferred delivery/pick-up time slots.
+> 3. **Per-Item Daily Limits & Store Timings:** Maximum quantity/tins your kitchen wants to accept **per item per day** (e.g., 6 Signature Tasting Boxes, 8 Brookies, 6 Matilda Cakes — plus any weekend/peak-day limits or closed dates), your active store hours (so we label the after-hours timing accurately), and your preferred delivery/pick-up time slots.
 > 4. **Payment & Contact Details:** Exact UPI number + payee name, WhatsApp number for order screenshots, your Gmail ID (for the Morning Baking Checklist Google Sheet), and pick-up instructions (if self pick-up is allowed).
 > 5. **Optional:** FSSAI number or any nut/dairy/allergen note you'd like in the footer.
 >
