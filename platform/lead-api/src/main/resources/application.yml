@@ -30,6 +30,8 @@ management:
 orchbiz:
   # Bearer token for /api/admin/**. Admin endpoints return 503 while this is empty.
   admin-token: ${ORCHBIZ_ADMIN_TOKEN:}
+  # Owner passcode for /api/tenants/*/kitchen/verify and PUT /api/tenants/*/kitchen. Returns 503 while empty.
+  kitchen-passcode: ${ORCHBIZ_KITCHEN_PASSCODE:}
   # Hidden form field used as a spam trap; submissions that fill it are discarded.
   honeypot-field: ${ORCHBIZ_HONEYPOT_FIELD:_hp}
   rate-limit:

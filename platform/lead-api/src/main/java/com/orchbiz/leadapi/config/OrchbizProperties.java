@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties(prefix = "orchbiz")
 public record OrchbizProperties(
         String adminToken,
+        String kitchenPasscode,
         @DefaultValue("_hp") String honeypotField,
         @DefaultValue Cors cors,
         @DefaultValue Events events,
@@ -23,6 +24,10 @@ public record OrchbizProperties(
 
     public boolean adminEnabled() {
         return adminToken != null && !adminToken.isBlank();
+    }
+
+    public boolean kitchenPasscodeEnabled() {
+        return kitchenPasscode != null && !kitchenPasscode.isBlank();
     }
 
     public record Cors(@DefaultValue("") String allowedOrigins) {

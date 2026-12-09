@@ -49,6 +49,7 @@ abstract class AbstractApiTest {
 
     @BeforeEach
     void cleanDatabase() throws Exception {
+        jdbc.update("DELETE FROM tenant_kitchen_state");
         jdbc.update("DELETE FROM follow_up_drafts");
         jdbc.update("DELETE FROM lead_events");
         jdbc.update("DELETE FROM leads");

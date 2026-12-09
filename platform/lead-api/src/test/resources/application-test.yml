@@ -6,5 +6,6 @@ spring:
 
 orchbiz:
   admin-token: test-admin-value
+  kitchen-passcode: test-kitchen-passcode
   events:
     scheduling-enabled: false

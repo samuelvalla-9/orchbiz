@@ -23,6 +23,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
 
     private static final long WINDOW_MS = 60_000;
     private static final int MAX_TRACKED = 10_000;
+    private static final int KITCHEN_VERIFY_MAX_PER_MINUTE = 10;
 
     private record Window(long start, int count) {
     }
@@ -38,16 +39,24 @@ public class RateLimitInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        if (!config.enabled() || !"POST".equals(request.getMethod())) {
+        String method = request.getMethod();
+        if (!config.enabled() || (!"POST".equals(method) && !"PUT".equals(method))) {
             return true;
         }
+        String uri = request.getRequestURI();
+        boolean isKitchenVerify = uri != null && uri.endsWith("/kitchen/verify");
+        boolean isKitchenWrite = uri != null && uri.endsWith("/kitchen");
+        String bucket = isKitchenVerify ? ":kitchen-verify" : (isKitchenWrite ? ":kitchen-write" : ":leads");
+        int limit = isKitchenVerify
+                ? Math.min(KITCHEN_VERIFY_MAX_PER_MINUTE, config.requestsPerMinute())
+                : config.requestsPerMinute();
         long now = clock.millis();
         if (windows.size() > MAX_TRACKED) {
             windows.values().removeIf(w -> now - w.start() >= WINDOW_MS);
         }
-        Window w = windows.compute(request.getRemoteAddr(), (ip, cur) ->
+        Window w = windows.compute(request.getRemoteAddr() + bucket, (key, cur) ->
                 cur == null || now - cur.start() >= WINDOW_MS ? new Window(now, 1) : new Window(cur.start(), cur.count() + 1));
-        if (w.count() > config.requestsPerMinute()) {
+        if (w.count() > limit) {
             long retryAfter = Math.max(1, (w.start() + WINDOW_MS - now + 999) / 1000);
             response.setHeader("Retry-After", Long.toString(retryAfter));
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate_limited");

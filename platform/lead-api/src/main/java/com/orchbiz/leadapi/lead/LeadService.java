@@ -17,6 +17,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orchbiz.leadapi.config.OrchbizProperties;
 import com.orchbiz.leadapi.events.EventRepository;
+import com.orchbiz.leadapi.kitchen.KitchenService;
 
 @Service
 public class LeadService {
@@ -30,16 +31,18 @@ public class LeadService {
     private final TenantRepository tenants;
     private final LeadRepository leads;
     private final EventRepository events;
+    private final KitchenService kitchen;
     private final LeadValidator validator;
     private final OrchbizProperties properties;
     private final ObjectMapper json;
     private final Clock clock;
 
-    public LeadService(TenantRepository tenants, LeadRepository leads, EventRepository events, LeadValidator validator,
-                       OrchbizProperties properties, ObjectMapper json, Clock clock) {
+    public LeadService(TenantRepository tenants, LeadRepository leads, EventRepository events, KitchenService kitchen,
+                       LeadValidator validator, OrchbizProperties properties, ObjectMapper json, Clock clock) {
         this.tenants = tenants;
         this.leads = leads;
         this.events = events;
+        this.kitchen = kitchen;
         this.validator = validator;
         this.properties = properties;
         this.json = json;
@@ -65,14 +68,18 @@ public class LeadService {
         LeadValidator.Normalised n = validator.validate(s, tenant, properties.honeypotField());
         OffsetDateTime now = OffsetDateTime.now(clock).withOffsetSameInstant(ZoneOffset.UTC);
 
-        var existing = leads.findRecentDuplicate(tenant.id(), n.emailNorm(), n.phoneNorm(),
-                now.minusHours(tenant.dedupeWindowHours()));
-        if (existing.isPresent()) {
-            Map<String, Object> merged = new LinkedHashMap<>(readFields(existing.get().fieldsJson()));
-            merged.putAll(n.fields());
-            leads.recordRepeat(tenant.id(), existing.get().id(), n.emailNorm(), n.phoneNorm(), write(merged), now);
-            return new Result(existing.get().id(), tenant.id(), true, false);
+        if (tenant.dedupeWindowHours() > 0) {
+            var existing = leads.findRecentDuplicate(tenant.id(), n.emailNorm(), n.phoneNorm(),
+                    now.minusHours(tenant.dedupeWindowHours()));
+            if (existing.isPresent()) {
+                Map<String, Object> merged = new LinkedHashMap<>(readFields(existing.get().fieldsJson()));
+                merged.putAll(n.fields());
+                leads.recordRepeat(tenant.id(), existing.get().id(), n.emailNorm(), n.phoneNorm(), write(merged), now);
+                return new Result(existing.get().id(), tenant.id(), true, false);
+            }
         }
+
+        kitchen.reserveOrderFromLead(tenant.id(), n.fields());
 
         UUID leadId = UUID.randomUUID();
         leads.insert(leadId, tenant.id(), n.emailNorm(), n.phoneNorm(), write(n.fields()), n.sourcePage(),

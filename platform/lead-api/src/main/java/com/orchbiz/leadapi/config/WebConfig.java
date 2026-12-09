@@ -33,12 +33,18 @@ public class WebConfig implements WebMvcConfigurer {
                     .allowedMethods("POST")
                     .allowedHeaders("Content-Type")
                     .maxAge(3600);
+            registry.addMapping("/api/tenants/*/kitchen/**")
+                    .allowedOrigins(origins.toArray(String[]::new))
+                    .allowedMethods("GET", "POST", "PUT", "OPTIONS")
+                    .allowedHeaders("Content-Type", "X-Kitchen-Passcode")
+                    .maxAge(3600);
         }
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(rateLimitInterceptor).addPathPatterns("/api/leads");
+        registry.addInterceptor(rateLimitInterceptor)
+                .addPathPatterns("/api/leads", "/api/tenants/*/kitchen", "/api/tenants/*/kitchen/verify");
         registry.addInterceptor(adminAuthInterceptor).addPathPatterns("/api/admin/**");
     }
 }
