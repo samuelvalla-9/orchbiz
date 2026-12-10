@@ -272,14 +272,6 @@
                     >
                       +1
                     </button>
-                    <button
-                      type="button"
-                      class="kc-mini-btn kc-chip-warn"
-                      [attr.aria-label]="'Cap Full for ' + item.name + ' on ' + selectedDate()"
-                      (click)="markItemFull(item)"
-                    >
-                      Cap Full
-                    </button>
                     @if (hasOverrideFor(item)) {
                       <button
                         type="button"
@@ -296,6 +288,14 @@
             </div>
 
             <div class="kc-item-controls">
+              <button
+                type="button"
+                class="kc-edit-btn"
+                [attr.aria-label]="(editingItemId() === item.id ? 'Close Edit for ' : 'Edit ') + item.name"
+                (click)="editingItemId() === item.id ? cancelEdit() : startEdit(item)"
+              >
+                {{ editingItemId() === item.id ? 'Close Edit' : 'Edit' }}
+              </button>
               <button
                 type="button"
                 class="kc-toggle-btn"
@@ -319,6 +319,103 @@
                 Delete
               </button>
             </div>
+
+            @if (editingItemId() === item.id) {
+              <div class="kc-edit-form">
+                <div class="kc-field">
+                  <label [for]="'kc-edit-name-' + item.id">Item Name *</label>
+                  <input
+                    [id]="'kc-edit-name-' + item.id"
+                    type="text"
+                    [value]="editName()"
+                    (input)="onEditInput(editName, $event)"
+                  />
+                </div>
+                <div class="kc-two-col">
+                  <div class="kc-field">
+                    <label [for]="'kc-edit-price-' + item.id">Price (₹) *</label>
+                    <input
+                      [id]="'kc-edit-price-' + item.id"
+                      type="text"
+                      inputmode="numeric"
+                      [value]="editPrice()"
+                      (input)="onEditInput(editPrice, $event)"
+                    />
+                  </div>
+                  <div class="kc-field">
+                    <label [for]="'kc-edit-badge-' + item.id">Badge</label>
+                    <input
+                      [id]="'kc-edit-badge-' + item.id"
+                      type="text"
+                      [value]="editBadge()"
+                      (input)="onEditInput(editBadge, $event)"
+                    />
+                  </div>
+                </div>
+                <div class="kc-two-col">
+                  <div class="kc-field">
+                    <label [for]="'kc-edit-cap-' + item.id">Default Daily Cap *</label>
+                    <input
+                      [id]="'kc-edit-cap-' + item.id"
+                      type="text"
+                      inputmode="numeric"
+                      [value]="editDailyCap()"
+                      (input)="onEditInput(editDailyCap, $event)"
+                    />
+                  </div>
+                  <div class="kc-field">
+                    <label [for]="'kc-edit-max-' + item.id">Max Qty / Order</label>
+                    <input
+                      [id]="'kc-edit-max-' + item.id"
+                      type="text"
+                      inputmode="numeric"
+                      [value]="editMaxQty()"
+                      (input)="onEditInput(editMaxQty, $event)"
+                    />
+                  </div>
+                </div>
+                <div class="kc-field">
+                  <label [for]="'kc-edit-desc-' + item.id">Short Description</label>
+                  <textarea
+                    [id]="'kc-edit-desc-' + item.id"
+                    rows="2"
+                    [value]="editDesc()"
+                    (input)="onEditInput(editDesc, $event)"
+                  ></textarea>
+                </div>
+                <div class="kc-field">
+                  <label [for]="'kc-edit-note-' + item.id">Optional Note</label>
+                  <input
+                    [id]="'kc-edit-note-' + item.id"
+                    type="text"
+                    [value]="editStockNote()"
+                    (input)="onEditInput(editStockNote, $event)"
+                    placeholder="e.g., Freshly baked in small batches"
+                  />
+                </div>
+                <div class="kc-field">
+                  <label [for]="'kc-edit-img-' + item.id">Photo URL (Optional)</label>
+                  <input
+                    [id]="'kc-edit-img-' + item.id"
+                    type="url"
+                    [value]="editImageUrl()"
+                    (input)="onEditInput(editImageUrl, $event)"
+                    placeholder="assets/demos/lacreme/images/item.jpg or https://..."
+                  />
+                </div>
+                @if (editError()) {
+                  <p class="kc-err" role="alert">{{ editError() }}</p>
+                }
+                <div class="kc-edit-actions">
+                  <button type="button" class="kc-save-btn" (click)="saveItemEdit(item)">
+                    Save Changes
+                  </button>
+                  <button type="button" class="kc-reset-btn" (click)="cancelEdit()">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            }
           </li>
         }
       </ul>

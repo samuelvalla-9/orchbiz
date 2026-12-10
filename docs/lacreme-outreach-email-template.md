@@ -34,13 +34,14 @@ Here is all it does:
 
 **[Screenshot 2: Branded La Crème confirmation email + pre-filled WhatsApp payment screenshot screen]**
 
-- **Automatic Morning Baking List:** Every pre-order lands neatly in a private Google Sheet (Order ID, items, time slot, gift note, delivery pin, and payment status), so your morning prep is organized in one place instead of scattered across chats.
+- **Custom Celebration Cake enquiries (something AirMenus does not cover):** Customers planning a birthday or wedding cake can pick their occasion, number of tiers, weight (1 kg+), flavour, delivery date, and design notes upfront, then tap one button to send reference photos on WhatsApp. No price is shown upfront — someone from your team simply reaches out to discuss the quote, with half the usual back-and-forth already done.
+- **Automatic Morning Baking List (2 clean tabs):** Every regular pre-order lands neatly in Tab 1 (`La Crème Daily Orders`) and every custom cake enquiry lands in Tab 2 (`Custom Cake Enquiries`) of your private Google Sheet, so daily prep and custom cake quotes stay completely organized.
 
-**[Screenshot 3: Morning Baking Checklist Google Sheet with order rows and Payment Status dropdown]**
+**[Screenshot 3: Morning Baking Checklist Google Sheet showing both Daily Orders and Custom Cake Enquiries tabs]**
 
-- **Private Kitchen Controls (for you only):** You get a separate private page locked with your own passcode that customers cannot access. From your phone, you can set daily limits for each item, hide items you are not baking that day, or close a date. Available counts update live for everyone as orders come in so your kitchen never gets overbooked.
+- **Private Kitchen Controls (for you only):** You get a separate private page locked with your own passcode that customers cannot access. From your phone, you can edit any item's photo, price, or description, set daily limits for each item, mark items sold out, hide items you are not baking that day, or close a date. Available counts update live for everyone as orders come in so your kitchen never gets overbooked.
 
-**[Screenshot 4: Private Owner Kitchen Controls screen showing per-item daily caps and Show/Hide toggles]**
+**[Screenshot 4: Private Owner Kitchen Controls screen showing per-item daily caps, inline Edit, and Show/Hide toggles]**
 
 If you like what you see, I would be happy to set it up for a **free 14-day trial alongside AirMenus** with zero commitment so you can test it with real late-night orders first.
 

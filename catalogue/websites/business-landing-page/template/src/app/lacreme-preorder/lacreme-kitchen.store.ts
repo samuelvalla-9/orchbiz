@@ -425,6 +425,57 @@ export class LaCremeKitchenStore {
     }));
   }
 
+  updateMenuItem(
+    itemId: string,
+    draft: {
+      name: string;
+      description: string;
+      priceInr: number;
+      dailyCap: number;
+      maxQty: number;
+      badge: string;
+      stockNote?: string;
+      imageUrl?: string;
+    }
+  ): void {
+    const cleanPrice = Math.max(1, Math.min(50000, Math.round(Number(draft.priceInr) || 0)));
+    const cleanCap = clampCap(draft.dailyCap);
+    const cleanMaxQty = Math.max(0, Math.min(50, Math.floor(Number(draft.maxQty) || 0)));
+    const cleanName = draft.name.trim();
+    const cleanDesc = draft.description.trim() || 'Freshly baked in small batches.';
+    const cleanBadge = draft.badge.trim() || 'Available';
+    const cleanNote = draft.stockNote?.trim() || undefined;
+    const cleanImage = this.safeImageUrl(draft.imageUrl);
+
+    this.updateOwnerState((prev) => ({
+      ...prev,
+      menuItems: prev.menuItems.map((item) => {
+        if (item.id !== itemId) return item;
+        const base: BakeryMenuItem = {
+          ...item,
+          name: cleanName || item.name,
+          description: cleanDesc,
+          priceInr: cleanPrice,
+          badge: cleanBadge,
+          dailyCap: cleanCap,
+          maxQty: cleanMaxQty,
+          stockNote: cleanNote,
+          imageUrl: cleanImage
+        };
+        if (cleanCap > 0 && !item.inStock) {
+          return activateItemStock(base, cleanCap);
+        }
+        return base;
+      })
+    }));
+  }
+
+  isSafeOptionalImageUrl(value?: string): boolean {
+    const trimmed = value?.trim();
+    if (!trimmed) return true;
+    return this.safeImageUrl(trimmed) !== undefined;
+  }
+
   addMenuItem(draft: {
     name: string;
     description: string;

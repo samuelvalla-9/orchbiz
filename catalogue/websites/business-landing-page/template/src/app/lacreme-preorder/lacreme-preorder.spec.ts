@@ -397,6 +397,7 @@ describe('LaCremePreorderComponent', () => {
     // Unlocks with valid passcode
     unlockKitchen();
     expect(el.textContent).toContain('Per-Item Daily Caps & Pre-Order Menu');
+    expect(el.textContent).not.toContain('Cap Full');
 
     // Increase The Brookie default daily cap by +1 (8 -> 9) and save to server
     const incBrookieCap = el.querySelector(
@@ -405,11 +406,32 @@ describe('LaCremePreorderComponent', () => {
     incBrookieCap.click();
     flushKitchenSave();
 
-    // Cap Matilda Cake full for tomorrow without affecting other items
-    const capMatildaFull = el.querySelector(
-      'button[aria-label^="Cap Full for Matilda Cake"]'
+    // Edit Matilda Cake inline (name, price, daily cap, description, photo URL)
+    const editMatilda = el.querySelector(
+      'button[aria-label="Edit Matilda Cake"]'
     ) as HTMLButtonElement;
-    capMatildaFull.click();
+    editMatilda.click();
+    fixture.detectChanges();
+
+    fill('#kc-edit-name-matilda-cake', 'Matilda Chocolate Cake');
+    fill('#kc-edit-price-matilda-cake', '720');
+    fill('#kc-edit-cap-matilda-cake', '7');
+    fill('#kc-edit-desc-matilda-cake', 'Updated ultra-rich Belgian chocolate cake in a signature tin.');
+    fill('#kc-edit-img-matilda-cake', 'https://example.test/matilda.jpg');
+    const saveEditBtn = Array.from(el.querySelectorAll('.kc-edit-form button')).find(
+      (btn) => btn.textContent?.includes('Save Changes')
+    ) as HTMLButtonElement;
+    saveEditBtn.click();
+    flushKitchenSave();
+
+    // Mark Classic Nutella Scoopie sold out without affecting other items
+    const scoopieRow = Array.from(el.querySelectorAll('.kc-item')).find((li) =>
+      li.textContent?.includes('Classic Nutella Scoopie')
+    ) as HTMLElement;
+    const markScoopieOos = Array.from(scoopieRow.querySelectorAll('button')).find(
+      (btn) => btn.textContent?.includes('Mark Sold Out')
+    ) as HTMLButtonElement;
+    markScoopieOos.click();
     flushKitchenSave();
 
     // Hide the first item (Signature Tasting Box) from the pre-order menu
@@ -419,14 +441,20 @@ describe('LaCremePreorderComponent', () => {
     hideButtons[0].click();
     flushKitchenSave();
 
-    // Return to Customer Page and verify per-item cap updates independently
+    // Return to Customer Page and verify edits and per-item stock updates
     (el.querySelector('.kc-back-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(window.location.pathname).toBe('/lacreme');
     expect(el.textContent).not.toContain('Signature Tasting Box');
     expect(el.textContent).toContain('9 of 9 left for tomorrow');
-    expect(el.textContent).toContain('Sold out for tomorrow');
+    expect(el.textContent).toContain('Matilda Chocolate Cake');
+    expect(el.textContent).toContain('₹720');
+    expect(el.textContent).toContain('7 of 7 left for tomorrow');
+    expect(el.textContent).toContain('Updated ultra-rich Belgian chocolate cake in a signature tin.');
+    const matildaImg = el.querySelector('img[alt="Matilda Chocolate Cake"]') as HTMLImageElement;
+    expect(matildaImg?.getAttribute('src')).toBe('https://example.test/matilda.jpg');
+    expect(el.textContent).toContain('Sold out');
     expect((el.querySelector('.lc-continue-btn') as HTMLButtonElement).disabled).toBe(false);
 
     // Reopen /lacreme/kitchen: still authenticated in this session; test Lock Controls
@@ -512,5 +540,101 @@ describe('LaCremePreorderComponent', () => {
     expect(kinderCardAfter.textContent).toContain('4 of 5 left for tomorrow');
     expect(kinderCardAfter.textContent).not.toContain('Sold out');
     expect(kinderCardAfter.textContent).not.toContain('Out of Stock');
+  });
+
+  it('supports Custom Celebration Cake enquiries without UPI prompt or touching regular daily stock', () => {
+    loadInitial();
+    const el: HTMLElement = fixture.nativeElement;
+
+    const customTab = Array.from(el.querySelectorAll('.lc-mode-btn')).find((btn) =>
+      btn.textContent?.includes('Custom Cakes')
+    ) as HTMLButtonElement;
+    customTab.click();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Request a Custom Cake');
+    expect(el.textContent).not.toContain('—');
+    expect(el.textContent).not.toContain('Christmas');
+    expect(el.textContent).not.toContain('10:30');
+    expect(el.querySelector('.lc-steps')).toBeNull();
+
+    // Rejects invalid submission without posting
+    (el.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Please describe your cake design');
+    expect(el.textContent).toContain('Please enter your full name.');
+    http.expectNone('/api/leads');
+
+    const selectField = (selector: string, value: string): void => {
+      const select = el.querySelector(selector) as HTMLSelectElement;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+
+    selectField('#cc-occasion', 'Wedding / Engagement');
+    selectField('#cc-tiers', '2 Tiers');
+    selectField('#cc-weight', '2 kg (Serves ~18-22)');
+    selectField('#cc-flavour', 'Belgian Dark Chocolate');
+    selectField('#cc-budget', '₹3,500 - ₹6,000');
+    fill('#cc-message', 'Forever & Always');
+    fill('#cc-design', '2-tier ivory & gold buttercream wedding cake with pearl accents.');
+    fill('#cc-ref-link', 'https://www.instagram.com/p/demo123');
+    fill('#cc-name', 'Priya Nair');
+    fill('#cc-email', 'priya@example.com');
+    fill('#cc-phone', '+91 98765 11111');
+
+    (el.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const req = http.expectOne('/api/leads');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toMatchObject({
+      tenantId: 'lacreme',
+      sourcePage: '/lacreme',
+      fields: {
+        order_type: 'custom-cake',
+        full_name: 'Priya Nair',
+        email: 'priya@example.com',
+        phone: '+91 98765 11111',
+        total_inr: 0,
+        occasion: 'Wedding / Engagement',
+        cake_tiers: '2 Tiers',
+        cake_weight: '2 kg (Serves ~18-22)',
+        cake_flavour: 'Belgian Dark Chocolate',
+        cake_message: 'Forever & Always',
+        reference_link: 'https://www.instagram.com/p/demo123',
+        _hp: ''
+      }
+    });
+    expect(req.request.body.fields.order_id).toMatch(/^LCC-\d{8}-\d{4}$/);
+    expect(req.request.body.fields.items_json).toBeUndefined();
+
+    req.flush({ leadId: 'lead-lcc-1', tenantId: 'lacreme', duplicate: false }, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Custom Cake Enquiry Received');
+    expect(el.textContent).toContain('Thank you, Priya Nair!');
+    expect(el.textContent).toContain('No payment is needed right now.');
+    expect(el.textContent).not.toContain(demoContact.upiNumber);
+    expect(el.textContent).not.toContain('—');
+
+    const waBtn = el.querySelector('.cc-btn-whatsapp') as HTMLAnchorElement;
+    expect(waBtn).not.toBeNull();
+    const href = waBtn.getAttribute('href') ?? '';
+    expect(href.startsWith(`https://wa.me/${demoContact.whatsappNumber}?text=`)).toBe(true);
+    const decoded = decodeURIComponent(href.split('?text=')[1]);
+    expect(decoded).toContain(req.request.body.fields.order_id);
+    expect(decoded).toContain('Wedding / Engagement');
+    expect(decoded).toContain('2 Tiers');
+    expect(decoded).toContain('2-tier ivory & gold buttercream wedding cake');
+
+    // Returning to Signature Menu confirms regular batch stock is untouched
+    const backBtn = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Back to Signature Menu')
+    ) as HTMLButtonElement;
+    backBtn.click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('31 bakes left across 5 items for tomorrow');
   });
 });

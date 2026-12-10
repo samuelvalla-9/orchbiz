@@ -1,5 +1,5 @@
 @if (contactConfig(); as contact) {
-<div class="lc-page" [class.lc-page-has-sticky]="!kitchenControlsOpen() && !confirmedOrder() && selectedLines().length > 0">
+<div class="lc-page" [class.lc-page-has-sticky]="!kitchenControlsOpen() && orderMode() === 'menu' && !confirmedOrder() && selectedLines().length > 0">
   <header class="lc-hero">
     <div class="lc-hero-inner">
       <p class="lc-pill">After-Hours Pre-Orders</p>
@@ -36,30 +36,59 @@
     @if (kitchenControlsOpen()) {
       <app-lacreme-kitchen-controls (closeControls)="closeKitchenControls()" />
     } @else {
-      <nav class="lc-steps" aria-label="Pre-order steps">
-        <span
-          class="lc-step-pill"
-          [class.lc-step-active]="!confirmedOrder() && checkoutStep() === 'menu'"
-          [class.lc-step-done]="confirmedOrder() || checkoutStep() === 'details'"
+      <div class="lc-mode-switch" role="group" aria-label="Order category">
+        <button
+          type="button"
+          class="lc-mode-btn"
+          [class.lc-mode-active]="orderMode() === 'menu'"
+          [attr.aria-pressed]="orderMode() === 'menu'"
+          (click)="openSignatureMenu()"
         >
-          1. Menu
-        </span>
-        <span class="lc-step-sep" aria-hidden="true">›</span>
-        <span
-          class="lc-step-pill"
-          [class.lc-step-active]="!confirmedOrder() && checkoutStep() === 'details'"
-          [class.lc-step-done]="!!confirmedOrder()"
+          Signature Menu
+        </button>
+        <button
+          type="button"
+          class="lc-mode-btn"
+          [class.lc-mode-active]="orderMode() === 'custom-cake'"
+          [attr.aria-pressed]="orderMode() === 'custom-cake'"
+          (click)="openCustomCake()"
         >
-          2. Slot &amp; Details
-        </span>
-        <span class="lc-step-sep" aria-hidden="true">›</span>
-        <span class="lc-step-pill" [class.lc-step-active]="!!confirmedOrder()">
-          3. Confirm
-        </span>
-      </nav>
+          Custom Cakes
+        </button>
+      </div>
+
+      @if (orderMode() === 'menu') {
+        <nav class="lc-steps" aria-label="Pre-order steps">
+          <span
+            class="lc-step-pill"
+            [class.lc-step-active]="!confirmedOrder() && checkoutStep() === 'menu'"
+            [class.lc-step-done]="confirmedOrder() || checkoutStep() === 'details'"
+          >
+            1. Menu
+          </span>
+          <span class="lc-step-sep" aria-hidden="true">›</span>
+          <span
+            class="lc-step-pill"
+            [class.lc-step-active]="!confirmedOrder() && checkoutStep() === 'details'"
+            [class.lc-step-done]="!!confirmedOrder()"
+          >
+            2. Slot &amp; Details
+          </span>
+          <span class="lc-step-sep" aria-hidden="true">›</span>
+          <span class="lc-step-pill" [class.lc-step-active]="!!confirmedOrder()">
+            3. Confirm
+          </span>
+        </nav>
+      }
     }
 
-    @if (!kitchenControlsOpen() && confirmedOrder(); as order) {
+    @if (!kitchenControlsOpen() && orderMode() === 'custom-cake') {
+      <app-lacreme-custom-cake
+        [contact]="contact"
+        [deliverySlots]="deliverySlots"
+        (backToMenu)="openSignatureMenu()"
+      />
+    } @else if (!kitchenControlsOpen() && confirmedOrder(); as order) {
       <section
         #confirmationCard
         class="lc-card lc-confirm-card"
@@ -340,6 +369,19 @@
           (reserveClicked)="proceedToDetails()"
         />
       }
+
+      <section class="lc-card lc-custom-callout" aria-labelledby="custom-callout-heading">
+        <div>
+          <p class="lc-eyebrow">Weddings · Birthdays · Milestones</p>
+          <h2 id="custom-callout-heading">Need a Custom Celebration Cake?</h2>
+          <p class="lc-section-note">
+            Tell us your tiers, weight, flavour, and design idea. Someone from La Crème will reach out with a custom quote.
+          </p>
+        </div>
+        <button type="button" class="lc-btn lc-btn-outline" (click)="openCustomCake()">
+          Request a Custom Cake →
+        </button>
+      </section>
     } @else if (!kitchenControlsOpen()) {
       <div class="lc-step-nav">
         <button type="button" class="lc-back-btn" (click)="backToMenu()">

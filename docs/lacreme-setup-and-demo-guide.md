@@ -80,39 +80,62 @@ Make sure **Docker Desktop (Linux containers)** is running, then run:
 
 ---
 
-## Step 4 — Set Up the `"La Crème Daily Orders"` Google Sheet
+## Step 4 — Set Up the `"La Crème Daily Orders"` & `"Custom Cake Enquiries"` Google Sheet
 
 1. Create a Google Sheet named **La Crème — Morning Baking Checklist**.
-2. Rename the first tab to **`La Crème Daily Orders`** (exact spelling including `è`).
-3. Add Row 1 headers (`A1:J1`) by importing `docs/lacreme-daily-orders-template.csv` or pasting:
+2. Rename the first tab to **`La Crème Daily Orders`** (exact spelling including `è`) and create a second tab at the bottom named **`Custom Cake Enquiries`**.
+3. **Tab 1 (`La Crème Daily Orders`)** — Add Row 1 headers (`A1:J1`) by importing `docs/lacreme-daily-orders-template.csv` or pasting:
 
    | A | B | C | D | E | F | G | H | I | J |
    |---|---|---|---|---|---|---|---|---|---|
    | `Order ID` | `Created At` | `Delivery Date & Slot` | `Customer Name` | `Phone` | `Items` | `Total` | `Gift Note` | `Maps Link & Floor` | `Payment Status` |
 
-4. Add a Data Validation dropdown on **`J2:J500`** with options:
-   - `Pending Screenshot`
-   - `UPI Verified`
-   - `Dispatched`
+   Add a Data Validation dropdown on **`J2:J500`** with options: `Pending Screenshot`, `UPI Verified`, `Dispatched`.
 
-   *(Optional 5-second auto-formatter)* Open **Extensions → Apps Script**, paste and run:
+4. **Tab 2 (`Custom Cake Enquiries`)** — Add Row 1 headers (`A1:K1`) by importing `docs/lacreme-custom-cakes-template.csv` or pasting:
+
+   | A | B | C | D | E | F | G | H | I | J | K |
+   |---|---|---|---|---|---|---|---|---|---|---|
+   | `Enquiry ID` | `Created At` | `Event Date & Slot` | `Customer Name` | `Phone` | `Occasion & Cake Specs` | `Flavour & Dietary` | `Message & Design Details` | `Budget & Ref Link` | `Quoted Price (₹)` | `Status` |
+
+   Add a Data Validation dropdown on **`K2:K500`** with options: `New Enquiry`, `Quote Shared`, `Advance Paid`, `Confirmed`, `Dispatched`.
+
+   *(Recommended 5-second auto-formatter for BOTH tabs)* Open **Extensions → Apps Script**, paste and run:
 
    ```javascript
    function setupLaCremeSheet() {
      const ss = SpreadsheetApp.getActiveSpreadsheet();
-     const sheet = ss.getSheetByName('La Crème Daily Orders') || ss.getActiveSheet().setName('La Crème Daily Orders');
-     const headers = [
+
+     // Tab 1: La Crème Daily Orders
+     const dailySheet = ss.getSheetByName('La Crème Daily Orders') || ss.getActiveSheet().setName('La Crème Daily Orders');
+     const dailyHeaders = [
        'Order ID', 'Created At', 'Delivery Date & Slot', 'Customer Name',
        'Phone', 'Items', 'Total', 'Gift Note', 'Maps Link & Floor', 'Payment Status'
      ];
-     sheet.getRange(1, 1, 1, headers.length).setValues([headers])
+     dailySheet.getRange(1, 1, 1, dailyHeaders.length).setValues([dailyHeaders])
        .setBackground('#0B3B24').setFontColor('#D4AF37').setFontWeight('bold');
-     sheet.setFrozenRows(1);
-     const rule = SpreadsheetApp.newDataValidation()
+     dailySheet.setFrozenRows(1);
+     const dailyRule = SpreadsheetApp.newDataValidation()
        .requireValueInList(['Pending Screenshot', 'UPI Verified', 'Dispatched'], true)
        .setAllowInvalid(false).build();
-     sheet.getRange('J2:J500').setDataValidation(rule);
-     sheet.autoResizeColumns(1, headers.length);
+     dailySheet.getRange('J2:J500').setDataValidation(dailyRule);
+     dailySheet.autoResizeColumns(1, dailyHeaders.length);
+
+     // Tab 2: Custom Cake Enquiries
+     const customSheet = ss.getSheetByName('Custom Cake Enquiries') || ss.insertSheet('Custom Cake Enquiries');
+     const customHeaders = [
+       'Enquiry ID', 'Created At', 'Event Date & Slot', 'Customer Name', 'Phone',
+       'Occasion & Cake Specs', 'Flavour & Dietary', 'Message & Design Details',
+       'Budget & Ref Link', 'Quoted Price (₹)', 'Status'
+     ];
+     customSheet.getRange(1, 1, 1, customHeaders.length).setValues([customHeaders])
+       .setBackground('#0B3B24').setFontColor('#D4AF37').setFontWeight('bold');
+     customSheet.setFrozenRows(1);
+     const customRule = SpreadsheetApp.newDataValidation()
+       .requireValueInList(['New Enquiry', 'Quote Shared', 'Advance Paid', 'Confirmed', 'Dispatched'], true)
+       .setAllowInvalid(false).build();
+     customSheet.getRange('K2:K500').setDataValidation(customRule);
+     customSheet.autoResizeColumns(1, customHeaders.length);
    }
    ```
 
@@ -129,12 +152,13 @@ Make sure **Docker Desktop (Linux containers)** is running, then run:
    *(Do not import the tracked template directly—it intentionally omits contact details.)*
 4. Bind the three credentials in n8n:
    - **Lead event webhook** → Header Auth (`X-OrchBiz-Token` = `LEAD_EVENTS_WEBHOOK_TOKEN` from your local `.env`).
-   - **Email confirmation (SMTP)** → your active SMTP credential (e.g., Gmail SMTP with App Password).
-   - **Append to La Crème Daily Orders** → Google Sheets OAuth2 credential.
+   - **Email confirmation (SMTP)** and **Email Owner Alert (SMTP)** → your active SMTP credential (e.g., Gmail SMTP with App Password).
+   - **Append to La Crème Daily Orders** and **Append to Custom Cake Enquiries** → Google Sheets OAuth2 credential.
      - *Local OAuth note:* In Google Cloud Console → OAuth Client Authorized Redirect URIs, include `http://localhost:5678/rest/oauth2-credential/callback`, enable the **Google Sheets API**, and add your Gmail as a Test User if the consent screen is in Testing mode.
-5. Configure two operator fields in the imported workflow:
-   - **Validate and render** → change `CONFIG.tenantOverrides.lacreme.fromAddress` to your verified SMTP sender (e.g., `La Crème Pre-Orders <your-gmail@gmail.com>`).
+5. Configure the operator fields in the imported workflow:
+   - **Validate and render** → change `CONFIG.tenantOverrides.lacreme.fromAddress` to your verified SMTP sender (e.g., `La Crème Pre-Orders <your-gmail@gmail.com>`), and set `CONFIG.tenantOverrides.lacreme.ownerAlertEmail` to the owner's Gmail so she gets an instant alert email (with a 1-tap WhatsApp reply button to the customer) whenever a Custom Cake Enquiry arrives.
    - **Append to La Crème Daily Orders** → replace `REPLACE_WITH_GOOGLE_SHEET_ID` with `<SPREADSHEET_ID>` from Step 4 and verify all 10 columns map cleanly (`Order ID` through `Payment Status`).
+   - **Append to Custom Cake Enquiries** → replace `REPLACE_WITH_GOOGLE_SHEET_ID` with the same `<SPREADSHEET_ID>` from Step 4 and verify all 11 columns map cleanly (`Enquiry ID` through `Status`).
 6. Click **Save** and toggle the workflow **Active / Published**.
 
 ---
@@ -177,15 +201,15 @@ Open Chrome (`F12` → Toggle Device Toolbar → `390 × 844` mobile view):
 ### Test Run B — Owner Kitchen Controls Live Demo (Passcode-Protected & Server-Synced)
 Walk the owner through how she securely controls her kitchen capacity and daily menu herself (customers cannot access it):
 1. Open **<http://localhost:4200/lacreme/kitchen>** directly (note that there is no link to it on `/lacreme` and no controls are shown before sign-in). Enter `ORCHBIZ_KITCHEN_PASSCODE` from your local `.env` and tap **Unlock Kitchen Controls**.
-2. **Customize per-item daily caps (saved live to PostgreSQL):**
+2. **Customize per-item daily caps & edit existing items (saved live to PostgreSQL):**
    - Pick a date at the top (**Baking / Delivery Date**, defaults to tomorrow) and review the live date summary meter.
-   - On *The Brookie*, tap `+` on **Default Daily Cap** (`8 → 9`) to raise its standard daily batch limit.
-   - On *Matilda Cake*, tap **Cap Full** for the selected date to close just *Matilda Cake* for tomorrow (leaving all other items open!), or use `−1` / `+1` / **Use Default** for date-specific overrides (e.g., higher batch counts for weekends or busy dates).
+   - On *The Brookie*, tap `+` on **Default Daily Cap** (`8 → 9`) to raise its standard daily batch limit, or use `−1` / `+1` / **Use Default** for date-specific overrides (e.g., higher batch counts for weekends or busy dates).
+   - On *Matilda Cake*, tap **Edit** to update its name, price, daily cap, max qty/order, badge, description, or photo URL directly in place (no need to delete and re-add!), then tap **Save Changes**.
 3. **Choose which items appear on the pre-order menu:**
    - Tap **Hide from Menu** on an item she isn't baking that day (e.g., *Red Velvet Cookie Tin*) or toggle **Mark Sold Out / Mark Available**.
    - Edit a ₹ price inline, or tap **+ Add Item** to create a quick seasonal item with its own **Daily Cap** (and optional photo URL).
 4. Tap **← View Customer Page** to show the changes live (also works in a separate incognito/phone browser because changes persist in PostgreSQL):
-   - *The Brookie* reflects the updated daily cap, *Matilda Cake* shows **Sold Out** for tomorrow without blocking other items, the hidden item is gone from the menu, and each item's `+` stepper stops at its remaining daily batch cap.
+   - *The Brookie* reflects the updated daily cap, *Matilda Cake* reflects the edited details/photo, the hidden item is gone from the menu, and each item's `+` stepper stops at its remaining daily batch cap.
 5. *(Optional — Blackout / Closed Day demo)* Re-open `/lacreme/kitchen`, tap **Mark Whole Date Full**, and switch back to the customer page to show the red **Slots Full** banner and disabled checkout button blocking any excess orders for that date.
 6. Tap **Reset Default Menu** inside **Owner Kitchen Controls** to restore the clean starting menu and batch counts, and tap **Lock Controls** to sign out.
 
@@ -193,20 +217,30 @@ Walk the owner through how she securely controls her kitchen capacity and daily 
 1. Click **Place Another Pre-Order**, select **Self Pick-Up / Own Delivery** (Saved Address Picker, Maps Link & Flat/Floor inputs hide), pick `Matilda Cake (₹680)`, and submit with the **same email and phone**.
 2. Confirm a **second** email arrives and a **second** row appends with `Maps Link & Floor` = `Self Pick-Up / Own Delivery`.
 
-### Test Run D — Generic Tenant Dry-Run Safety Check *(Optional)*
+### Test Run D — Custom Celebration Cake Enquiry (2nd Sheet Tab & WhatsApp Photo Sharing)
+1. On `/lacreme`, tap the **Custom Cakes** tab at the top (or **Request a Custom Cake →** at the bottom of Step 1).
+2. Fill in a wedding or birthday cake enquiry (Occasion, Tiers, Cake Weight `1 kg+`, Flavour, Dietary preference, Delivery Date & Slot, Fulfilment preference, Message on Cake, Design & Theme description, optional Budget & Inspiration Link, and your own email/phone) and tap **Send Custom Cake Enquiry**.
+3. Verify all 4 checkpoints:
+   - [ ] **On-page confirmation:** Shows unique `LCC-...` Enquiry ID, all structured cake specs, clear *"No payment is needed right now · someone from La Crème will reach out to share a custom quote"* message (no UPI payment number shown), and a 1-tap **Share Cake Reference Photos on WhatsApp →** CTA pre-filled with the Enquiry ID & specs.
+   - [ ] **Regular stock untouched:** Returning to **Signature Menu** confirms daily batch counts for regular menu items were not decremented.
+   - [ ] **Real Inbox Emails:** Dark green & gold **Custom Cake Enquiry Received** email arrives in the customer inbox (no UPI ask, includes WhatsApp photo-sharing CTA), AND if `ownerAlertEmail` is set, an **`[Action Needed] New Custom Cake Enquiry`** alert email arrives in the owner inbox with a 1-tap **Reply to Customer on WhatsApp →** button.
+   - [ ] **Google Sheet Tab 2:** New row appears in **`Custom Cake Enquiries`** (NOT Tab 1) with `Quoted Price (₹)` = `Pending Quote` and `Status` = `New Enquiry` dropdown.
+
+### Test Run E — Generic Tenant Dry-Run Safety Check *(Optional)*
 Run `.\tools\local-stack.bat smoke` and confirm `smoke-test-tenant` hits `Dry-run or ignored (logged only)` (no email sent, no Sheet row appended).
 
 ### Pre-Demo Cleanup & Screenshots
 1. In **Owner Kitchen Controls** (`/lacreme/kitchen`), click **Reset Default Menu** so the menu and per-item daily caps start cleanly, then click **Lock Controls**.
-2. Delete your test rows from `La Crème Daily Orders` before the client call.
+2. Delete your test rows from both `La Crème Daily Orders` and `Custom Cake Enquiries` before the client call.
 3. Capture screenshots at `390×844`:
    - Top hero + Live Daily Stock banner + menu with per-item remaining counts & Sold Out item
-   - Cart Items + Order Instructions + Saved Delivery Addresses modal + Expandable Total Bill (₹0 gateway fees) + Sticky Checkout Bar
-   - **Owner Kitchen Controls** (`/lacreme/kitchen`) showing per-item default caps, per-date overrides (`Cap Full`), and Show/Hide menu toggles
+   - **Custom Cakes** enquiry form + confirmation screen with **Share Cake Reference Photos on WhatsApp →** button
+   - Step 2 Slot & Details + Saved Delivery Addresses modal + Expandable Total Bill (₹0 gateway fees) + Sticky Checkout Bar
+   - **Owner Kitchen Controls** (`/lacreme/kitchen`) showing per-item default caps, inline **Edit** form, and Show/Hide / Sold Out toggles
    - On-page confirmation card (Order ID + UPI + WhatsApp CTA)
    - Branded email in Gmail mobile view
    - Pre-filled WhatsApp compose screen
-   - `La Crème Daily Orders` Google Sheet with `Pending Screenshot` → `UPI Verified` dropdown
+   - Google Sheet showing both **`La Crème Daily Orders`** and **`Custom Cake Enquiries`** tabs
 
 ---
 

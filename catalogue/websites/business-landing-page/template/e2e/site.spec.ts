@@ -191,10 +191,37 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
   await page.getByLabel('Owner Passcode').fill('owner-test-pin');
   await page.getByRole('button', { name: 'Unlock Kitchen Controls' }).click();
   await expect(page.getByRole('heading', { name: 'Per-Item Daily Caps & Pre-Order Menu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Cap Full/i })).toHaveCount(0);
   await expectNoAxeViolations(page);
   await page.getByRole('button', { name: 'Increase default daily cap for The Brookie' }).click();
+  await page.getByRole('button', { name: 'Edit The Brookie' }).click();
+  await expectNoAxeViolations(page);
+  await page.locator('#kc-edit-desc-the-brookie').fill('Updated Belgian chocolate brownie & cookie combo.');
+  await page.getByRole('button', { name: 'Save Changes' }).click();
   await page.getByRole('button', { name: '← View Customer Page' }).click();
   await expect(page.getByText('9 of 9 left for tomorrow')).toBeVisible();
+  await expect(page.getByText('Updated Belgian chocolate brownie & cookie combo.')).toBeVisible();
+  await expect(page.getByText('32 bakes left across 5 items for tomorrow')).toBeVisible();
+
+  // Exercise Custom Celebration Cake enquiry flow on mobile with zero overflow & zero axe violations
+  await page.getByRole('button', { name: 'Custom Cakes' }).click();
+  await expect(page.getByRole('heading', { name: 'Request a Custom Cake' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(390);
+  await expectNoAxeViolations(page);
+  await page.locator('#cc-occasion').selectOption('Birthday');
+  await page.locator('#cc-tiers').selectOption('2 Tiers');
+  await page.locator('#cc-weight').selectOption('2 kg (Serves ~18-22)');
+  await page.locator('#cc-design').fill('Pastel floral 2-tier birthday cake with subtle gold foil.');
+  await page.locator('#cc-name').fill('Priya Nair');
+  await page.locator('#cc-email').fill('priya@example.test');
+  await page.locator('#cc-phone').fill('+91 98765 11111');
+  await page.getByRole('button', { name: 'Send Custom Cake Enquiry' }).click();
+  await expect(page.getByRole('heading', { name: /Thank you, Priya Nair!/i })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Share Cake Reference Photos on WhatsApp/i }))
+    .toHaveAttribute('href', /^https:\/\/wa\.me\/910000000000\?text=/);
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: '← Back to Signature Menu' }).click();
   await expect(page.getByText('32 bakes left across 5 items for tomorrow')).toBeVisible();
 
   await page.getByRole('button', { name: /Add The Brookie/i }).click();

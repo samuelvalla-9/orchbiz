@@ -22,6 +22,7 @@ import {
   SavedDeliveryAddress
 } from './lacreme-address-picker/lacreme-address-picker';
 import { LaCremeBillBarComponent } from './lacreme-bill-bar/lacreme-bill-bar';
+import { LaCremeCustomCakeComponent } from './lacreme-custom-cake/lacreme-custom-cake';
 import { LaCremeKitchenControlsComponent } from './lacreme-kitchen-controls/lacreme-kitchen-controls';
 import {
   BakeryMenuItem,
@@ -124,6 +125,7 @@ type OrderFieldKey =
     ReactiveFormsModule,
     LaCremeAddressPickerComponent,
     LaCremeBillBarComponent,
+    LaCremeCustomCakeComponent,
     LaCremeKitchenControlsComponent
   ],
   templateUrl: './lacreme-preorder.html',
@@ -156,6 +158,7 @@ export class LaCremePreorderComponent implements OnInit {
   protected readonly copiedUpi = signal(false);
   protected readonly selectedAddressLabel = signal<AddressLabel | ''>('');
   protected readonly checkoutStep = signal<'menu' | 'details'>('menu');
+  protected readonly orderMode = signal<'menu' | 'custom-cake'>('menu');
   protected readonly kitchenControlsOpen = signal(this.detectKitchenRoute());
 
   private readonly honeypot = viewChild<ElementRef<HTMLInputElement>>('honeypot');
@@ -353,6 +356,19 @@ export class LaCremePreorderComponent implements OnInit {
     setTimeout(() => this.focusElement('#menu-heading', 'start'), 0);
   }
 
+  protected openCustomCake(): void {
+    this.cartError.set('');
+    this.submitError.set('');
+    this.orderMode.set('custom-cake');
+    setTimeout(() => this.focusElement('#cc-heading', 'start'), 0);
+  }
+
+  protected openSignatureMenu(): void {
+    this.submitError.set('');
+    this.orderMode.set('menu');
+    setTimeout(() => this.focusElement('#menu-heading', 'start'), 0);
+  }
+
   protected closeKitchenControls(): void {
     this.kitchenControlsOpen.set(false);
     this.submitError.set('');
@@ -480,6 +496,7 @@ export class LaCremePreorderComponent implements OnInit {
       submittedAt: new Date().toISOString(),
       sourcePage: window.location.pathname || '/lacreme',
       fields: {
+        order_type: 'standard-preorder',
         order_id: orderId,
         full_name: raw.fullName.trim(),
         email: raw.email.trim(),
@@ -570,6 +587,7 @@ export class LaCremePreorderComponent implements OnInit {
 
   protected startNewOrder(): void {
     this.confirmedOrder.set(null);
+    this.orderMode.set('menu');
     this.checkoutStep.set('menu');
     this.submitError.set('');
     this.cartError.set('');

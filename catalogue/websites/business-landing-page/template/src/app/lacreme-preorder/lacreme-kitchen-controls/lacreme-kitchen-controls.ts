@@ -26,6 +26,16 @@ export class LaCremeKitchenControlsComponent implements OnInit {
   protected readonly draftStockNote = signal('');
   protected readonly draftImageUrl = signal('');
   protected readonly draftError = signal('');
+  protected readonly editingItemId = signal<string | null>(null);
+  protected readonly editName = signal('');
+  protected readonly editPrice = signal('');
+  protected readonly editDailyCap = signal('');
+  protected readonly editMaxQty = signal('');
+  protected readonly editBadge = signal('');
+  protected readonly editDesc = signal('');
+  protected readonly editStockNote = signal('');
+  protected readonly editImageUrl = signal('');
+  protected readonly editError = signal('');
   protected readonly statusNotice = signal('');
 
   protected readonly menuItems = computed(() => this.store.state().menuItems);
@@ -141,11 +151,6 @@ export class LaCremeKitchenControlsComponent implements OnInit {
     this.notify(`Updated ${item.name} cap for ${this.selectedDate()}.`);
   }
 
-  protected markItemFull(item: BakeryMenuItem): void {
-    this.store.markItemDateFull(this.selectedDate(), item.id);
-    this.notify(`Capped ${item.name} for ${this.selectedDate()} - marked sold out for this date.`);
-  }
-
   protected clearItemOverride(item: BakeryMenuItem): void {
     this.store.clearItemDateCap(this.selectedDate(), item.id);
     this.notify(`Restored default cap for ${item.name} on ${this.selectedDate()}.`);
@@ -193,10 +198,75 @@ export class LaCremeKitchenControlsComponent implements OnInit {
     this.draftError.set('');
   }
 
+  protected startEdit(item: BakeryMenuItem): void {
+    this.editingItemId.set(item.id);
+    this.editName.set(item.name);
+    this.editPrice.set(String(item.priceInr));
+    this.editDailyCap.set(String(item.dailyCap));
+    this.editMaxQty.set(String(item.maxQty));
+    this.editBadge.set(item.badge);
+    this.editDesc.set(item.description);
+    this.editStockNote.set(item.stockNote ?? '');
+    this.editImageUrl.set(item.imageUrl ?? '');
+    this.editError.set('');
+  }
+
+  protected cancelEdit(): void {
+    this.editingItemId.set(null);
+    this.editError.set('');
+  }
+
+  protected onEditInput(sig: ReturnType<typeof signal<string>>, event: Event): void {
+    sig.set((event.target as HTMLInputElement | HTMLTextAreaElement).value);
+    this.editError.set('');
+  }
+
+  protected saveItemEdit(item: BakeryMenuItem): void {
+    const name = this.editName().trim();
+    const price = Number(this.editPrice());
+    const dailyCap = Number(this.editDailyCap());
+    const maxQty = Number(this.editMaxQty());
+    const imageUrl = this.editImageUrl().trim();
+    if (name.length < 2) {
+      this.editError.set('Enter an item name (at least 2 characters).');
+      return;
+    }
+    if (!Number.isFinite(price) || price < 1 || price > 50000) {
+      this.editError.set('Enter a valid price in ₹ (1 to 50,000).');
+      return;
+    }
+    if (!Number.isFinite(dailyCap) || dailyCap < 0 || dailyCap > 200) {
+      this.editError.set('Enter a valid daily batch cap (0 to 200).');
+      return;
+    }
+    if (!Number.isFinite(maxQty) || maxQty < 0 || maxQty > 50) {
+      this.editError.set('Enter a valid max per order (0 to 50).');
+      return;
+    }
+    if (!this.store.isSafeOptionalImageUrl(imageUrl)) {
+      this.editError.set('Photo URL must start with https:// or assets/...');
+      return;
+    }
+    this.store.updateMenuItem(item.id, {
+      name,
+      description: this.editDesc(),
+      priceInr: price,
+      dailyCap,
+      maxQty,
+      badge: this.editBadge(),
+      stockNote: this.editStockNote(),
+      imageUrl
+    });
+    this.editingItemId.set(null);
+    this.editError.set('');
+    this.notify(`Saved changes for "${name}".`);
+  }
+
   protected submitNewItem(): void {
     const name = this.draftName().trim();
     const price = Number(this.draftPrice());
     const dailyCap = Number(this.draftDailyCap());
+    const imageUrl = this.draftImageUrl().trim();
     if (name.length < 2) {
       this.draftError.set('Enter an item name (at least 2 characters).');
       return;
@@ -209,6 +279,10 @@ export class LaCremeKitchenControlsComponent implements OnInit {
       this.draftError.set('Enter a daily batch cap of at least 1.');
       return;
     }
+    if (!this.store.isSafeOptionalImageUrl(imageUrl)) {
+      this.draftError.set('Photo URL must start with https:// or assets/...');
+      return;
+    }
     this.store.addMenuItem({
       name,
       description: this.draftDesc(),
@@ -216,7 +290,7 @@ export class LaCremeKitchenControlsComponent implements OnInit {
       dailyCap,
       badge: this.draftBadge(),
       stockNote: this.draftStockNote(),
-      imageUrl: this.draftImageUrl()
+      imageUrl
     });
     this.draftName.set('');
     this.draftPrice.set('850');
@@ -229,6 +303,9 @@ export class LaCremeKitchenControlsComponent implements OnInit {
   }
 
   protected removeItem(item: BakeryMenuItem): void {
+    if (this.editingItemId() === item.id) {
+      this.editingItemId.set(null);
+    }
     this.store.removeMenuItem(item.id);
     this.notify(`Removed "${item.name}" from menu.`);
   }

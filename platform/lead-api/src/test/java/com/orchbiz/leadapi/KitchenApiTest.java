@@ -197,6 +197,42 @@ class KitchenApiTest extends AbstractApiTest {
     }
 
     @Test
+    void customCakeEnquiryPassesWithoutDecrementingRegularDailyStock() throws Exception {
+        mvc.perform(put("/api/tenants/" + LACREME + "/kitchen")
+                        .header(KitchenController.PASSCODE_HEADER, PASSCODE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(sampleKitchenPayload())))
+                .andExpect(status().isOk());
+
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("order_type", "custom-cake");
+        fields.put("order_id", "LCC-20261224-4412");
+        fields.put("full_name", "Priya Nair");
+        fields.put("email", "priya@example.test");
+        fields.put("phone", "+91 98765 11111");
+        fields.put("items_summary", "Custom Cake Enquiry · Wedding / Engagement · 2 Tiers · 2 kg");
+        fields.put("total_inr", 0);
+        fields.put("delivery_date", "2026-12-24");
+        fields.put("delivery_slot", "4:00 PM - 6:00 PM");
+        fields.put("occasion", "Wedding / Engagement");
+        fields.put("cake_tiers", "2 Tiers");
+        fields.put("cake_weight", "2 kg (Serves ~18-22)");
+        fields.put("design_description", "2-tier ivory & gold floral cake");
+
+        Map<String, Object> lead = Map.of(
+                "tenantId", LACREME,
+                "submittedAt", "2026-12-09T18:00:00+05:30",
+                "sourcePage", "/lacreme",
+                "fields", fields);
+
+        postLead(lead).andExpect(status().isCreated());
+
+        mvc.perform(get("/api/tenants/" + LACREME + "/kitchen"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bookedByDateItem").isEmpty());
+    }
+
+    @Test
     void verifyEndpointIsRateLimitedAgainstBruteForce() throws Exception {
         for (int i = 0; i < 10; i++) {
             mvc.perform(post("/api/tenants/" + LACREME + "/kitchen/verify")

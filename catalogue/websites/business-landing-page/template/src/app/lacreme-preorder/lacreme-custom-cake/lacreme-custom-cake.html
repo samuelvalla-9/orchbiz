@@ -1,0 +1,456 @@
+@if (confirmedEnquiry(); as enquiry) {
+  <section
+    #confirmationCard
+    class="cc-card cc-confirm-card"
+    tabindex="-1"
+    aria-labelledby="cc-confirm-heading"
+    role="status"
+  >
+    <div class="cc-confirm-badge">Custom Cake Enquiry Received</div>
+    <h2 id="cc-confirm-heading">Thank you, {{ enquiry.customerName }}!</h2>
+    <p class="cc-confirm-lead">
+      We have received your custom cake details and sent a summary email to
+      <strong>{{ enquiry.email }}</strong>.
+    </p>
+
+    <dl class="cc-meta">
+      <div>
+        <dt>Enquiry ID</dt>
+        <dd class="cc-mono">{{ enquiry.enquiryId }}</dd>
+      </div>
+      <div>
+        <dt>Event Date &amp; Slot</dt>
+        <dd>{{ enquiry.eventDateLabel }} · {{ enquiry.deliverySlot }}</dd>
+      </div>
+      <div>
+        <dt>Occasion</dt>
+        <dd>{{ enquiry.occasion }}</dd>
+      </div>
+      <div>
+        <dt>Size &amp; Tiers</dt>
+        <dd>{{ enquiry.tiers }} · {{ enquiry.cakeWeight }}</dd>
+      </div>
+      <div>
+        <dt>Flavour &amp; Dietary</dt>
+        <dd>{{ enquiry.flavour }} · {{ enquiry.dietary }}</dd>
+      </div>
+      <div>
+        <dt>Fulfilment</dt>
+        <dd>{{ enquiry.fulfilmentType }}</dd>
+      </div>
+      @if (enquiry.cakeMessage) {
+        <div>
+          <dt>Message on Cake</dt>
+          <dd>“{{ enquiry.cakeMessage }}”</dd>
+        </div>
+      }
+      <div>
+        <dt>Design &amp; Theme Notes</dt>
+        <dd>{{ enquiry.designDescription }}</dd>
+      </div>
+      <div>
+        <dt>Budget Preference</dt>
+        <dd>{{ enquiry.budgetRange }}</dd>
+      </div>
+      @if (enquiry.referenceLink) {
+        <div>
+          <dt>Inspiration Link</dt>
+          <dd>
+            <a class="cc-link" [href]="enquiry.referenceLink" target="_blank" rel="noopener noreferrer">
+              View Reference Link
+            </a>
+          </dd>
+        </div>
+      }
+    </dl>
+
+    <div class="cc-next-box">
+      <h3>What Happens Next</h3>
+      <p>
+        Someone from <strong>La Crème</strong> will reach out shortly on WhatsApp or phone to
+        discuss your cake design, confirm availability, and share a custom price quote.
+        <strong>No payment is needed right now.</strong>
+      </p>
+
+      <h3>Have Reference Photos on Your Phone?</h3>
+      <p>
+        Tap below to open WhatsApp with your Enquiry ID and cake details pre-filled, then attach
+        your inspiration photos straight from your gallery.
+      </p>
+      <a
+        class="cc-btn cc-btn-whatsapp"
+        [href]="enquiry.whatsappUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Share Cake Reference Photos on WhatsApp →
+      </a>
+    </div>
+
+    <div class="cc-confirm-actions">
+      <button type="button" class="cc-btn cc-btn-outline" (click)="startAnotherEnquiry()">
+        Submit Another Custom Enquiry
+      </button>
+      <button type="button" class="cc-btn cc-btn-ghost" (click)="backToMenu.emit()">
+        ← Back to Signature Menu
+      </button>
+    </div>
+  </section>
+} @else {
+  <section class="cc-card" aria-labelledby="cc-heading">
+    <div class="cc-head">
+      <p class="cc-eyebrow">Bespoke Celebration Cakes</p>
+      <h2 id="cc-heading" tabindex="-1">Request a Custom Cake</h2>
+      <p class="cc-note">
+        Planning a wedding, birthday, or special milestone? Share your cake specs below and
+        someone from La Crème will reach out to discuss design details and pricing.
+      </p>
+    </div>
+
+    <div class="cc-quote-banner" role="note">
+      <strong>Custom Pricing:</strong> Pricing depends on size, tiers, flavours, and custom artwork.
+      No payment is taken here. We will contact you directly with a personalised quote.
+    </div>
+
+    <form
+      class="cc-form"
+      [formGroup]="enquiryForm"
+      (ngSubmit)="submitEnquiry()"
+      aria-labelledby="cc-heading"
+      novalidate
+    >
+      <div class="cc-grid-two">
+        <div class="cc-field">
+          <label for="cc-occasion">Occasion <span aria-hidden="true">*</span></label>
+          <select
+            id="cc-occasion"
+            name="occasion"
+            formControlName="occasion"
+            required
+            [class.is-invalid]="!!controlError('occasion')"
+            [attr.aria-invalid]="controlError('occasion') ? 'true' : 'false'"
+            [attr.aria-describedby]="controlError('occasion') ? 'cc-occasion-err' : null"
+          >
+            @for (occ of occasions; track occ) {
+              <option [value]="occ">{{ occ }}</option>
+            }
+          </select>
+          @if (controlError('occasion'); as err) {
+            <p id="cc-occasion-err" class="cc-error">Error: {{ err }}</p>
+          }
+        </div>
+
+        <div class="cc-field">
+          <label for="cc-tiers">Number of Tiers <span aria-hidden="true">*</span></label>
+          <select
+            id="cc-tiers"
+            name="tiers"
+            formControlName="tiers"
+            required
+            [class.is-invalid]="!!controlError('tiers')"
+            [attr.aria-invalid]="controlError('tiers') ? 'true' : 'false'"
+            [attr.aria-describedby]="controlError('tiers') ? 'cc-tiers-err' : null"
+          >
+            @for (tier of tierOptions; track tier) {
+              <option [value]="tier">{{ tier }}</option>
+            }
+          </select>
+          @if (controlError('tiers'); as err) {
+            <p id="cc-tiers-err" class="cc-error">Error: {{ err }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="cc-grid-two">
+        <div class="cc-field">
+          <label for="cc-weight">Cake Weight / Quantity <span aria-hidden="true">*</span></label>
+          <select
+            id="cc-weight"
+            name="cakeWeight"
+            formControlName="cakeWeight"
+            required
+            [class.is-invalid]="!!controlError('cakeWeight')"
+            [attr.aria-invalid]="controlError('cakeWeight') ? 'true' : 'false'"
+            [attr.aria-describedby]="controlError('cakeWeight') ? 'cc-weight-err' : null"
+          >
+            @for (weight of weights; track weight) {
+              <option [value]="weight">{{ weight }}</option>
+            }
+          </select>
+          @if (controlError('cakeWeight'); as err) {
+            <p id="cc-weight-err" class="cc-error">Error: {{ err }}</p>
+          }
+        </div>
+
+        <div class="cc-field">
+          <label for="cc-flavour">Preferred Flavour <span aria-hidden="true">*</span></label>
+          <select
+            id="cc-flavour"
+            name="flavour"
+            formControlName="flavour"
+            required
+            [class.is-invalid]="!!controlError('flavour')"
+            [attr.aria-invalid]="controlError('flavour') ? 'true' : 'false'"
+            [attr.aria-describedby]="controlError('flavour') ? 'cc-flavour-err' : null"
+          >
+            @for (flv of flavours; track flv) {
+              <option [value]="flv">{{ flv }}</option>
+            }
+          </select>
+          @if (controlError('flavour'); as err) {
+            <p id="cc-flavour-err" class="cc-error">Error: {{ err }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="cc-grid-two">
+        <div class="cc-field">
+          <label for="cc-dietary">Dietary Preference <span aria-hidden="true">*</span></label>
+          <select
+            id="cc-dietary"
+            name="dietary"
+            formControlName="dietary"
+            required
+            [class.is-invalid]="!!controlError('dietary')"
+            [attr.aria-invalid]="controlError('dietary') ? 'true' : 'false'"
+            [attr.aria-describedby]="controlError('dietary') ? 'cc-dietary-err' : null"
+          >
+            @for (diet of dietaryOptions; track diet) {
+              <option [value]="diet">{{ diet }}</option>
+            }
+          </select>
+          @if (controlError('dietary'); as err) {
+            <p id="cc-dietary-err" class="cc-error">Error: {{ err }}</p>
+          }
+        </div>
+
+        <div class="cc-field">
+          <label for="cc-budget">Approx. Budget <span class="cc-optional">(Optional)</span></label>
+          <select id="cc-budget" name="budgetRange" formControlName="budgetRange">
+            @for (budget of budgetOptions; track budget) {
+              <option [value]="budget">{{ budget }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="cc-field">
+        <label for="cc-date">Preferred Delivery / Pick-Up Date <span aria-hidden="true">*</span></label>
+        <span id="cc-date-hint" class="cc-hint">
+          We recommend at least 2-3 days notice for custom celebration cakes.
+        </span>
+        <input
+          id="cc-date"
+          name="eventDate"
+          type="date"
+          formControlName="eventDate"
+          [min]="minDateIso"
+          [max]="maxDateIso"
+          required
+          [class.is-invalid]="!!controlError('eventDate')"
+          [attr.aria-invalid]="controlError('eventDate') ? 'true' : 'false'"
+          [attr.aria-describedby]="controlError('eventDate') ? 'cc-date-hint cc-date-err' : 'cc-date-hint'"
+        />
+        @if (controlError('eventDate'); as err) {
+          <p id="cc-date-err" class="cc-error">Error: {{ err }}</p>
+        }
+      </div>
+
+      <fieldset class="cc-fieldset">
+        <legend>Preferred Time Slot <span aria-hidden="true">*</span></legend>
+        <div class="cc-slot-grid">
+          @for (slot of deliverySlots(); track slot) {
+            <label class="cc-slot-option" [class.cc-slot-active]="enquiryForm.controls.deliverySlot.value === slot">
+              <input
+                type="radio"
+                name="deliverySlot"
+                formControlName="deliverySlot"
+                [value]="slot"
+              />
+              <span>{{ slot }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="cc-fieldset">
+        <legend>Fulfilment Preference <span aria-hidden="true">*</span></legend>
+        <div class="cc-radio-grid">
+          @for (opt of fulfilmentOptions; track opt.value) {
+            <label class="cc-radio-card" [class.cc-radio-active]="enquiryForm.controls.fulfilmentType.value === opt.value">
+              <input
+                type="radio"
+                name="fulfilmentType"
+                formControlName="fulfilmentType"
+                [value]="opt.value"
+              />
+              <span class="cc-radio-text">
+                <strong>{{ opt.label }}</strong>
+                <small>{{ opt.detail }}</small>
+              </span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="cc-field">
+        <label for="cc-message">Message on Cake <span class="cc-optional">(Optional)</span></label>
+        <input
+          id="cc-message"
+          name="cakeMessage"
+          type="text"
+          formControlName="cakeMessage"
+          maxlength="120"
+          placeholder="e.g., Happy 30th Birthday Priya!"
+          [class.is-invalid]="!!controlError('cakeMessage')"
+          [attr.aria-invalid]="controlError('cakeMessage') ? 'true' : 'false'"
+          [attr.aria-describedby]="controlError('cakeMessage') ? 'cc-message-err' : null"
+        />
+        @if (controlError('cakeMessage'); as err) {
+          <p id="cc-message-err" class="cc-error">Error: {{ err }}</p>
+        }
+      </div>
+
+      <div class="cc-field">
+        <label for="cc-design">Describe Your Cake Design &amp; Theme <span aria-hidden="true">*</span></label>
+        <span id="cc-design-hint" class="cc-hint">
+          Share your colour palette, theme, frosting style, florals, toppers, or any special requests.
+        </span>
+        <textarea
+          id="cc-design"
+          name="designDescription"
+          rows="3"
+          maxlength="800"
+          formControlName="designDescription"
+          required
+          placeholder="e.g., 2-tier floral pastel pink & gold wedding cake with pearl accents and minimal buttercream texture."
+          [class.is-invalid]="!!controlError('designDescription')"
+          [attr.aria-invalid]="controlError('designDescription') ? 'true' : 'false'"
+          [attr.aria-describedby]="controlError('designDescription') ? 'cc-design-hint cc-design-err' : 'cc-design-hint'"
+        ></textarea>
+        @if (controlError('designDescription'); as err) {
+          <p id="cc-design-err" class="cc-error">Error: {{ err }}</p>
+        }
+      </div>
+
+      <div class="cc-field">
+        <label for="cc-ref-link">Reference / Inspiration Link <span class="cc-optional">(Optional)</span></label>
+        <span id="cc-ref-hint" class="cc-hint">
+          Paste a Pinterest or Instagram link if you have one. Have photos saved on your phone? You
+          can share them directly on WhatsApp in one tap right after submitting.
+        </span>
+        <input
+          id="cc-ref-link"
+          name="referenceLink"
+          type="url"
+          formControlName="referenceLink"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="https://www.instagram.com/p/..."
+          [class.is-invalid]="!!controlError('referenceLink')"
+          [attr.aria-invalid]="controlError('referenceLink') ? 'true' : 'false'"
+          [attr.aria-describedby]="controlError('referenceLink') ? 'cc-ref-hint cc-ref-err' : 'cc-ref-hint'"
+        />
+        @if (controlError('referenceLink'); as err) {
+          <p id="cc-ref-err" class="cc-error">Error: {{ err }}</p>
+        }
+      </div>
+
+      <div class="cc-divider">Your Contact Details</div>
+
+      <div class="cc-field">
+        <label for="cc-name">Full Name <span aria-hidden="true">*</span></label>
+        <input
+          id="cc-name"
+          name="fullName"
+          type="text"
+          formControlName="fullName"
+          autocomplete="name"
+          enterkeyhint="next"
+          required
+          minlength="2"
+          maxlength="120"
+          placeholder="e.g., Ananya Rao"
+          [class.is-invalid]="!!controlError('fullName')"
+          [attr.aria-invalid]="controlError('fullName') ? 'true' : 'false'"
+          [attr.aria-describedby]="controlError('fullName') ? 'cc-name-err' : null"
+        />
+        @if (controlError('fullName'); as err) {
+          <p id="cc-name-err" class="cc-error">Error: {{ err }}</p>
+        }
+      </div>
+
+      <div class="cc-field">
+        <label for="cc-email">Email Address <span aria-hidden="true">*</span></label>
+        <span id="cc-email-hint" class="cc-hint">
+          We will send your Enquiry ID and cake summary here.
+        </span>
+        <input
+          id="cc-email"
+          name="email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="next"
+          required
+          placeholder="you@example.com"
+          [class.is-invalid]="!!controlError('email')"
+          [attr.aria-invalid]="controlError('email') ? 'true' : 'false'"
+          [attr.aria-describedby]="controlError('email') ? 'cc-email-hint cc-email-err' : 'cc-email-hint'"
+        />
+        @if (controlError('email'); as err) {
+          <p id="cc-email-err" class="cc-error">Error: {{ err }}</p>
+        }
+      </div>
+
+      <div class="cc-field">
+        <label for="cc-phone">WhatsApp Phone Number <span aria-hidden="true">*</span></label>
+        <span id="cc-phone-hint" class="cc-hint">
+          La Crème will contact you on this number to discuss your cake design and price quote.
+        </span>
+        <input
+          id="cc-phone"
+          name="phone"
+          type="tel"
+          inputmode="tel"
+          formControlName="phone"
+          autocomplete="tel"
+          enterkeyhint="done"
+          required
+          placeholder="+91 98765 43210"
+          [class.is-invalid]="!!controlError('phone')"
+          [attr.aria-invalid]="controlError('phone') ? 'true' : 'false'"
+          [attr.aria-describedby]="controlError('phone') ? 'cc-phone-hint cc-phone-err' : 'cc-phone-hint'"
+        />
+        @if (controlError('phone'); as err) {
+          <p id="cc-phone-err" class="cc-error">Error: {{ err }}</p>
+        }
+      </div>
+
+      <div class="visually-hidden" aria-hidden="true">
+        <label for="cc-website">Leave this field empty</label>
+        <input #honeypot id="cc-website" name="_hp" tabindex="-1" autocomplete="off" />
+      </div>
+
+      @if (submitError()) {
+        <p class="cc-error-banner" role="alert">Error: {{ submitError() }}</p>
+      }
+
+      <button type="submit" class="cc-btn cc-btn-primary" [disabled]="isSubmitting()">
+        @if (isSubmitting()) {
+          Sending Custom Cake Enquiry…
+        } @else {
+          Send Custom Cake Enquiry
+        }
+      </button>
+
+      <p class="cc-footnote">
+        No payment required now. Someone from La Crème will reach out shortly to finalise your design and pricing.
+      </p>
+    </form>
+  </section>
+}

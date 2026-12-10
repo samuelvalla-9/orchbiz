@@ -62,7 +62,8 @@ Keep the tone consultative and curious (*"Before I show you what I built, I want
 > 3. **Zero Middleman Cuts & Instant Money:**
 >    - *[If WhatsApp orders are ₹850 flat:]* After-hours pre-order customers pay exact menu prices via direct UPI (saving ₹42.50 per tin vs. AirMenus) and funds hit your bank **instantly**, not T+2 days later.
 >    - *[If 5% GST applies everywhere:]* We show the exact 5% GST transparently, and you still avoid AirMenus' fees + Razorpay's ~2% gateway deduction with instant UPI settlement.
-> 4. **Automated Morning Ops:** Every after-hours pre-order automatically emails the customer a dark-green & gold La Crème confirmation, opens a pre-filled WhatsApp payment-screenshot message (Order ID + items + exact total + Google Maps pin), and logs a clean 10-column row into your **Morning Baking Checklist Google Sheet**."*
+> 4. **Custom Celebration Cake Enquiries (Not Available on AirMenus):** Weddings, birthdays, and tiered custom cakes are currently handled with lots of back-and-forth on WhatsApp. Our built-in **Custom Cakes** tab captures occasion, tiers, weight (`1 kg+`), flavour, dietary preference, delivery date, message on cake, and design description upfront, sends a clean summary, opens a 1-tap WhatsApp button so the customer can attach reference photos straight from their gallery, and logs every enquiry into a dedicated **`Custom Cake Enquiries`** tab in your Google Sheet so your team can reach out with a custom quote.
+> 5. **Automated Morning Ops:** Every after-hours pre-order automatically emails the customer a dark-green & gold La Crème confirmation, opens a pre-filled WhatsApp payment-screenshot message (Order ID + items + exact total + Google Maps pin), and logs a clean row into your **Morning Baking Checklist Google Sheet** (Tab 1 for daily pre-orders, Tab 2 for custom cake enquiries)."*
 
 ### 3. Planting Stage 3 (The Unified Website — Specifically After AirMenus Expires)
 > *"And the best part is you aren't throwing any work away later: **specifically when your AirMenus contract expires**, we don't have to rebuild anything from scratch — we simply enable daytime same-day ordering on this exact codebase so both daytime and after-hours orders live inside **one single, 100%-owned La Crème website** with zero AirMenus rent going forward."*
@@ -79,10 +80,11 @@ Run the local demo from [lacreme-setup-and-demo-guide.md](lacreme-setup-and-demo
    - Show the **Confirmation Card** (Order ID + 1-tap Copy UPI + pre-filled WhatsApp CTA) and point out that per-item stock decremented automatically (`6 → 5 left`, `8 → 7 left`).
    - Show the **branded HTML confirmation email** in Gmail.
    - Show the new row in **`La Crème Daily Orders`** Google Sheet with the `Pending Screenshot → UPI Verified → Dispatched` dropdown.
-4. **The Closer — Private Owner Kitchen Controls (45 sec):**
+4. **The Closer — Custom Cakes Tab & Private Owner Kitchen Controls (60 sec):**
+   - Tap **Custom Cakes** at the top of `/lacreme` to show how wedding/birthday customers fill out tiers, weight (`1 kg+`), flavour, date, and design notes upfront — then tap one WhatsApp button to send reference photos while every enquiry lands in Tab 2 (`Custom Cake Enquiries`) of her Google Sheet.
    - Open **`http://localhost:4200/lacreme/kitchen`**, show that it is locked behind the **Owner Passcode** sign-in screen (zero controls visible to customers), and unlock it with your passcode.
-   - Raise *The Brookie* default cap `+1`, tap **Cap Full** on *Matilda Cake* for tomorrow, and tap **Hide from Menu** on an item not being baked that day → tap **← View Customer Page** to show it update live from the database in 1 second.
-   - Remind her: *"You control what's on the after-hours menu and exact per-item batch limits yourself from your phone — protected by your private passcode, with zero developer needed."*
+   - Raise *The Brookie* default cap `+1`, tap **Edit** on *Matilda Cake* to show she can edit any existing item's photo, price, or description inline without deleting it, and tap **Hide from Menu** on an item not being baked that day → tap **← View Customer Page** to show it update live from the database in 1 second.
+   - Remind her: *"You control what's on the after-hours menu, edit any item's details/photo, and set exact per-item batch limits yourself from your phone — protected by your private passcode, with zero developer needed."*
 
 ---
 

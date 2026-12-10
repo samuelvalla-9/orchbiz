@@ -23,7 +23,7 @@ Complete this checklist **before** deploying the 14-day free production trial de
 
 ## 2. Final Pre-Order Menu & Pricing
 
-Confirm the exact list of items to launch on Day 1 (remember: the owner can also **show/hide items, mark items Sold Out, edit prices, or add seasonal items** anytime via her private passcode-protected **Owner Kitchen Controls** at `/lacreme/kitchen`, which is not linked from the customer page):
+Confirm the exact list of items to launch on Day 1 (remember: the owner can also **show/hide items, mark items Sold Out, edit existing item names/descriptions/photos/prices/caps inline, or add seasonal items** anytime via her private passcode-protected **Owner Kitchen Controls** at `/lacreme/kitchen`, which is not linked from the customer page):
 
 - [ ] **Exact Item Names** (as customers know them on Instagram)
 - [ ] **Short 1-Line Descriptions & Weight / Tin Size** (e.g., *"350g gold tin"*, *"Serves 4–6"*)
@@ -32,6 +32,7 @@ Confirm the exact list of items to launch on Day 1 (remember: the owner can also
 - [ ] **Per-Order Max Quantity** per item (e.g., max 4 tins per customer)
 - [ ] **Initial Availability** (which items are **Live**, **Sold Out**, or **Hidden** for Day 1)
 - [ ] **Order Instructions & Gift Note Policy** — confirm whether handwritten gift cards and special instructions (e.g., *"less sweet"*, *"cutlery"*) are offered free or with any note
+- [ ] **Custom Celebration Cake Options** — confirm her preferred options for the **Custom Cakes** enquiry form (occasions, weight tiers starting from `1 kg`, flavours, dietary options, minimum lead time e.g. 2–3 days notice, and whether any extra question should be added before she discusses pricing on WhatsApp)
 
 ---
 
@@ -98,7 +99,7 @@ Before sharing the public link in Instagram bio / Stories, align on:
 - [ ] `contact.json` populated locally (git-ignored) and `node tools\prepare-lacreme-demo.js --force` run cleanly
 - [ ] Neon PostgreSQL project created (Singapore region) + JDBC URL ready
 - [ ] n8n Cloud 14-day free trial created + `notify-business-owner.configured.workflow.json` imported & Active + Gmail App Password SMTP + Google Sheets OAuth connected
-- [ ] Google Sheet `"La Crème Daily Orders"` created (10 columns + `Payment Status` dropdown on `J2:J500`) and shared with owner Gmail as `Editor`
+- [ ] Google Sheet with **two tabs** — `"La Crème Daily Orders"` (10 columns + `Payment Status` dropdown on `J2:J500`) and `"Custom Cake Enquiries"` (11 columns + `Status` dropdown on `K2:K500`) — created and shared with owner Gmail as `Editor`
 - [ ] Render Free Web Service running `platform/lead-api` + `/actuator/health` returning `UP` + `lacreme` tenant registered + UptimeRobot 10-min keep-warm ping enabled
 - [ ] Vercel Hobby deployment live over HTTPS with `vercel.json` proxy to Render and `/` → `/lacreme` redirect
 - [ ] **End-to-End Smoke Test on a Real Phone:** submit 1 test order from a phone over mobile data, verify (1) branded confirmation email arrives in Inbox (not Spam), (2) Google Sheet row populates cleanly with all 10 columns, (3) WhatsApp pre-filled link opens correctly, and (4) test row is deleted before handing the URL to the owner

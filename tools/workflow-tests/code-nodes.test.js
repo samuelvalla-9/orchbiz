@@ -165,6 +165,8 @@ const lcMsg = nboOut[0].json;
 assert.strictEqual(lcMsg.action, 'send');
 assert.strictEqual(lcMsg.mode, 'live');
 assert.strictEqual(lcMsg.appendToSheet, true);
+assert.strictEqual(lcMsg.sheetType, 'daily-orders');
+assert.strictEqual(lcMsg.sendOwnerAlert, false);
 assert.strictEqual(lcMsg.to, 'riya@example.test');
 assert.ok(lcMsg.subject.includes('LC-20261208-4821'));
 assert.ok(lcMsg.subject.includes('₹2,100'));
@@ -245,4 +247,108 @@ assert.ok(instrMsg.sheetRow['Maps Link & Floor'].includes('[Home] Flat 302'));
 const instrWaDecoded = decodeURIComponent(instrMsg.whatsappUrl.split('?text=')[1]);
 assert.ok(instrWaDecoded.includes('Instructions: Less sweet, keep ribbon separate'));
 
-console.log('PASS workflow code-node checks (CLE-01/02/03, DFU-01/02/03, NBO La Crème live email + sheet row)');
+// Custom Celebration Cake enquiry -> dedicated email (no UPI ask) + 2nd Google Sheet tab row
+const customCakeEvent = {
+  event: 'lead.created',
+  eventId: 'e-lc-custom-1',
+  occurredAt: '2026-12-08T18:30:00Z',
+  tenantId: 'lacreme',
+  tenantName: 'La Crème by Demo Baker',
+  leadId: 'lead-lcc-001',
+  lead: {
+    sourcePage: '/lacreme',
+    receivedAt: '2026-12-08T18:30:00Z',
+    fields: {
+      order_type: 'custom-cake',
+      order_id: 'LCC-20261220-7741',
+      full_name: 'Priya <Nair>',
+      email: 'priya@example.test',
+      phone: '+91 98765 11111',
+      fulfilment_type: 'Self Pick-Up / Arrange Your Own Delivery',
+      delivery_date: '2026-12-20',
+      delivery_slot: '4:00 PM – 6:00 PM',
+      delivery_date_slot: 'Sun, 20 Dec 2026 · 4:00 PM – 6:00 PM',
+      items_summary: 'Custom Cake Enquiry · Wedding / Engagement · 2 Tiers · 2 kg (Serves ~18-22) · Belgian Dark Chocolate',
+      total_inr: 0,
+      occasion: 'Wedding / Engagement',
+      cake_tiers: '2 Tiers',
+      cake_weight: '2 kg (Serves ~18-22)',
+      cake_flavour: 'Belgian Dark Chocolate',
+      dietary_preference: 'Eggless (100% Vegetarian)',
+      cake_message: 'Forever & Always',
+      design_description: 'Ivory & gold buttercream <minimal> florals',
+      budget_range: '₹3,500 - ₹6,000',
+      reference_link: 'https://www.instagram.com/p/demo123'
+    }
+  }
+};
+const ccMsg = runAll(node(configuredNbo, 'Validate and render'), [{ body: customCakeEvent }], {})[0].json;
+assert.strictEqual(ccMsg.action, 'send');
+assert.strictEqual(ccMsg.mode, 'live');
+assert.strictEqual(ccMsg.appendToSheet, true);
+assert.strictEqual(ccMsg.sheetType, 'custom-cake');
+assert.strictEqual(ccMsg.to, 'priya@example.test');
+assert.ok(ccMsg.subject.includes('LCC-20261220-7741'));
+assert.ok(ccMsg.subject.includes('Wedding / Engagement'));
+assert.ok(ccMsg.html.includes('#0B3B24'));
+assert.ok(ccMsg.html.includes('#D4AF37'));
+assert.ok(ccMsg.html.includes('Custom Cake Enquiry Received'));
+assert.ok(ccMsg.html.includes('No payment is needed right now.'));
+assert.ok(ccMsg.html.includes('Share Cake Reference Photos on WhatsApp'));
+assert.ok(ccMsg.html.includes('Priya &lt;Nair&gt;'));
+assert.ok(ccMsg.html.includes('&lt;minimal&gt;'));
+assert.ok(!ccMsg.html.includes('Pay via UPI'));
+assert.ok(!ccMsg.html.includes(demoContact.upiPayee));
+assert.ok(!ccMsg.html.includes('—') && !ccMsg.html.includes('&mdash;'));
+assert.ok(!ccMsg.html.includes('Christmas'));
+assert.ok(!ccMsg.text.includes('PAYMENT INSTRUCTIONS'));
+assert.ok(!ccMsg.text.includes(demoContact.upiPayee));
+assert.ok(!ccMsg.text.includes('—'));
+assert.ok(!ccMsg.text.includes('CHRISTMAS'));
+const ccWaDecoded = decodeURIComponent(ccMsg.whatsappUrl.split('?text=')[1]);
+assert.ok(ccWaDecoded.includes('LCC-20261220-7741'));
+assert.ok(ccWaDecoded.includes('Wedding / Engagement'));
+assert.ok(ccWaDecoded.includes('2 Tiers'));
+assert.deepStrictEqual(Object.keys(ccMsg.customSheetRow), [
+  'Enquiry ID',
+  'Created At',
+  'Event Date & Slot',
+  'Customer Name',
+  'Phone',
+  'Occasion & Cake Specs',
+  'Flavour & Dietary',
+  'Message & Design Details',
+  'Budget & Ref Link',
+  'Quoted Price (₹)',
+  'Status'
+]);
+assert.strictEqual(ccMsg.customSheetRow['Enquiry ID'], 'LCC-20261220-7741');
+assert.strictEqual(ccMsg.customSheetRow['Phone'], "'+91 98765 11111");
+assert.strictEqual(ccMsg.customSheetRow['Quoted Price (₹)'], 'Pending Quote');
+assert.strictEqual(ccMsg.customSheetRow['Status'], 'New Enquiry');
+assert.strictEqual(ccMsg.sendOwnerAlert, false);
+
+// Owner alert email fires for Custom Cake Enquiries when ownerAlertEmail is configured
+const ccOwnerMsg = runAll(
+  node(configuredNbo, 'Validate and render'),
+  [{ body: { ...customCakeEvent, eventId: 'e-lc-custom-owner-alert' } }],
+  {},
+  js => js.replace("ownerAlertEmail: ''", "ownerAlertEmail: 'owner@example.test'")
+)[0].json;
+assert.strictEqual(ccOwnerMsg.sendOwnerAlert, true);
+assert.strictEqual(ccOwnerMsg.ownerAlertTo, 'owner@example.test');
+assert.ok(ccOwnerMsg.ownerAlertSubject.includes('[Action Needed]'));
+assert.ok(ccOwnerMsg.ownerAlertSubject.includes('LCC-20261220-7741'));
+assert.ok(ccOwnerMsg.ownerAlertHtml.includes('#0B3B24'));
+assert.ok(ccOwnerMsg.ownerAlertHtml.includes('#D4AF37'));
+assert.ok(ccOwnerMsg.ownerAlertHtml.includes('Priya &lt;Nair&gt;'));
+assert.ok(ccOwnerMsg.ownerAlertHtml.includes('Reply to Customer on WhatsApp'));
+assert.ok(!ccOwnerMsg.ownerAlertHtml.includes('—') && !ccOwnerMsg.ownerAlertHtml.includes('&mdash;'));
+assert.ok(!ccOwnerMsg.ownerAlertHtml.includes('Christmas'));
+assert.ok(ccOwnerMsg.customerReplyWhatsappUrl.startsWith('https://wa.me/919876511111?text='));
+assert.ok(nbo.nodes.some((n) => n.name === 'Custom Cake Enquiry?'));
+assert.ok(nbo.nodes.some((n) => n.name === 'Append to Custom Cake Enquiries'));
+assert.ok(nbo.nodes.some((n) => n.name === 'Send Owner Custom Cake Alert?'));
+assert.ok(nbo.nodes.some((n) => n.name === 'Email Owner Alert (SMTP)'));
+
+console.log('PASS workflow code-node checks (CLE-01/02/03, DFU-01/02/03, NBO La Crème daily orders + custom cake enquiries + owner alert)');
