@@ -1,43 +1,45 @@
-<section class="bb-card" aria-label="Bill summary">
-  <button
-    type="button"
-    class="bb-trigger"
-    [attr.aria-expanded]="expanded()"
-    aria-controls="lc-bill-breakdown"
-    (click)="toggle()"
-  >
-    <span class="bb-left">
-      <span class="bb-icon" aria-hidden="true">🧾</span>
-      <span class="bb-copy">
-        <strong>Total Bill ₹{{ formatInr(totalInr()) }}</strong>
-        <small>Exact menu price · ₹0 taxes &amp; gateway charges</small>
+@if (showBillCard()) {
+  <section class="bb-card" aria-label="Bill summary">
+    <button
+      type="button"
+      class="bb-trigger"
+      [attr.aria-expanded]="expanded()"
+      aria-controls="lc-bill-breakdown"
+      (click)="toggle()"
+    >
+      <span class="bb-left">
+        <span class="bb-icon" aria-hidden="true">🧾</span>
+        <span class="bb-copy">
+          <strong>Total Bill ₹{{ formatInr(totalInr()) }}</strong>
+          <small>Exact menu price · ₹0 taxes &amp; gateway charges</small>
+        </span>
       </span>
-    </span>
-    <span class="bb-chevron" aria-hidden="true">{{ expanded() ? '−' : '›' }}</span>
-  </button>
+      <span class="bb-chevron" aria-hidden="true">{{ expanded() ? '−' : '›' }}</span>
+    </button>
 
-  @if (expanded()) {
-    <dl id="lc-bill-breakdown" class="bb-breakdown">
-      <div>
-        <dt>Item Total</dt>
-        <dd>₹{{ formatInr(totalInr()) }}</dd>
-      </div>
-      <div class="bb-savings">
-        <dt>Platform &amp; Gateway Fees (Direct UPI)</dt>
-        <dd>
-          @if (gatewayFeeSaved() > 0) {
-            <span class="bb-strike">₹{{ formatInr(gatewayFeeSaved()) }}</span>
-          }
-          <strong>₹0</strong>
-        </dd>
-      </div>
-      <div class="bb-total-row">
-        <dt>To Pay</dt>
-        <dd>₹{{ formatInr(totalInr()) }}</dd>
-      </div>
-    </dl>
-  }
-</section>
+    @if (expanded()) {
+      <dl id="lc-bill-breakdown" class="bb-breakdown">
+        <div>
+          <dt>Item Total</dt>
+          <dd>₹{{ formatInr(totalInr()) }}</dd>
+        </div>
+        <div class="bb-savings">
+          <dt>Platform &amp; Gateway Fees (Direct UPI)</dt>
+          <dd>
+            @if (gatewayFeeSaved() > 0) {
+              <span class="bb-strike">₹{{ formatInr(gatewayFeeSaved()) }}</span>
+            }
+            <strong>₹0</strong>
+          </dd>
+        </div>
+        <div class="bb-total-row">
+          <dt>To Pay</dt>
+          <dd>₹{{ formatInr(totalInr()) }}</dd>
+        </div>
+      </dl>
+    }
+  </section>
+}
 
 @if (showStickyBar()) {
   <div class="bb-sticky" role="region" aria-label="Quick checkout bar">
@@ -58,7 +60,7 @@
         } @else if (isSubmitting()) {
           RESERVING…
         } @else {
-          RESERVE SLOT ▸
+          {{ ctaLabel() }}
         }
       </button>
     </div>

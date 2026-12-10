@@ -11,7 +11,7 @@
 
       <h1 class="lc-title">Reserve Tomorrow’s Fresh Bake</h1>
       <p class="lc-subtitle">
-        Ordering after store hours (10:30 PM+)? Reserve your fresh small-batch bake for tomorrow
+        Ordering after store hours? Reserve your fresh small-batch bake for tomorrow
         or an upcoming date while our kitchen is closed.
       </p>
 
@@ -35,7 +35,31 @@
   <main class="lc-main">
     @if (kitchenControlsOpen()) {
       <app-lacreme-kitchen-controls (closeControls)="closeKitchenControls()" />
-    } @else if (confirmedOrder(); as order) {
+    } @else {
+      <nav class="lc-steps" aria-label="Pre-order steps">
+        <span
+          class="lc-step-pill"
+          [class.lc-step-active]="!confirmedOrder() && checkoutStep() === 'menu'"
+          [class.lc-step-done]="confirmedOrder() || checkoutStep() === 'details'"
+        >
+          1. Menu
+        </span>
+        <span class="lc-step-sep" aria-hidden="true">›</span>
+        <span
+          class="lc-step-pill"
+          [class.lc-step-active]="!confirmedOrder() && checkoutStep() === 'details'"
+          [class.lc-step-done]="!!confirmedOrder()"
+        >
+          2. Slot &amp; Details
+        </span>
+        <span class="lc-step-sep" aria-hidden="true">›</span>
+        <span class="lc-step-pill" [class.lc-step-active]="!!confirmedOrder()">
+          3. Confirm
+        </span>
+      </nav>
+    }
+
+    @if (!kitchenControlsOpen() && confirmedOrder(); as order) {
       <section
         #confirmationCard
         class="lc-card lc-confirm-card"
@@ -147,7 +171,7 @@
           Place Another Pre-Order
         </button>
       </section>
-    } @else {
+    } @else if (!kitchenControlsOpen() && checkoutStep() === 'menu') {
       <section class="lc-card" aria-labelledby="menu-heading">
         <div class="lc-section-head">
           <p class="lc-eyebrow">Freshly Baked in Small Batches</p>
@@ -247,6 +271,15 @@
             </div>
             <strong class="lc-cart-total">₹{{ formatInr(totalInr()) }}</strong>
           </div>
+        } @else {
+          <button
+            type="button"
+            class="lc-btn lc-btn-primary lc-continue-btn"
+            [disabled]="isDateFull()"
+            (click)="proceedToDetails()"
+          >
+            {{ isDateFull() ? 'Slots Full for Selected Date' : 'Continue to Slot & Delivery Details →' }}
+          </button>
         }
       </section>
 
@@ -286,30 +319,54 @@
             }
           </ul>
 
-          <div class="lc-field lc-instr-field">
-            <label for="lc-instructions">Order Instructions <span class="lc-optional">(Optional)</span></label>
-            <textarea
-              id="lc-instructions"
-              name="orderInstructions"
-              rows="2"
-              maxlength="300"
-              [formControl]="orderForm.controls.orderInstructions"
-              placeholder="Add any order instructions here (e.g., less sweet, cutlery, packing preference)"
-              [class.is-invalid]="!!controlError('orderInstructions')"
-              [attr.aria-invalid]="controlError('orderInstructions') ? 'true' : 'false'"
-              [attr.aria-describedby]="controlError('orderInstructions') ? 'lc-instr-err' : null"
-            ></textarea>
-            @if (controlError('orderInstructions'); as err) {
-              <p id="lc-instr-err" class="lc-field-error">Error: {{ err }}</p>
-            }
-          </div>
+          <button
+            type="button"
+            class="lc-btn lc-btn-primary lc-continue-btn"
+            [disabled]="isDateFull()"
+            (click)="proceedToDetails()"
+          >
+            {{ isDateFull() ? 'Slots Full for Selected Date' : 'Continue to Slot & Delivery Details →' }}
+          </button>
         </section>
+
+        <app-lacreme-bill-bar
+          [totalInr]="totalInr()"
+          [gatewayFeeSaved]="estimatedGatewayFeeSaved()"
+          [isSubmitting]="isSubmitting()"
+          [slotsFull]="isDateFull()"
+          [showBillCard]="false"
+          [showStickyBar]="true"
+          [ctaLabel]="'CONTINUE ▸'"
+          (reserveClicked)="proceedToDetails()"
+        />
+      }
+    } @else if (!kitchenControlsOpen()) {
+      <div class="lc-step-nav">
+        <button type="button" class="lc-back-btn" (click)="backToMenu()">
+          ← Back to Menu
+        </button>
+        <span class="lc-step-summary">
+          {{ totalItemsCount() }} {{ totalItemsCount() === 1 ? 'item' : 'items' }} · ₹{{ formatInr(totalInr()) }}
+        </span>
+      </div>
+
+      @if (selectedLines().length > 0) {
+        <app-lacreme-bill-bar
+          [totalInr]="totalInr()"
+          [gatewayFeeSaved]="estimatedGatewayFeeSaved()"
+          [isSubmitting]="isSubmitting()"
+          [slotsFull]="isDateFull()"
+          [showBillCard]="true"
+          [showStickyBar]="true"
+          [ctaLabel]="'RESERVE SLOT ▸'"
+          (reserveClicked)="submitOrder()"
+        />
       }
 
       <section class="lc-card" aria-labelledby="details-heading">
         <div class="lc-section-head">
           <p class="lc-eyebrow">Reserve Your Baking Slot</p>
-          <h2 id="details-heading">2. Slot &amp; Delivery Details</h2>
+          <h2 id="details-heading" tabindex="-1">2. Slot &amp; Delivery Details</h2>
         </div>
 
         <form
@@ -509,6 +566,24 @@
           }
 
           <div class="lc-field">
+            <label for="lc-instructions">Order Instructions <span class="lc-optional">(Optional)</span></label>
+            <textarea
+              id="lc-instructions"
+              name="orderInstructions"
+              rows="2"
+              maxlength="300"
+              [formControl]="orderForm.controls.orderInstructions"
+              placeholder="Add any order instructions here (e.g., less sweet, cutlery, packing preference)"
+              [class.is-invalid]="!!controlError('orderInstructions')"
+              [attr.aria-invalid]="controlError('orderInstructions') ? 'true' : 'false'"
+              [attr.aria-describedby]="controlError('orderInstructions') ? 'lc-instr-err' : null"
+            ></textarea>
+            @if (controlError('orderInstructions'); as err) {
+              <p id="lc-instr-err" class="lc-field-error">Error: {{ err }}</p>
+            }
+          </div>
+
+          <div class="lc-field">
             <label for="lc-gift">Gift Note <span class="lc-optional">(Optional)</span></label>
             <span id="lc-gift-hint" class="lc-hint">
               Sending a gift box? We’ll handwrite your short message on a La Crème card.
@@ -570,17 +645,6 @@
           </p>
         </form>
       </section>
-
-      @if (selectedLines().length > 0) {
-        <app-lacreme-bill-bar
-          [totalInr]="totalInr()"
-          [gatewayFeeSaved]="estimatedGatewayFeeSaved()"
-          [isSubmitting]="isSubmitting()"
-          [slotsFull]="isDateFull()"
-          [showStickyBar]="true"
-          (reserveClicked)="submitOrder()"
-        />
-      }
     }
   </main>
 

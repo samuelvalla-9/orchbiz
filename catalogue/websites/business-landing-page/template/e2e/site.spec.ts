@@ -198,6 +198,7 @@ test('renders La Crème /lacreme pre-order page cleanly on mobile with zero axe 
   await expect(page.getByText('32 bakes left across 5 items for tomorrow')).toBeVisible();
 
   await page.getByRole('button', { name: /Add The Brookie/i }).click();
+  await page.getByRole('button', { name: /Continue to Slot & Delivery Details/i }).click();
   await expect(page.getByRole('button', { name: /Reserve Baking Slot · ₹2,100/i })).toBeVisible();
 
   // Exercise Saved Address Picker, Order Instructions & Expandable Total Bill

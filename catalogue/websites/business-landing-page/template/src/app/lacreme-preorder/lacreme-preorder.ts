@@ -155,6 +155,7 @@ export class LaCremePreorderComponent implements OnInit {
   protected readonly confirmedOrder = signal<ConfirmedOrder | null>(null);
   protected readonly copiedUpi = signal(false);
   protected readonly selectedAddressLabel = signal<AddressLabel | ''>('');
+  protected readonly checkoutStep = signal<'menu' | 'details'>('menu');
   protected readonly kitchenControlsOpen = signal(this.detectKitchenRoute());
 
   private readonly honeypot = viewChild<ElementRef<HTMLInputElement>>('honeypot');
@@ -329,6 +330,29 @@ export class LaCremePreorderComponent implements OnInit {
     this.quantitiesMap.update((prev) => ({ ...prev, [item.id]: current - 1 }));
   }
 
+  protected proceedToDetails(): void {
+    if (this.isDateFull()) {
+      this.cartError.set('All items are sold out for this date. Please check back later.');
+      this.focusElement('#menu-heading', 'start');
+      return;
+    }
+    if (this.selectedLines().length === 0) {
+      this.cartError.set('Please select at least one bake from the menu above to continue.');
+      this.focusElement('#menu-heading', 'start');
+      return;
+    }
+    this.cartError.set('');
+    this.submitError.set('');
+    this.checkoutStep.set('details');
+    setTimeout(() => this.focusElement('#details-heading', 'start'), 0);
+  }
+
+  protected backToMenu(): void {
+    this.submitError.set('');
+    this.checkoutStep.set('menu');
+    setTimeout(() => this.focusElement('#menu-heading', 'start'), 0);
+  }
+
   protected closeKitchenControls(): void {
     this.kitchenControlsOpen.set(false);
     this.submitError.set('');
@@ -410,7 +434,8 @@ export class LaCremePreorderComponent implements OnInit {
     const lines = this.selectedLines();
     if (lines.length === 0) {
       this.cartError.set('Please select at least one bake from the menu above to reserve a slot.');
-      this.focusElement('#menu-heading');
+      this.checkoutStep.set('menu');
+      setTimeout(() => this.focusElement('#menu-heading', 'start'), 0);
       return;
     }
 
@@ -418,7 +443,8 @@ export class LaCremePreorderComponent implements OnInit {
     for (const line of lines) {
       if (line.qty > this.kitchenStore.itemRemainingForDate(targetDate, line.id)) {
         this.cartError.set(`Only ${this.kitchenStore.itemRemainingForDate(targetDate, line.id)} left for ${line.name} on the selected date.`);
-        this.focusElement('#menu-heading');
+        this.checkoutStep.set('menu');
+        setTimeout(() => this.focusElement('#menu-heading', 'start'), 0);
         return;
       }
     }
@@ -544,6 +570,7 @@ export class LaCremePreorderComponent implements OnInit {
 
   protected startNewOrder(): void {
     this.confirmedOrder.set(null);
+    this.checkoutStep.set('menu');
     this.submitError.set('');
     this.cartError.set('');
     this.copiedUpi.set(false);
@@ -684,10 +711,10 @@ export class LaCremePreorderComponent implements OnInit {
     }
   }
 
-  private focusElement(selector: string): void {
+  private focusElement(selector: string, block: ScrollLogicalPosition = 'center'): void {
     const el = this.hostRef.nativeElement.querySelector(selector) as HTMLElement | null;
     el?.focus();
-    el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    el?.scrollIntoView?.({ behavior: 'smooth', block });
   }
 
   private setThemeMeta(color: string): void {

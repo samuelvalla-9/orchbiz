@@ -119,12 +119,19 @@ describe('LaCremePreorderComponent', () => {
     fixture.detectChanges();
   }
 
-  it('renders La Crème menu items, hides Owner Kitchen Controls from customer footer, and defaults date to tomorrow', () => {
+  function goToDetails(): void {
+    const btn = fixture.nativeElement.querySelector('.lc-continue-btn') as HTMLButtonElement;
+    btn.click();
+    fixture.detectChanges();
+  }
+
+  it('renders La Crème menu items on step 1, hides (10:30 PM+) and Owner Kitchen Controls, and defaults date to tomorrow on step 2', () => {
     loadInitial();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('La Crème');
     expect(el.textContent).toContain('After-Hours Pre-Orders');
     expect(el.textContent).toContain('Reserve Tomorrow’s Fresh Bake');
+    expect(el.textContent).not.toContain('10:30');
     expect(el.textContent).not.toContain('Owner Kitchen Controls');
     expect(el.querySelector('.lc-kitchen-link')).toBeNull();
     expect(el.textContent).not.toContain('Direct UPI · Zero Gateway Fees');
@@ -140,10 +147,17 @@ describe('LaCremePreorderComponent', () => {
     expect(el.textContent).toContain('Classic Nutella Scoopie');
     expect(el.textContent).toContain('Matilda Cake');
 
+    // Step 1 shows menu & cart only; slot/delivery form is on step 2
+    expect(el.querySelector('#lc-date')).toBeNull();
+    expect(el.querySelector('#lc-name')).toBeNull();
+
     const oosButton = el.querySelector('.lc-oos-btn') as HTMLButtonElement;
     expect(oosButton).not.toBeNull();
     expect(oosButton.disabled).toBe(true);
     expect(oosButton.textContent).toContain('Sold Out');
+
+    goToDetails();
+    expect(el.querySelector('#menu-heading')).toBeNull();
 
     const dateInput = el.querySelector('#lc-date') as HTMLInputElement;
     const tomorrow = new Date();
@@ -171,6 +185,7 @@ describe('LaCremePreorderComponent', () => {
 
   it('shows exact third-party courier notice right above submit and blocks invalid submissions', () => {
     loadInitial();
+    goToDetails();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('Delivery via third-party courier (Rapido)');
     expect(el.textContent).toContain('Delivery fees depend on distance (per km)');
@@ -190,6 +205,7 @@ describe('LaCremePreorderComponent', () => {
     const addBrookie = el.querySelector('button[aria-label*="Add The Brookie"]') as HTMLButtonElement;
     addBrookie.click();
     fixture.detectChanges();
+    goToDetails();
 
     fill('#lc-name', 'Riya Sharma');
     fill('#lc-email', 'riya@example.com');
@@ -248,6 +264,7 @@ describe('LaCremePreorderComponent', () => {
 
   it('refreshes live kitchen stock when /api/leads returns 409 Conflict', () => {
     loadInitial(true);
+    goToDetails();
     const el: HTMLElement = fixture.nativeElement;
 
     fill('#lc-name', 'Riya Sharma');
@@ -301,14 +318,19 @@ describe('LaCremePreorderComponent', () => {
     expect(el.textContent).not.toContain('Savings Corner');
     expect(el.textContent).not.toContain('Apply Coupon');
 
-    // Add The Brookie -> total ₹2,100
+    // Add The Brookie -> total ₹2,100 on step 1, then continue to step 2
     (el.querySelector('button[aria-label*="Add The Brookie"]') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(el.querySelector('.lc-cart-total')?.textContent?.trim()).toBe('₹2,100');
     expect(el.querySelector('.bb-sticky-price')?.textContent?.trim()).toBe('₹2,100');
 
-    // Expand Total Bill breakdown
+    // Sticky bar on step 1 advances to step 2 (Slot & Details)
+    (el.querySelector('.bb-sticky-cta') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('#details-heading')).not.toBeNull();
+
+    // Expand Total Bill breakdown on step 2
     (el.querySelector('.bb-trigger') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelector('#lc-bill-breakdown')?.textContent).toContain('Item Total');
@@ -405,7 +427,7 @@ describe('LaCremePreorderComponent', () => {
     expect(el.textContent).not.toContain('Signature Tasting Box');
     expect(el.textContent).toContain('9 of 9 left for tomorrow');
     expect(el.textContent).toContain('Sold out for tomorrow');
-    expect((el.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(false);
+    expect((el.querySelector('.lc-continue-btn') as HTMLButtonElement).disabled).toBe(false);
 
     // Reopen /lacreme/kitchen: still authenticated in this session; test Lock Controls
     window.history.replaceState({}, '', '/lacreme/kitchen');
@@ -434,14 +456,9 @@ describe('LaCremePreorderComponent', () => {
     (el.querySelector('.kc-back-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.textContent).toContain('Slots Full:');
-    const submitBtn = el.querySelector('button[type="submit"]') as HTMLButtonElement;
-    expect(submitBtn.disabled).toBe(true);
-    expect(submitBtn.textContent).toContain('Slots Full for Selected Date');
-
-    const form = el.querySelector('form') as HTMLFormElement;
-    form.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
-    expect(el.textContent).toContain('All items are sold out for this date');
+    const continueBtn = el.querySelector('.lc-continue-btn') as HTMLButtonElement;
+    expect(continueBtn.disabled).toBe(true);
+    expect(continueBtn.textContent).toContain('Slots Full for Selected Date');
     http.expectNone('/api/leads');
   });
 
@@ -470,6 +487,7 @@ describe('LaCremePreorderComponent', () => {
     const addKinder = kinderCard.querySelector('button[aria-label*="Add Kinder Bueno Tub"]') as HTMLButtonElement;
     addKinder.click();
     fixture.detectChanges();
+    goToDetails();
 
     fill('#lc-name', 'Riya Sharma');
     fill('#lc-email', 'riya@example.com');

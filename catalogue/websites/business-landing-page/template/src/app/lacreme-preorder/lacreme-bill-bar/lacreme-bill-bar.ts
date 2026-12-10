@@ -11,6 +11,8 @@ export class LaCremeBillBarComponent {
   readonly isSubmitting = input(false);
   readonly slotsFull = input(false);
   readonly showStickyBar = input(true);
+  readonly showBillCard = input(true);
+  readonly ctaLabel = input('RESERVE SLOT ▸');
   readonly reserveClicked = output<void>();
 
   protected readonly expanded = signal(false);
