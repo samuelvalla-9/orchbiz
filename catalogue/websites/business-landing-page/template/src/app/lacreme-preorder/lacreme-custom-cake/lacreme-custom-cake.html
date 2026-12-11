@@ -200,6 +200,27 @@
           @if (controlError('flavour'); as err) {
             <p id="cc-flavour-err" class="cc-error">Error: {{ err }}</p>
           }
+          @if (isCustomFlavourSelected()) {
+            <div class="cc-subfield">
+              <label for="cc-custom-flavour">
+                Specify Custom Flavour <span class="cc-optional">(Optional)</span>
+              </label>
+              <input
+                id="cc-custom-flavour"
+                name="customFlavour"
+                type="text"
+                formControlName="customFlavour"
+                maxlength="120"
+                placeholder="e.g., Mango Passionfruit, Tiramisu, or leave blank to discuss"
+                [class.is-invalid]="!!controlError('customFlavour')"
+                [attr.aria-invalid]="controlError('customFlavour') ? 'true' : 'false'"
+                [attr.aria-describedby]="controlError('customFlavour') ? 'cc-custom-flavour-err' : null"
+              />
+              @if (controlError('customFlavour'); as err) {
+                <p id="cc-custom-flavour-err" class="cc-error">Error: {{ err }}</p>
+              }
+            </div>
+          }
         </div>
       </div>
 

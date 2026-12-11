@@ -63,6 +63,8 @@ export const CUSTOM_CAKE_TIERS: readonly string[] = [
   '4+ Tiers'
 ];
 
+export const CUSTOM_CAKE_CUSTOM_FLAVOUR = 'Custom / Discuss with Baker';
+
 export const CUSTOM_CAKE_FLAVOURS: readonly string[] = [
   'Belgian Dark Chocolate',
   'Chocolate Truffle / Ganache',
@@ -70,7 +72,7 @@ export const CUSTOM_CAKE_FLAVOURS: readonly string[] = [
   'Red Velvet Cream Cheese',
   'Lotus Biscoff',
   'Vanilla Berry / Fresh Fruit',
-  'Custom / Discuss with Baker'
+  CUSTOM_CAKE_CUSTOM_FLAVOUR
 ];
 
 export const CUSTOM_CAKE_DIETARY: readonly string[] = [
@@ -110,6 +112,7 @@ type CustomCakeFieldKey =
   | 'cakeWeight'
   | 'tiers'
   | 'flavour'
+  | 'customFlavour'
   | 'dietary'
   | 'eventDate'
   | 'deliverySlot'
@@ -161,6 +164,7 @@ export class LaCremeCustomCakeComponent {
     cakeWeight: [CUSTOM_CAKE_WEIGHTS[0], Validators.required],
     tiers: [CUSTOM_CAKE_TIERS[0], Validators.required],
     flavour: [CUSTOM_CAKE_FLAVOURS[0], Validators.required],
+    customFlavour: ['', [Validators.maxLength(120)]],
     dietary: [CUSTOM_CAKE_DIETARY[0], Validators.required],
     eventDate: [this.defaultEventDateIso, Validators.required],
     deliverySlot: ['4:00 PM – 6:00 PM', Validators.required],
@@ -188,6 +192,8 @@ export class LaCremeCustomCakeComponent {
         return 'Please choose the number of tiers.';
       case 'flavour':
         return 'Please choose a flavour preference.';
+      case 'customFlavour':
+        return 'Custom flavour must be 120 characters or fewer.';
       case 'dietary':
         return 'Please choose a dietary preference.';
       case 'eventDate':
@@ -234,10 +240,15 @@ export class LaCremeCustomCakeComponent {
     const enquiryId = this.generateEnquiryId(raw.eventDate);
     const eventDateLabel = this.formatDisplayDate(raw.eventDate);
     const eventDateSlot = `${eventDateLabel} · ${raw.deliverySlot}`;
+    const customFlavour = raw.customFlavour.trim();
+    const resolvedFlavour =
+      raw.flavour === CUSTOM_CAKE_CUSTOM_FLAVOUR && customFlavour
+        ? customFlavour
+        : raw.flavour;
     const cakeMessage = raw.cakeMessage.trim();
     const designDescription = raw.designDescription.trim();
     const referenceLink = raw.referenceLink.trim();
-    const itemsSummary = `Custom Cake Enquiry · ${raw.occasion} · ${raw.tiers} · ${raw.cakeWeight} · ${raw.flavour}`;
+    const itemsSummary = `Custom Cake Enquiry · ${raw.occasion} · ${raw.tiers} · ${raw.cakeWeight} · ${resolvedFlavour}`;
 
     const payload = {
       tenantId: 'lacreme',
@@ -258,7 +269,7 @@ export class LaCremeCustomCakeComponent {
         occasion: raw.occasion,
         cake_weight: raw.cakeWeight,
         cake_tiers: raw.tiers,
-        cake_flavour: raw.flavour,
+        cake_flavour: resolvedFlavour,
         dietary_preference: raw.dietary,
         cake_message: cakeMessage,
         design_description: designDescription,
@@ -274,7 +285,7 @@ export class LaCremeCustomCakeComponent {
       occasion: raw.occasion,
       tiers: raw.tiers,
       cakeWeight: raw.cakeWeight,
-      flavour: raw.flavour,
+      flavour: resolvedFlavour,
       dietary: raw.dietary,
       eventDateSlot,
       fulfilmentType: raw.fulfilmentType,
@@ -296,7 +307,7 @@ export class LaCremeCustomCakeComponent {
           occasion: raw.occasion,
           cakeWeight: raw.cakeWeight,
           tiers: raw.tiers,
-          flavour: raw.flavour,
+          flavour: resolvedFlavour,
           dietary: raw.dietary,
           eventDateLabel,
           deliverySlot: raw.deliverySlot,
@@ -320,10 +331,15 @@ export class LaCremeCustomCakeComponent {
     });
   }
 
+  protected isCustomFlavourSelected(): boolean {
+    return this.enquiryForm.controls.flavour.value === CUSTOM_CAKE_CUSTOM_FLAVOUR;
+  }
+
   protected startAnotherEnquiry(): void {
     this.confirmedEnquiry.set(null);
     this.submitError.set('');
     this.enquiryForm.patchValue({
+      customFlavour: '',
       cakeMessage: '',
       designDescription: '',
       referenceLink: ''
@@ -424,6 +440,7 @@ export class LaCremeCustomCakeComponent {
       { key: 'cakeWeight', id: '#cc-weight' },
       { key: 'tiers', id: '#cc-tiers' },
       { key: 'flavour', id: '#cc-flavour' },
+      { key: 'customFlavour', id: '#cc-custom-flavour' },
       { key: 'dietary', id: '#cc-dietary' },
       { key: 'eventDate', id: '#cc-date' },
       { key: 'cakeMessage', id: '#cc-message' },

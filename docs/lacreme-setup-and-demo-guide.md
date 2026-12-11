@@ -84,13 +84,13 @@ Make sure **Docker Desktop (Linux containers)** is running, then run:
 
 1. Create a Google Sheet named **La Crème — Morning Baking Checklist**.
 2. Rename the first tab to **`La Crème Daily Orders`** (exact spelling including `è`) and create a second tab at the bottom named **`Custom Cake Enquiries`**.
-3. **Tab 1 (`La Crème Daily Orders`)** — Add Row 1 headers (`A1:J1`) by importing `docs/lacreme-daily-orders-template.csv` or pasting:
+3. **Tab 1 (`La Crème Daily Orders`)** — Add Row 1 headers (`A1:K1`) by importing `docs/lacreme-daily-orders-template.csv` or pasting:
 
-   | A | B | C | D | E | F | G | H | I | J |
-   |---|---|---|---|---|---|---|---|---|---|
-   | `Order ID` | `Created At` | `Delivery Date & Slot` | `Customer Name` | `Phone` | `Items` | `Total` | `Gift Note` | `Maps Link & Floor` | `Payment Status` |
+   | A | B | C | D | E | F | G | H | I | J | K |
+   |---|---|---|---|---|---|---|---|---|---|---|
+   | `Order ID` | `Created At` | `Delivery Date & Slot` | `Customer Name` | `Phone` | `Items` | `Total` | `Gift Note` | `Maps Link` | `Floor Details` | `Payment Status` |
 
-   Add a Data Validation dropdown on **`J2:J500`** with options: `Pending Screenshot`, `UPI Verified`, `Dispatched`.
+   Add a Data Validation dropdown on **`K2:K500`** with options: `Pending Screenshot`, `UPI Verified`, `Dispatched`.
 
 4. **Tab 2 (`Custom Cake Enquiries`)** — Add Row 1 headers (`A1:K1`) by importing `docs/lacreme-custom-cakes-template.csv` or pasting:
 
@@ -110,7 +110,7 @@ Make sure **Docker Desktop (Linux containers)** is running, then run:
      const dailySheet = ss.getSheetByName('La Crème Daily Orders') || ss.getActiveSheet().setName('La Crème Daily Orders');
      const dailyHeaders = [
        'Order ID', 'Created At', 'Delivery Date & Slot', 'Customer Name',
-       'Phone', 'Items', 'Total', 'Gift Note', 'Maps Link & Floor', 'Payment Status'
+       'Phone', 'Items', 'Total', 'Gift Note', 'Maps Link', 'Floor Details', 'Payment Status'
      ];
      dailySheet.getRange(1, 1, 1, dailyHeaders.length).setValues([dailyHeaders])
        .setBackground('#0B3B24').setFontColor('#D4AF37').setFontWeight('bold');
@@ -118,7 +118,7 @@ Make sure **Docker Desktop (Linux containers)** is running, then run:
      const dailyRule = SpreadsheetApp.newDataValidation()
        .requireValueInList(['Pending Screenshot', 'UPI Verified', 'Dispatched'], true)
        .setAllowInvalid(false).build();
-     dailySheet.getRange('J2:J500').setDataValidation(dailyRule);
+     dailySheet.getRange('K2:K500').setDataValidation(dailyRule);
      dailySheet.autoResizeColumns(1, dailyHeaders.length);
 
      // Tab 2: Custom Cake Enquiries
@@ -157,7 +157,7 @@ Make sure **Docker Desktop (Linux containers)** is running, then run:
      - *Local OAuth note:* In Google Cloud Console → OAuth Client Authorized Redirect URIs, include `http://localhost:5678/rest/oauth2-credential/callback`, enable the **Google Sheets API**, and add your Gmail as a Test User if the consent screen is in Testing mode.
 5. Configure the operator fields in the imported workflow:
    - **Validate and render** → change `CONFIG.tenantOverrides.lacreme.fromAddress` to your verified SMTP sender (e.g., `La Crème Pre-Orders <your-gmail@gmail.com>`), and set `CONFIG.tenantOverrides.lacreme.ownerAlertEmail` to the owner's Gmail so she gets an instant alert email (with a 1-tap WhatsApp reply button to the customer) whenever a Custom Cake Enquiry arrives.
-   - **Append to La Crème Daily Orders** → replace `REPLACE_WITH_GOOGLE_SHEET_ID` with `<SPREADSHEET_ID>` from Step 4 and verify all 10 columns map cleanly (`Order ID` through `Payment Status`).
+   - **Append to La Crème Daily Orders** → replace `REPLACE_WITH_GOOGLE_SHEET_ID` with `<SPREADSHEET_ID>` from Step 4 and verify all 11 columns map cleanly (`Order ID` through `Payment Status`).
    - **Append to Custom Cake Enquiries** → replace `REPLACE_WITH_GOOGLE_SHEET_ID` with the same `<SPREADSHEET_ID>` from Step 4 and verify all 11 columns map cleanly (`Enquiry ID` through `Status`).
 6. Click **Save** and toggle the workflow **Active / Published**.
 
@@ -196,7 +196,7 @@ Open Chrome (`F12` → Toggle Device Toolbar → `390 × 844` mobile view):
    - [ ] **Lead API outbox:** After ~6 seconds, `.\tools\local-stack.bat inspect` shows `notification=SENT`.
    - [ ] **n8n Executions:** Latest run is green **Success** with both SMTP email and Google Sheets nodes executed.
    - [ ] **Real Inbox Email:** Dark green & gold HTML email arrives within seconds with Order ID, itemized total, Order Instructions, UPI instructions, 3-point delivery notice, and working pre-filled WhatsApp CTA.
-   - [ ] **Google Sheet Row:** New row appears in `La Crème Daily Orders` with all 10 columns (`Items` in Col F, `Total` in Col G, `+`-prefixed phones safely quoted as `'+91...`, and Col J `Payment Status` = `Pending Screenshot` dropdown).
+   - [ ] **Google Sheet Row:** New row appears in `La Crème Daily Orders` with all 11 columns (`Items` in Col F, `Total` in Col G, `Maps Link` in Col I, `Floor Details` in Col J, `+`-prefixed phones safely quoted as `'+91...`, and Col K `Payment Status` = `Pending Screenshot` dropdown).
 
 ### Test Run B — Owner Kitchen Controls Live Demo (Passcode-Protected & Server-Synced)
 Walk the owner through how she securely controls her kitchen capacity and daily menu herself (customers cannot access it):
@@ -215,11 +215,11 @@ Walk the owner through how she securely controls her kitchen capacity and daily 
 
 ### Test Run C — Repeat Order (`dedupeWindowHours = 0`) & Self Pick-Up
 1. Click **Place Another Pre-Order**, select **Self Pick-Up / Own Delivery** (Saved Address Picker, Maps Link & Flat/Floor inputs hide), pick `Matilda Cake (₹680)`, and submit with the **same email and phone**.
-2. Confirm a **second** email arrives and a **second** row appends with `Maps Link & Floor` = `Self Pick-Up / Own Delivery`.
+2. Confirm a **second** email arrives and a **second** row appends with `Maps Link` = `Self Pick-Up / Own Delivery` and `Floor Details` = `-`.
 
 ### Test Run D — Custom Celebration Cake Enquiry (2nd Sheet Tab & WhatsApp Photo Sharing)
 1. On `/lacreme`, tap the **Custom Cakes** tab at the top (or **Request a Custom Cake →** at the bottom of Step 1).
-2. Fill in a wedding or birthday cake enquiry (Occasion, Tiers, Cake Weight `1 kg+`, Flavour, Dietary preference, Delivery Date & Slot, Fulfilment preference, Message on Cake, Design & Theme description, optional Budget & Inspiration Link, and your own email/phone) and tap **Send Custom Cake Enquiry**.
+2. Fill in a wedding or birthday cake enquiry (Occasion, Tiers, Cake Weight `1 kg+`, Flavour — or select `Custom / Discuss with Baker` to enter a custom flavour in text — Dietary preference, Delivery Date & Slot, Fulfilment preference, Message on Cake, Design & Theme description, optional Budget & Inspiration Link, and your own email/phone) and tap **Send Custom Cake Enquiry**.
 3. Verify all 4 checkpoints:
    - [ ] **On-page confirmation:** Shows unique `LCC-...` Enquiry ID, all structured cake specs, clear *"No payment is needed right now · someone from La Crème will reach out to share a custom quote"* message (no UPI payment number shown), and a 1-tap **Share Cake Reference Photos on WhatsApp →** CTA pre-filled with the Enquiry ID & specs.
    - [ ] **Regular stock untouched:** Returning to **Signature Menu** confirms daily batch counts for regular menu items were not decremented.

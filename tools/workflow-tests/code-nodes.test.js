@@ -204,7 +204,8 @@ assert.deepStrictEqual(Object.keys(lcMsg.sheetRow), [
   'Items',
   'Total',
   'Gift Note',
-  'Maps Link & Floor',
+  'Maps Link',
+  'Floor Details',
   'Payment Status'
 ]);
 assert.strictEqual(lcMsg.sheetRow['Order ID'], 'LC-20261208-4821');
@@ -212,7 +213,8 @@ assert.strictEqual(lcMsg.sheetRow['Phone'], "'+91 98765 43210");
 assert.strictEqual(lcMsg.sheetRow['Items'], 'Signature Tasting Box × 1 (₹1,250), The Brookie × 1 (₹850)');
 assert.strictEqual(lcMsg.sheetRow['Total'], '₹2,100');
 assert.strictEqual(lcMsg.sheetRow['Payment Status'], 'Pending Screenshot');
-assert.ok(lcMsg.sheetRow['Maps Link & Floor'].includes('https://maps.app.goo.gl/vizagdemo'));
+assert.strictEqual(lcMsg.sheetRow['Maps Link'], 'https://maps.app.goo.gl/vizagdemo');
+assert.strictEqual(lcMsg.sheetRow['Floor Details'], 'Flat 302, 3rd Floor, Sea View Apts');
 
 // Duplicate eventId ignored cleanly
 nboOut = runAll(node(configuredNbo, 'Validate and render'), [{ body: laCremeEvent }], nboSd);
@@ -243,9 +245,28 @@ assert.ok(instrMsg.html.includes('Less sweet, keep ribbon separate'));
 assert.ok(instrMsg.html.includes('[Home] Flat 302'));
 assert.strictEqual(instrMsg.sheetRow['Total'], '₹2,100');
 assert.ok(instrMsg.sheetRow['Gift Note'].includes('Instructions: Less sweet, keep ribbon separate'));
-assert.ok(instrMsg.sheetRow['Maps Link & Floor'].includes('[Home] Flat 302'));
+assert.strictEqual(instrMsg.sheetRow['Maps Link'], 'https://maps.app.goo.gl/vizagdemo');
+assert.strictEqual(instrMsg.sheetRow['Floor Details'], '[Home] Flat 302, 3rd Floor, Sea View Apts');
 const instrWaDecoded = decodeURIComponent(instrMsg.whatsappUrl.split('?text=')[1]);
 assert.ok(instrWaDecoded.includes('Instructions: Less sweet, keep ribbon separate'));
+
+// Self pick-up puts Self Pick-Up in Maps Link and '-' in Floor Details
+const pickupEvent = {
+  ...laCremeEvent,
+  eventId: 'e-lc-pickup',
+  lead: {
+    ...laCremeEvent.lead,
+    fields: {
+      ...laCremeEvent.lead.fields,
+      fulfilment_type: 'Self Pick-Up / Arrange Your Own Delivery',
+      maps_link: '',
+      flat_floor_landmark: ''
+    }
+  }
+};
+const pickupMsg = runAll(node(configuredNbo, 'Validate and render'), [{ body: pickupEvent }], {})[0].json;
+assert.strictEqual(pickupMsg.sheetRow['Maps Link'], 'Self Pick-Up / Own Delivery');
+assert.strictEqual(pickupMsg.sheetRow['Floor Details'], '-');
 
 // Custom Celebration Cake enquiry -> dedicated email (no UPI ask) + 2nd Google Sheet tab row
 const customCakeEvent = {
@@ -350,5 +371,32 @@ assert.ok(nbo.nodes.some((n) => n.name === 'Custom Cake Enquiry?'));
 assert.ok(nbo.nodes.some((n) => n.name === 'Append to Custom Cake Enquiries'));
 assert.ok(nbo.nodes.some((n) => n.name === 'Send Owner Custom Cake Alert?'));
 assert.ok(nbo.nodes.some((n) => n.name === 'Email Owner Alert (SMTP)'));
+const dailySheetNode = nbo.nodes.find((n) => n.name === 'Append to La Crème Daily Orders');
+assert.deepStrictEqual(Object.keys(dailySheetNode.parameters.columns.value), [
+  'Order ID',
+  'Created At',
+  'Delivery Date & Slot',
+  'Customer Name',
+  'Phone',
+  'Items',
+  'Total',
+  'Gift Note',
+  'Maps Link',
+  'Floor Details',
+  'Payment Status'
+]);
+assert.deepStrictEqual(dailySheetNode.parameters.columns.schema.map((col) => col.id), [
+  'Order ID',
+  'Created At',
+  'Delivery Date & Slot',
+  'Customer Name',
+  'Phone',
+  'Items',
+  'Total',
+  'Gift Note',
+  'Maps Link',
+  'Floor Details',
+  'Payment Status'
+]);
 
 console.log('PASS workflow code-node checks (CLE-01/02/03, DFU-01/02/03, NBO La Crème daily orders + custom cake enquiries + owner alert)');

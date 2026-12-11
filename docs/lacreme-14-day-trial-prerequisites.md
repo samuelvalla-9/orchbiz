@@ -32,7 +32,7 @@ Confirm the exact list of items to launch on Day 1 (remember: the owner can also
 - [ ] **Per-Order Max Quantity** per item (e.g., max 4 tins per customer)
 - [ ] **Initial Availability** (which items are **Live**, **Sold Out**, or **Hidden** for Day 1)
 - [ ] **Order Instructions & Gift Note Policy** — confirm whether handwritten gift cards and special instructions (e.g., *"less sweet"*, *"cutlery"*) are offered free or with any note
-- [ ] **Custom Celebration Cake Options** — confirm her preferred options for the **Custom Cakes** enquiry form (occasions, weight tiers starting from `1 kg`, flavours, dietary options, minimum lead time e.g. 2–3 days notice, and whether any extra question should be added before she discusses pricing on WhatsApp)
+- [ ] **Custom Celebration Cake Options** — confirm her preferred options for the **Custom Cakes** enquiry form (occasions, weight tiers starting from `1 kg`, preset flavours plus the free-text custom flavour input when `"Custom / Discuss with Baker"` is selected, dietary options, minimum lead time e.g. 2–3 days notice, and whether any extra question should be added before she discusses pricing on WhatsApp)
 
 ---
 
@@ -87,7 +87,7 @@ Before sharing the public link in Instagram bio / Stories, align on:
 - [ ] **3-Stage Scope Clarity (14-Day Free Trial → Paid After-Hours Pre-Order Service Alongside AirMenus → Unified Website After AirMenus Expires):** Confirm that the 14-day trial tests the **After-Hours Pre-Order Link** alongside `airmenus.in/lacreme`. After the 14-day trial succeeds, the paid plan keeps this **After-Hours Pre-Order service running reliably alongside AirMenus** until her AirMenus contract expires. Upgrading to a **complete unified website** (daytime same-day + after-hours pre-orders in one link) happens specifically after her AirMenus contract expires.
 - [ ] **AirMenus Contract Expiry & Bio Link Split:** Note when her current AirMenus contract expires, and agree on labeling the Instagram bio/Stories clearly (*"Same-day orders (store hours) → AirMenus"* vs. *"After-Hours Pre-Orders (after 10:30 PM) → Pre-Order Link"*).
 - [ ] **Trial Start & End Dates** (exact 14-day calendar window matching the n8n Cloud 14-day free trial)
-- [ ] **Morning Baking Checklist Routine** — confirm the owner knows how to open the Google Sheet on mobile, verify incoming UPI screenshots on WhatsApp, and flip column `J` (`Payment Status`) from `Pending UPI` → `Paid` / `Confirmed`
+- [ ] **Morning Baking Checklist Routine** — confirm the owner knows how to open the Google Sheet on mobile, verify incoming UPI screenshots on WhatsApp, and flip column `K` (`Payment Status`) from `Pending Screenshot` → `UPI Verified` → `Dispatched`
 - [ ] **Kitchen Controls Access & Passcode** — agree on a private owner passcode (`ORCHBIZ_KITCHEN_PASSCODE` in Render) for `/lacreme/kitchen` (not linked on the public customer page; verified server-side and rate-limited against brute-force). Any menu, price, or per-item daily cap edits she saves there sync live across all customer phones via PostgreSQL, and real customer orders automatically decrement remaining stock.
 - [ ] **Trial Success Criteria & Day-12 Check-In** — agree on what "success" looks like (e.g., after-hours orders captured, hours saved vs. manual WhatsApp DMs, ₹0 gateway fees saved) and schedule a 15-minute Day-12 review before the 14-day free n8n trial expires
 - [ ] **Gate 2 Operator Approval** — verify all automated checks pass and operator approves production deployment (see [lacreme-14-day-free-trial-deployment.md](lacreme-14-day-free-trial-deployment.md))
@@ -99,10 +99,10 @@ Before sharing the public link in Instagram bio / Stories, align on:
 - [ ] `contact.json` populated locally (git-ignored) and `node tools\prepare-lacreme-demo.js --force` run cleanly
 - [ ] Neon PostgreSQL project created (Singapore region) + JDBC URL ready
 - [ ] n8n Cloud 14-day free trial created + `notify-business-owner.configured.workflow.json` imported & Active + Gmail App Password SMTP + Google Sheets OAuth connected
-- [ ] Google Sheet with **two tabs** — `"La Crème Daily Orders"` (10 columns + `Payment Status` dropdown on `J2:J500`) and `"Custom Cake Enquiries"` (11 columns + `Status` dropdown on `K2:K500`) — created and shared with owner Gmail as `Editor`
+- [ ] Google Sheet with **two tabs** — `"La Crème Daily Orders"` (11 columns + `Payment Status` dropdown on `K2:K500`) and `"Custom Cake Enquiries"` (11 columns + `Status` dropdown on `K2:K500`) — created and shared with owner Gmail as `Editor`
 - [ ] Render Free Web Service running `platform/lead-api` + `/actuator/health` returning `UP` + `lacreme` tenant registered + UptimeRobot 10-min keep-warm ping enabled
 - [ ] Vercel Hobby deployment live over HTTPS with `vercel.json` proxy to Render and `/` → `/lacreme` redirect
-- [ ] **End-to-End Smoke Test on a Real Phone:** submit 1 test order from a phone over mobile data, verify (1) branded confirmation email arrives in Inbox (not Spam), (2) Google Sheet row populates cleanly with all 10 columns, (3) WhatsApp pre-filled link opens correctly, and (4) test row is deleted before handing the URL to the owner
+- [ ] **End-to-End Smoke Test on a Real Phone:** submit 1 test order from a phone over mobile data, verify (1) branded confirmation email arrives in Inbox (not Spam), (2) Google Sheet row populates cleanly with all 11 columns, (3) WhatsApp pre-filled link opens correctly, and (4) test row is deleted before handing the URL to the owner
 
 ---
 

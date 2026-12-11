@@ -44,7 +44,7 @@ node tools/workflow-tests/code-nodes.test.js
 
 `lead-api-smoke.ps1` runs against a running lead API (local, Docker Compose or staging, never production). It checks health, admin auth, CSL-01..04, the honeypot, the classification/draft write-back endpoints and, unless `-SkipNotification` is set, that the `lead.created` event reaches the webhook (`notificationStatus` = `SENT`). It uses the `smoke-test-tenant` tenant. Exit codes follow the CLI: `0`, `1`, `2`. Save its output in `clients/<slug>/qa/evidence/` when you use it as QA evidence.
 
-`code-nodes.test.js` uses only Node built-ins (no npm). It runs the JavaScript inside the n8n Code nodes of `classify-enquiry`, `draft-follow-up`, and `notify-business-owner` with mocked n8n globals and checks CLE-01/02/03, DFU-01/02/03, generic `dry-run` gating, and the `lacreme` live branded HTML email + 10-column Google Sheets payload.
+`code-nodes.test.js` uses only Node built-ins (no npm). It runs the JavaScript inside the n8n Code nodes of `classify-enquiry`, `draft-follow-up`, and `notify-business-owner` with mocked n8n globals and checks CLE-01/02/03, DFU-01/02/03, generic `dry-run` gating, and the `lacreme` live branded HTML email + 11-column Google Sheets payload.
 
 For the La Crème pitch, `node tools\prepare-lacreme-demo.js` generates an ignored n8n workflow
 from the ignored contact file used by the website. It retains live mode and never activates the

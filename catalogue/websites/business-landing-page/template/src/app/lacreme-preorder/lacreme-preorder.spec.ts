@@ -637,4 +637,44 @@ describe('LaCremePreorderComponent', () => {
     fixture.detectChanges();
     expect(el.textContent).toContain('31 bakes left across 5 items for tomorrow');
   });
+
+  it('reveals a custom flavour text input when "Custom / Discuss with Baker" is selected', () => {
+    loadInitial();
+    const el: HTMLElement = fixture.nativeElement;
+
+    const customTab = Array.from(el.querySelectorAll('.lc-mode-btn')).find((btn) =>
+      btn.textContent?.includes('Custom Cakes')
+    ) as HTMLButtonElement;
+    customTab.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('#cc-custom-flavour')).toBeNull();
+
+    const select = el.querySelector('#cc-flavour') as HTMLSelectElement;
+    select.value = 'Custom / Discuss with Baker';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(el.querySelector('#cc-custom-flavour')).not.toBeNull();
+
+    fill('#cc-custom-flavour', '  Pistachio Rose & Cardamom  ');
+    fill('#cc-design', 'Single-tier pistachio green & gold cake.');
+    fill('#cc-name', 'Meera Kapoor');
+    fill('#cc-email', 'meera@example.com');
+    fill('#cc-phone', '+91 98765 22222');
+
+    (el.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const req = http.expectOne('/api/leads');
+    expect(req.request.body.fields.cake_flavour).toBe('Pistachio Rose & Cardamom');
+    expect(req.request.body.fields.items_summary).toContain('Pistachio Rose & Cardamom');
+
+    req.flush({ leadId: 'lead-lcc-2', tenantId: 'lacreme', duplicate: false }, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Pistachio Rose & Cardamom');
+    const waHref = (el.querySelector('.cc-btn-whatsapp') as HTMLAnchorElement).getAttribute('href') ?? '';
+    expect(decodeURIComponent(waHref)).toContain('Flavour: Pistachio Rose & Cardamom');
+  });
 });

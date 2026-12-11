@@ -71,7 +71,7 @@ Before giving the owner a public URL for real customers, complete the full check
      - Host: `smtp.gmail.com` · Port: `465` (SSL/TLS) · User: your Gmail · Password: a 16-char **Google App Password** (Google Account → Security → 2-Step Verification → App passwords).
    - **Google Sheets OAuth2** (`GOOGLE_SHEETS_OAUTH2_REF`):
      - Click **Sign in with Google** directly in n8n Cloud (1-click OAuth—no manual Google Cloud Console setup needed on n8n Cloud!).
-4. Create the Google Sheet **`La Crème — Morning Baking Checklist`** with **two tabs** at the bottom — Tab 1: **`La Crème Daily Orders`** (10 columns + `Payment Status` dropdown on `J2:J500`) and Tab 2: **`Custom Cake Enquiries`** (11 columns + `Status` dropdown on `K2:K500`) — using the one-click Apps Script in [lacreme-setup-and-demo-guide.md](lacreme-setup-and-demo-guide.md) Step 4. *(Phone numbers starting with `+` are automatically prefixed with `'` by the n8n workflow so Google Sheets never treats them as formulas.)*
+4. Create the Google Sheet **`La Crème — Morning Baking Checklist`** with **two tabs** at the bottom — Tab 1: **`La Crème Daily Orders`** (11 columns + `Payment Status` dropdown on `K2:K500`) and Tab 2: **`Custom Cake Enquiries`** (11 columns + `Status` dropdown on `K2:K500`) — using the one-click Apps Script in [lacreme-setup-and-demo-guide.md](lacreme-setup-and-demo-guide.md) Step 4. *(Phone numbers starting with `+` are automatically prefixed with `'` by the n8n workflow so Google Sheets never treats them as formulas.)*
    - **Share the sheet with the owner's Gmail as `Editor`** (keep **yourself as Owner** during the 14-day trial).
 5. In the imported n8n workflow:
    - Open **Validate and render** → set `CONFIG.tenantOverrides.lacreme.fromAddress` to `La Crème Pre-Orders <your-gmail@gmail.com>` and set `CONFIG.tenantOverrides.lacreme.ownerAlertEmail` to the owner's Gmail (for instant Custom Cake Enquiry alerts with a 1-tap WhatsApp reply link to the customer).
@@ -185,7 +185,7 @@ Open **`https://lacreme-preorder.vercel.app`** on **your actual phone (mobile da
    - [ ] Confirmation card loads with Order ID, the configured UPI details, Copy button, and WhatsApp CTA.
    - [ ] Branded confirmation email arrives in your phone's Gmail app within ~10 seconds.
    - [ ] Tapping **Send Payment Screenshot on WhatsApp →** opens WhatsApp cleanly on mobile with all fields pre-filled.
-   - [ ] Row appears in `"La Crème Daily Orders"` Google Sheet with `Pending Screenshot` dropdown.
+   - [ ] Row appears in `"La Crème Daily Orders"` Google Sheet with all 11 columns (`Maps Link` in Col I, `Floor Details` in Col J, and `Pending Screenshot` dropdown in Col K).
 4. Submit 1 quick test **Custom Cake Enquiry** on the **Custom Cakes** tab and verify the confirmation email (no UPI ask), WhatsApp reference-photo button, and new row in Tab 2 (`Custom Cake Enquiries`).
 5. Delete your test rows from both Google Sheet tabs (and click **Reset Day Bookings** for tomorrow in `/lacreme/kitchen` so real customers start with full stock), then send:
    - Her live pre-order link: `https://lacreme-preorder.vercel.app`
